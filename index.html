@@ -282,7 +282,7 @@ const fmtRate=r=>r.toLocaleString('it-IT',{maximumFractionDigits:r<1?2:1});
 let bgRunning=false;
 async function loadAllInBackground(){
   if(bgRunning||!psn)return;bgRunning=true;
-  const todo=list().filter(g=>g.np&&g.status!=='plat'&&(!g.trophies.length||g.tUpdated!==g.psnUpdated||!g.guide))
+  const todo=list().filter(g=>g.np&&g.status!=='plat'&&(!g.trophies.length||g.tUpdated!==g.psnUpdated||guideOld(g)))
     .sort((a,b)=>String(b.psnUpdated||'').localeCompare(String(a.psnUpdated||''))).slice(0,40);
   const acc=psn.accountId;
   for(const g of todo){
@@ -294,7 +294,8 @@ async function loadAllInBackground(){
 }
 
 /* ---------- trofei mancabili dalla guida PowerPyx ---------- */
-const guideBusy=new Set();
+const guideBusy=new Set(),GUIDE_V=2;
+const guideOld=g=>!g.guide||g.guide.v!==GUIDE_V;
 async function syncGuide(g){
   if(!g.np||guideBusy.has(g.id))return;
   guideBusy.add(g.id);
@@ -302,7 +303,8 @@ async function syncGuide(g){
     const acc=psn&&psn.accountId;
     const r=await api(`/api/guide?np=${encodeURIComponent(g.np)}&svc=${g.svc}`);
     const g2=games[g.id];if(!g2||!psn||psn.accountId!==acc){guideBusy.delete(g.id);return}
-    g2.guide={found:!!r.found,url:/^https:\/\//.test(r.url||'')?r.url:null,count:typeof r.missableCount==='number'?r.missableCount:null,note:String(r.missableNote||''),hours:r.hours?String(r.hours):null,ids:(r.missable||[]).map(String),checked:Date.now()};
+    g2.guide={found:!!r.found,url:/^https:\/\//.test(r.url||'')?r.url:null,count:typeof r.missableCount==='number'?r.missableCount:null,note:String(r.missableNote||''),hours:r.hours?String(r.hours):null,ids:(r.missable||[]).map(String),checked:Date.now(),v:GUIDE_V};
+    g2.trophies.forEach(x=>{if(!x.mu)x.miss=false});
     if(r.found){
       const ids=new Set(g2.guide.ids);
       g2.trophies.forEach(x=>{if(!x.mu&&ids.has(String(x.id)))x.miss=true});
@@ -373,7 +375,7 @@ async function syncTrophies(g,force,quiet){
     autoDiff(g2);
     autoStatus(g2);upd(g2);
     delete loading[g.id];
-    if(!g2.guide)await syncGuide(g2);
+    if(guideOld(g2))await syncGuide(g2);
   }catch(e){if(quiet){delete loading[g.id];return}loading[g.id]={state:'err',msg:e.message}}
   if(view==='det'&&open===g.id)renderDet();else if(view!=='det')render();
 }
@@ -432,6 +434,7 @@ function guideBox(g){
   else if(!G.found)t='Non ho trovato una guida PowerPyx per questo gioco: segna tu i mancabili con M.';
   else if(G.count===0)t='Secondo la guida PowerPyx <b>non ci sono trofei mancabili</b>.'+link;
   else if(G.ids.length)t=`Secondo la guida PowerPyx i trofei mancabili sono <b>${G.count||G.ids.length}</b>: li ho segnati in rosso.${G.count&&G.ids.length<G.count?` Ne ho riconosciuti ${G.ids.length}: controlla gli altri nella guida.`:''}`+link;
+  else if(G.count==null&&G.note)t=`Nella guida PowerPyx, alla voce mancabili, c'è scritto: <i>"${esc(G.note)}"</i>. Controlla nella guida quali sono e segnali con M.`+link;
   else t=`La guida PowerPyx dice che ci sono <b>${G.count??'alcuni'}</b> trofei mancabili, ma non sono riuscito a capire quali: leggili nella guida e segnali con M.`+link;
   return `<p class="hint">${t}${marked?'':''} I trofei si spuntano da soli quando li ottieni. Con <b>M</b> puoi segnare o togliere un mancabile.</p>`;
 }
@@ -439,7 +442,7 @@ function renderDet(){
   const g=games[open];
   if(!g){view='giochi';render();return}
   if(g.np&&psn)syncTrophies(g);
-  if(g.np&&psn&&g.trophies.length&&!g.guide&&!guideBusy.has(g.id)&&!loading[g.id])syncGuide(g).then(()=>{if(view==='det'&&open===g.id)renderDet()});
+  if(g.np&&psn&&g.trophies.length&&guideOld(g)&&!guideBusy.has(g.id)&&!loading[g.id])syncGuide(g).then(()=>{if(view==='det'&&open===g.id)renderDet()});
   const p=prog(g),[d,t]=cnt(g);
   const by=g.trophies.length?Object.keys(TY).map(k=>{const a=g.trophies.filter(x=>x.type===k);return a.length?`<span class="tc"><i class="dot t-${k}"></i>${a.filter(x=>x.done).length}/${a.length} ${TY[k].toLowerCase()}</span>`:''}).join(''):'';
   let body='';
