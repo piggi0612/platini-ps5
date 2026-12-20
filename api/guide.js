@@ -26,10 +26,13 @@ const cleanTitle = (s) =>
     .replace(/\s+(PS4|PS5)$/i, "")
     .trim();
 
+let trail = [];
 async function get(url) {
   const r = await fetch(url, { headers: { "User-Agent": UA, "Accept-Language": "en-US,en;q=0.8" }, redirect: "follow" });
+  const html = r.ok ? await r.text() : "";
+  trail.push({ url, status: r.status, len: html.length, roadmap: /Trophy Roadmap/i.test(html) });
   if (!r.ok) return null;
-  return { url: r.url, html: await r.text() };
+  return { url: r.url, html };
 }
 
 async function findGuide(title) {
@@ -44,8 +47,14 @@ async function findGuide(title) {
   const sr = await get(`https://www.powerpyx.com/?s=${q}`);
   if (!sr) return null;
   const links = [...sr.html.matchAll(/href="(https:\/\/www\.powerpyx\.com\/[a-z0-9-]+-trophy-guide-roadmap\/)"/g)].map((m) => m[1]);
-  const want = base.split("-").filter((w) => w.length > 2);
-  const best = links.find((l) => !/dlc/.test(l) && want.every((w) => l.includes(w))) || null;
+  const stop = new Set(["the", "and", "of", "edition", "deluxe", "remastered", "ps4", "ps5"]);
+  const want = base.split("-").filter((w) => w && !stop.has(w));
+  const score = (l) => {
+    const slug = l.replace("https://www.powerpyx.com/", "").replace("-trophy-guide-roadmap/", "").split("-");
+    const hit = want.filter((w) => slug.includes(w)).length;
+    return hit / want.length - slug.length * 0.01;
+  };
+  const best = [...new Set(links)].filter((l) => !/dlc/.test(l)).map((l) => [score(l), l]).filter(([sc]) => sc >= 0.6).sort((a, b) => b[0] - a[0])[0]?.[1] || null;
   if (!best) return null;
   const p = await get(best);
   return p && /Trophy Roadmap/i.test(p.html) ? p : null;
@@ -54,6 +63,7 @@ async function findGuide(title) {
 const toText = (html) =>
   html
     .replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<\/?(strong|b|em|i|a|span|u|mark|sup|sub)(\s[^>]*)?>/gi, "")
     .replace(/<(br|\/p|\/li|\/h\d|\/tr|\/td|\/div)[^>]*>/gi, "\n")
     .replace(/<[^>]+>/g, " ")
     .replace(/&#8217;|&rsquo;/g, "’")
@@ -78,9 +88,11 @@ export default async function handler(req, res) {
       getTitleTrophyGroups(auth, np, { npServiceName: svc, ...EN }),
       getTitleTrophies(auth, np, "all", { npServiceName: svc, ...EN }),
     ]);
+    trail = [];
+    const debug = req.query.debug === "1";
     const title = groups.trophyTitleName || "";
     const page = await findGuide(title);
-    if (!page) return send(res, 200, { found: false, title }, 86400);
+    if (!page) return send(res, 200, { found: false, title, ...(debug ? { trail } : {}) }, debug ? 0 : 86400);
 
     const text = toText(page.html);
     const low = norm(text);
@@ -88,9 +100,9 @@ export default async function handler(req, res) {
       const m = text.match(re);
       return m ? m[1].trim() : null;
     };
-    const diffStr = grab(/Estimated trophy difficulty:\s*([\d.]+)\s*\/\s*10/i);
-    const hoursStr = grab(/Approximate amount of time to (?:platinum|100%):\s*([^\n]+)/i);
-    const missStr = grab(/Number of missable trophies:\s*([^\n]+)/i) || "";
+    const diffStr = grab(/Estimated trophy difficulty\s*:\s*([\d.]+)\s*\/\s*10/i);
+    const hoursStr = grab(/Approximate amount of time to (?:platinum|100%)\s*:\s*([^\n]+)/i);
+    const missStr = grab(/Number of missable trophies\s*:\s*([^\n]+)/i) || "";
     const missableCount = /^\s*(0|none|no)\b/i.test(missStr) ? 0 : parseInt(missStr, 10);
 
     // Divide la guida in pezzi, uno per trofeo, e cerca la parola "missable" in ciascuno.
@@ -124,8 +136,9 @@ export default async function handler(req, res) {
         missable,
         difficulty: diffStr ? Number(diffStr) : null,
         hours: hoursStr ? hoursStr.slice(0, 60) : null,
+        ...(debug ? { trail, sample: text.slice(text.search(/Trophy Roadmap/i), text.search(/Trophy Roadmap/i) + 600) } : {}),
       },
-      86400
+      debug ? 0 : 86400
     );
   } catch (err) {
     fail(res, err);
