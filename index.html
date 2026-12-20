@@ -240,11 +240,25 @@ function norm(g,id){
     np:g.np||null,svc:g.svc==='trophy'?'trophy':'trophy2',icon:String(g.icon||''),platform:String(g.platform||''),progress:+g.progress||0,defined:g.defined||null,earned:g.earned||null,psnUpdated:g.psnUpdated||null,tUpdated:g.tUpdated||null,guide:g.guide&&typeof g.guide==='object'?g.guide:null,
     created:+g.created||Date.now(),updated:+g.updated||0};
 }
-function save(){try{localStorage.setItem(LS,JSON.stringify(games))}catch(e){setSync('Memoria del telefono piena: non riesco a salvare.',1)}}
+// Ogni profilo PSN ha la sua lista di giochi, salvata separatamente.
+const gkey=()=>psn&&psn.accountId?LS+':'+psn.accountId:LS;
+function readGames(k){const out={};try{const o=JSON.parse(localStorage.getItem(k)||'{}')||{};for(const id in o)out[id]=norm(o[id],id)}catch(e){}return out}
+function save(){try{localStorage.setItem(gkey(),JSON.stringify(games))}catch(e){setSync('Memoria del telefono piena: non riesco a salvare.',1)}}
 function upd(g){g.updated=Date.now();games[g.id]=g;save()}
 function load(){
-  try{const o=JSON.parse(localStorage.getItem(LS)||'{}')||{};for(const k in o)games[k]=norm(o[k],k)}catch(e){games={}}
   try{psn=JSON.parse(localStorage.getItem(LP)||'null')}catch(e){psn=null}
+  games=readGames(gkey());
+  // dati salvati con la versione precedente (una sola lista per tutti): passano al profilo collegato
+  if(psn&&!Object.keys(games).length){const old=readGames(LS);if(Object.keys(old).length){games=old;save();try{localStorage.removeItem(LS)}catch(e){}}}
+}
+function switchProfile(next){
+  save();
+  psn=next;
+  try{next?localStorage.setItem(LP,JSON.stringify(next)):localStorage.removeItem(LP)}catch(e){}
+  games=readGames(gkey());
+  for(const k in loading)delete loading[k];
+  open=null;filt='tutti';q='';const qi=$('#q');if(qi)qi.value='';
+  if(view==='det')view='giochi';
 }
 function autoStatus(g){
   if(stale(g)){if(g.earned&&+g.earned.platinum>0||g.progress>=100)g.status='plat';else if(g.status==='plat')g.status='corso';else if(g.progress>0&&g.status==='dafare')g.status='corso';return}
@@ -270,8 +284,9 @@ async function loadAllInBackground(){
   if(bgRunning||!psn)return;bgRunning=true;
   const todo=list().filter(g=>g.np&&g.status!=='plat'&&(!g.trophies.length||g.tUpdated!==g.psnUpdated||!g.guide))
     .sort((a,b)=>String(b.psnUpdated||'').localeCompare(String(a.psnUpdated||''))).slice(0,40);
+  const acc=psn.accountId;
   for(const g of todo){
-    if(!psn)break;
+    if(!psn||psn.accountId!==acc||!games[g.id])break;
     if(!g.trophies.length||g.tUpdated!==g.psnUpdated)await syncTrophies(g,false,true);else await syncGuide(g);
     await new Promise(r=>setTimeout(r,1200));
   }
@@ -284,8 +299,9 @@ async function syncGuide(g){
   if(!g.np||guideBusy.has(g.id))return;
   guideBusy.add(g.id);
   try{
+    const acc=psn&&psn.accountId;
     const r=await api(`/api/guide?np=${encodeURIComponent(g.np)}&svc=${g.svc}`);
-    const g2=games[g.id];if(!g2)return;
+    const g2=games[g.id];if(!g2||!psn||psn.accountId!==acc){guideBusy.delete(g.id);return}
     g2.guide={found:!!r.found,url:/^https:\/\//.test(r.url||'')?r.url:null,count:typeof r.missableCount==='number'?r.missableCount:null,note:String(r.missableNote||''),hours:r.hours?String(r.hours):null,ids:(r.missable||[]).map(String),checked:Date.now()};
     if(r.found){
       const ids=new Set(g2.guide.ids);
@@ -306,15 +322,18 @@ async function api(path){
 }
 async function connect(user){
   const p=await api('/api/profile?user='+encodeURIComponent(user));
-  psn={user:p.onlineId,accountId:p.accountId,avatar:p.avatar,last:0};
-  try{localStorage.setItem(LP,JSON.stringify(psn))}catch(e){}
+  const prev=psn&&psn.accountId===p.accountId?psn:null;
+  switchProfile({user:p.onlineId,accountId:p.accountId,avatar:p.avatar,last:prev?prev.last:0});
+  render();
   await syncTitles();
 }
 async function syncTitles(){
   if(!psn||busy)return;
   busy=true;setSync('Aggiorno giochi e trofei dal PSN…');renderPsn();
   try{
-    const {titles}=await api('/api/titles?accountId='+encodeURIComponent(psn.accountId));
+    const acc=psn.accountId;
+    const {titles}=await api('/api/titles?accountId='+encodeURIComponent(acc));
+    if(!psn||psn.accountId!==acc){busy=false;return}
     let nuovi=0;
     const byName={};list().forEach(g=>{if(!g.np)byName[fold(g.title)]=g});
     for(const t of titles){
@@ -342,8 +361,9 @@ async function syncTrophies(g,force,quiet){
   if(!force&&g.trophies.length&&g.tUpdated&&g.tUpdated===g.psnUpdated)return;
   loading[g.id]={state:'run',quiet:!!quiet};if(view==='det'&&open===g.id)renderDet();
   try{
-    const r=await api(`/api/trophies?accountId=${encodeURIComponent(psn.accountId)}&np=${encodeURIComponent(g.np)}&svc=${g.svc}`);
-    const g2=games[g.id];if(!g2){delete loading[g.id];return}
+    const acc=psn.accountId;
+    const r=await api(`/api/trophies?accountId=${encodeURIComponent(acc)}&np=${encodeURIComponent(g.np)}&svc=${g.svc}`);
+    const g2=games[g.id];if(!g2||!psn||psn.accountId!==acc){delete loading[g.id];return}
     const miss=new Set(g2.trophies.filter(x=>x.miss).map(x=>String(x.id))),mu=new Set(g2.trophies.filter(x=>x.mu).map(x=>String(x.id)));
     g2.trophies=(r.trophies||[]).map(x=>({id:String(x.id),name:x.name,desc:x.desc,type:PT[x.type]||'bronzo',miss:miss.has(String(x.id)),mu:mu.has(String(x.id)),done:!!x.done,date:x.date,rate:x.rate,hidden:!!x.hidden,group:x.group,icon:x.icon}));
     g2.tUpdated=g2.psnUpdated;
@@ -529,7 +549,7 @@ document.addEventListener('click',e=>{
   else if(a==='close')$('#sheet').hidden=true;
   else if(a==='psn')openPsn();
   else if(a==='closepsn')$('#psnSheet').hidden=true;
-  else if(a==='unlink'){psn=null;try{localStorage.removeItem(LP)}catch(err){}$('#psnSheet').hidden=true;setSync('');render()}
+  else if(a==='unlink'){switchProfile(null);$('#psnSheet').hidden=true;setSync('');render()}
   else if(a==='sync')syncTitles();
   else if(a==='pick'){$('#nt').value=v;hideSug();$('#nd').focus()}
   else if(a==='copy'){const j=JSON.stringify(games);navigator.clipboard.writeText(j).then(()=>{b.textContent='Backup copiato'},()=>{$('#bk').value=j;$('#bk').select();$('#bmsg').textContent='Copia il testo selezionato qui sopra.'})}
