@@ -334,7 +334,10 @@ async function syncTitles(){
     const acc=psn.accountId;
     const {titles}=await api('/api/titles?accountId='+encodeURIComponent(acc));
     if(!psn||psn.accountId!==acc){busy=false;return}
-    let nuovi=0;
+    let nuovi=0,tolti=0;
+    // toglie i giochi PSN che non appartengono a questo profilo (es. rimasti da un altro account)
+    const mine=new Set(titles.map(t=>'np:'+t.np));
+    for(const id in games)if(games[id].np&&!mine.has(id)){delete games[id];tolti++}
     const byName={};list().forEach(g=>{if(!g.np)byName[fold(g.title)]=g});
     for(const t of titles){
       if(!/PS5|PS4/.test(t.platform||''))continue;
@@ -351,7 +354,7 @@ async function syncTitles(){
     }
     psn.last=Date.now();try{localStorage.setItem(LP,JSON.stringify(psn))}catch(e){}
     save();
-    setSync(`Aggiornato dal PSN alle ${new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}${nuovi?` · ${nuovi} giochi nuovi`:''}`);
+    setSync(`Aggiornato dal PSN alle ${new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}${nuovi?` · ${nuovi} giochi nuovi`:''}${tolti?` · tolti ${tolti} giochi di un altro profilo`:''}`);
   }catch(e){setSync(e.message,1)}
   busy=false;render();
   loadAllInBackground();
