@@ -26,25 +26,26 @@ const cleanTitle = (s) =>
     .replace(/\s+(PS4|PS5)$/i, "")
     .trim();
 
-let trail = [];
-async function get(url) {
+async function get(url, trail) {
   const r = await fetch(url, { headers: { "User-Agent": UA, "Accept-Language": "en-US,en;q=0.8" }, redirect: "follow" });
   const html = r.ok ? await r.text() : "";
-  trail.push({ url, status: r.status, len: html.length, roadmap: /Trophy Roadmap/i.test(html) });
+  trail.push({ url, status: r.status, len: html.length, guide: isGuide(html) });
   if (!r.ok) return null;
   return { url: r.url, html };
 }
 
-async function findGuide(title) {
+const isGuide = (html) => /Estimated trophy difficulty|Number of missable trophies|Trophy\s+Roadmap/i.test(toText(html));
+
+async function findGuide(title, trail) {
   const base = slugify(cleanTitle(title));
   const tries = [base, base.replace(/-(remastered|remake|directors-cut|deluxe-edition|complete-edition)$/, "")];
   for (const s of [...new Set(tries)]) {
-    const p = await get(`https://www.powerpyx.com/${s}-trophy-guide-roadmap/`);
-    if (p && /Trophy Roadmap/i.test(p.html)) return p;
+    const p = await get(`https://www.powerpyx.com/${s}-trophy-guide-roadmap/`, trail);
+    if (p && isGuide(p.html)) return p;
   }
   // ricerca sul sito
   const q = encodeURIComponent(cleanTitle(title) + " trophy guide");
-  const sr = await get(`https://www.powerpyx.com/?s=${q}`);
+  const sr = await get(`https://www.powerpyx.com/?s=${q}`, trail);
   if (!sr) return null;
   const links = [...sr.html.matchAll(/href="(https:\/\/www\.powerpyx\.com\/[a-z0-9-]+-trophy-guide-roadmap\/)"/g)].map((m) => m[1]);
   const stop = new Set(["the", "and", "of", "edition", "deluxe", "remastered", "ps4", "ps5"]);
@@ -56,8 +57,8 @@ async function findGuide(title) {
   };
   const best = [...new Set(links)].filter((l) => !/dlc/.test(l)).map((l) => [score(l), l]).filter(([sc]) => sc >= 0.6).sort((a, b) => b[0] - a[0])[0]?.[1] || null;
   if (!best) return null;
-  const p = await get(best);
-  return p && /Trophy Roadmap/i.test(p.html) ? p : null;
+  const p = await get(best, trail);
+  return p && isGuide(p.html) ? p : null;
 }
 
 const toText = (html) =>
@@ -88,10 +89,10 @@ export default async function handler(req, res) {
       getTitleTrophyGroups(auth, np, { npServiceName: svc, ...EN }),
       getTitleTrophies(auth, np, "all", { npServiceName: svc, ...EN }),
     ]);
-    trail = [];
+    const trail = [];
     const debug = req.query.debug === "1";
     const title = groups.trophyTitleName || "";
-    const page = await findGuide(title);
+    const page = await findGuide(title, trail);
     if (!page) return send(res, 200, { found: false, title, ...(debug ? { trail } : {}) }, debug ? 0 : 86400);
 
     const text = toText(page.html);
@@ -117,11 +118,30 @@ export default async function handler(req, res) {
     found.sort((a, b) => a.pos - b.pos);
     const missable = [];
     if (missableCount !== 0) {
+      // 1) trofei nominati nella roadmap vicino a "missable" (es. "Number of missable trophies: 1 – Half Past Twilight")
+      const rs = low.indexOf("number of missable");
+      const roadmapEnd = start > rs ? start : rs + 6000;
+      if (rs >= 0) {
+        const region = low.slice(rs, roadmapEnd);
+        const lines = region.split("\n");
+        const hot = [];
+        lines.forEach((ln, i) => {
+          if (/missable|can be missed|point of no return/.test(ln.replace(NOT_MISSABLE, " "))) {
+            hot.push(ln);
+            if (/:\s*$/.test(ln.trim())) hot.push(...lines.slice(i + 1, i + 25));
+          }
+        });
+        const hotText = hot.join("\n");
+        for (const t of list.trophies || []) {
+          const name = norm(t.trophyName || "");
+          if (name.length >= 4 && hotText.includes(name) && !missable.includes(t.trophyId)) missable.push(t.trophyId);
+        }
+      }
       for (let i = 0; i < found.length; i++) {
         const seg = low
           .slice(found[i].pos + found[i].len, i + 1 < found.length ? found[i + 1].pos : found[i].pos + 2500)
           .replace(NOT_MISSABLE, " ");
-        if (/\bmissable\b|\bcan be missed\b|\bpoint of no return\b/.test(seg)) missable.push(found[i].id);
+        if (/\bmissable\b|\bcan be missed\b|\bpoint of no return\b/.test(seg) && !missable.includes(found[i].id)) missable.push(found[i].id);
       }
     }
     send(
