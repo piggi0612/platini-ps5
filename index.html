@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0a3a8c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Platini PS5">
+<title>Platini PS5</title>
+<meta name="description" content="Tieni traccia dei trofei dei tuoi giochi PS5 e arriva al platino: giochi e trofei arrivano dal tuo profilo PSN.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230a3a8c'/%3E%3Cpath fill='%23f2b705' d='M30 18h40v7h12c0 15-7 24-17 26-3 7-7 10-10 12v10h10v8H35v-8h10V63c-3-2-7-5-10-12-10-2-17-11-17-26h12zm0 14h-5c1 8 3 12 7 14-1-4-2-9-2-14zm40 0c0 5-1 10-2 14 4-2 6-6 7-14z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef2f9,#070c18);--card:light-dark(#fff,#111a2e);--ink:light-dark(#0c1530,#e9eefb);--mut:light-dark(#56627f,#97a3c1);--line:light-dark(#d8dfed,#24304b);--blue:#0a3a8c;--blue2:light-dark(#0a3a8c,#2a63d4);--acc:#f2b705;--pl:#a9c1df;--au:#e3a82a;--ag:#a9b1bb;--br:#b9733c;--red:#d23a3a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;padding-bottom:92px}
+h1,h2,h3{font-family:"Saira Condensed",system-ui,sans-serif;line-height:1.05;margin:0;font-weight:700}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.top{background:var(--blue);color:#fff;padding:22px 0 20px;position:relative;overflow:hidden}
+.top>svg{position:absolute;right:-18px;top:-6px;width:170px;height:170px;opacity:.16}
+.top h1{font-size:40px}
+.top p{margin:4px 0 16px;color:#c9d6f2;font-size:15px}
+#hs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#hs div{background:rgba(255,255,255,.1);border-radius:14px;padding:10px 12px}
+#hs b{display:block;font:700 30px/1 "Saira Condensed",sans-serif}
+#hs div:first-child b{color:var(--acc)}
+#hs span{font-size:13px;color:#d4def5}
+#psn{display:flex;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap}
+#psn img{width:40px;height:40px;border-radius:50%;background:#ffffff22}
+#psn .who{flex:1 1 140px;font-size:14px;color:#d4def5}
+#psn .who b{display:block;color:#fff;font-size:16px}
+#psn .btn{background:var(--acc);color:#2b1d00}
+#sync{font-size:13px;color:#b8c8ec;margin:10px 0 0}
+#sync.err{color:#ffd0d0;font-weight:600}
+
+.tools{display:grid;gap:8px;margin:16px 0 4px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px;scrollbar-width:none}
+.chip{flex:none;min-height:40px;padding:0 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-weight:600;font-size:15px}
+.chip[aria-pressed=true]{background:var(--blue2);border-color:var(--blue2);color:#fff}
+.srt{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut)}
+select,input,textarea{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px;width:100%}
+.srt select{width:auto}
+#cards{display:grid;gap:12px;padding:8px 0 20px}
+.gc{display:flex;gap:14px;text-align:left;width:100%;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}
+.gc img,.gi{width:64px;height:64px;border-radius:12px;flex:none;object-fit:cover;background:var(--line)}
+.gc>span{flex:1;display:block}
+.gt{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.gt b{font:700 21px/1.1 "Saira Condensed",sans-serif}
+.pill{flex:none;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--line)}
+.s-corso{background:#2a63d4;color:#fff}.s-plat{background:var(--acc);color:#2b1d00}.s-pausa{background:#8a94ab;color:#fff}
+.bar{display:block;height:8px;border-radius:9px;background:var(--line);margin:10px 0 8px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#2a63d4,#6aa4ff);border-radius:9px}
+.gm{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:14px;color:var(--mut)}
+.warn{color:var(--red);font-weight:700}
+.empty{text-align:center;color:var(--mut);padding:28px 10px}
+.empty h3{font-size:26px;color:var(--ink);margin-bottom:6px}
+.btn{min-height:46px;padding:0 18px;border-radius:12px;background:var(--blue2);color:#fff;font-weight:700}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn.danger{background:var(--red);width:100%}
+.btn:disabled{opacity:.6}
+
+.dh{background:var(--blue);color:#fff;padding:14px 16px 18px;margin:0 -16px}
+.back{color:#cfe0ff;font-weight:700;min-height:44px;padding:0;font-size:16px}
+.dtop{display:flex;gap:14px;align-items:center;margin:4px 0 10px}
+.dtop img{width:72px;height:72px;border-radius:14px;object-fit:cover;flex:none}
+.dh h2{font-size:32px}
+.dh small{color:#c9d6f2}
+.big{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.big b{font:700 44px/1 "Saira Condensed",sans-serif;color:var(--acc)}
+.big span{color:#d4def5}
+.dh .bar{background:rgba(255,255,255,.18)}
+.tcs{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:#e3ebfb}
+.tc{display:inline-flex;align-items:center;gap:6px}
+.dot{width:14px;height:14px;border-radius:50%;flex:none;display:inline-block;box-shadow:inset 0 -2px 0 rgba(0,0,0,.2)}
+.t-platino{background:var(--pl)}.t-oro{background:var(--au)}.t-argento{background:var(--ag)}.t-bronzo{background:var(--br)}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:14px 0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:5px}
+.tabs button{min-height:42px;border-radius:10px;font-weight:700;color:var(--mut)}
+.tabs button[aria-pressed=true]{background:var(--blue2);color:#fff}
+.tl{display:grid;gap:8px;margin:6px 0 16px}
+.tr{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 8px 10px 10px}
+.tr.done .tx b{color:var(--mut)}
+.ti{width:48px;height:48px;border-radius:10px;flex:none;object-fit:cover;background:var(--line)}
+.tr:not(.done) .ti{filter:grayscale(1);opacity:.55}
+.ck{width:44px;height:44px;flex:none;border-radius:12px;border:2px solid var(--line);display:grid;place-items:center}
+.ck[aria-checked=true]{background:#2a63d4;border-color:#2a63d4}
+.ck[aria-checked=true]::after{content:"";width:16px;height:9px;border:3px solid #fff;border-top:0;border-right:0;transform:translateY(-2px) rotate(-45deg)}
+.tx{flex:1}.tx b{display:flex;align-items:center;gap:6px;font-weight:700}.tx small{display:block;color:var(--mut);font-size:14px}
+.tags{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:4px}
+.tags em{font-style:normal;font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;background:var(--line);color:var(--ink)}
+.tags em.m{background:var(--red);color:#fff}.tags em.ok{background:#2a63d4;color:#fff}
+.mk{flex:none;min-width:44px;height:40px;border-radius:10px;border:1px solid var(--line);font-size:12px;font-weight:700;color:var(--mut);padding:0 8px}
+.mk[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.x{width:40px;height:40px;flex:none;font-size:22px;color:var(--mut);border-radius:10px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:0 0 14px;display:grid;gap:10px}
+.box h3{font-size:22px}
+.box summary{font-weight:700;cursor:pointer;min-height:28px}
+.row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.row>*{flex:1 1 140px}
+.form label{display:grid;gap:6px;font-weight:600;font-size:15px}
+.cb{display:flex!important;align-items:center;gap:10px;font-weight:600}
+.cb input{width:24px;height:24px;min-height:0;flex:none}
+input[type=range]{padding:0;border:0;background:none;accent-color:#2a63d4}
+.hint{margin:0;color:var(--mut);font-size:14px}
+code{overflow-wrap:anywhere;background:var(--line);padding:1px 5px;border-radius:5px}
+.links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.links a,.lk a{color:var(--blue2);font-weight:700}
+.links a{display:grid;place-items:center;min-height:46px;border:1px solid var(--line);border-radius:12px;text-decoration:none}
+.lk{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.lk a{overflow-wrap:anywhere}
+#flk{display:grid;gap:8px}
+.gen{border-color:var(--blue2)}
+.gen .bar{margin:0}.bar i.run{width:35%;animation:run 1.4s ease-in-out infinite}
+@keyframes run{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}
+
+.hero{display:flex;align-items:baseline;gap:12px;margin:18px 0 12px}
+.hero b{font:700 76px/1 "Saira Condensed",sans-serif;color:var(--acc)}
+.hero span{font-size:18px;font-weight:600}
+.kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.kp div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.kp b{display:block;font:700 28px/1 "Saira Condensed",sans-serif}
+.kp span{font-size:13px;color:var(--mut)}
+.next{background:var(--blue);color:#fff;border:0}
+.next h3{color:var(--acc)}.next p{margin:0;color:#d4def5}
+.next .btn{background:var(--acc);color:#2b1d00;justify-self:start}
+.br{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:10px;align-items:center;font-size:15px}
+.br .bar{margin:0}
+.br .t{display:flex;align-items:center;gap:8px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.br em{font-style:normal;color:var(--mut);font-size:14px}
+
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:8px 16px calc(8px + env(safe-area-inset-bottom))}
+.nav div{max-width:520px;margin:0 auto;display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center}
+.nav button{min-height:48px;font-weight:700;color:var(--mut);border-radius:12px}
+.nav button[aria-current=page]{color:var(--blue2)}
+.nav .add{width:56px;height:56px;border-radius:50%;background:var(--acc);color:#2b1d00;font-size:30px;line-height:1}
+.sheet{position:fixed;inset:0;z-index:9;background:rgba(5,10,25,.55);display:grid;align-items:end}
+.sh{background:var(--bg);border-radius:22px 22px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));display:grid;gap:12px;max-width:620px;width:100%;margin:0 auto;max-height:92vh;overflow-y:auto}
+.sh h2{font-size:30px}
+.sh label{display:grid;gap:6px;font-weight:600;font-size:15px}
+.sug{display:grid;margin-top:-6px;background:var(--card);border:1px solid var(--line);border-radius:12px;max-height:300px;overflow-y:auto}
+.sug button{text-align:left;min-height:46px;padding:10px 14px;border-bottom:1px solid var(--line);font-weight:600}
+.sug button:last-child{border-bottom:0}
+.sug p{margin:0;padding:10px 14px;color:var(--mut);font-size:14px}
+.steps{margin:0;padding-left:20px;color:var(--mut);font-size:14px;display:grid;gap:4px}
+</style>
+</head>
+<body>
+
+<header class="top" id="top">
+  <svg viewBox="0 0 100 100" aria-hidden="true"><path fill="#fff" d="M28 10h44v8h14c0 18-8 28-20 30-3 8-8 12-12 14v12h12v8H34v-8h12V62c-4-2-9-6-12-14C22 46 14 36 14 18h14zm0 16h-6c1 9 4 14 8 16-1-5-2-10-2-16zm44 0c0 6-1 11-2 16 4-2 7-7 8-16z"/></svg>
+  <div class="wrap">
+    <h1 id="ht">I miei platini</h1>
+    <p id="hsub">Tieni traccia dei trofei e arriva al platino.</p>
+    <div id="hs"></div>
+    <div id="psn"></div>
+    <p id="sync"></p>
+  </div>
+</header>
+
+<main class="wrap" id="vGiochi">
+  <div class="tools">
+    <input id="q" type="search" placeholder="Cerca tra i tuoi giochi" autocomplete="off" aria-label="Cerca tra i tuoi giochi">
+    <div class="chips" id="chips"></div>
+    <label class="srt">Ordina per
+      <select id="sort"><option value="recenti">Giocati di recente</option><option value="prio">Priorità</option><option value="prog">Avanzamento</option><option value="diff">Difficoltà</option><option value="nome">Nome</option></select>
+    </label>
+  </div>
+  <div id="cards"></div>
+</main>
+
+<section class="wrap" id="vDet" hidden></section>
+<section class="wrap" id="vStat" hidden></section>
+
+<nav class="nav" aria-label="Sezioni"><div>
+  <button data-a="nav" data-v="giochi" id="nG" aria-current="page">Giochi</button>
+  <button class="add" data-a="new" aria-label="Aggiungi gioco">+</button>
+  <button data-a="nav" data-v="stat" id="nS">Statistiche</button>
+</div></nav>
+
+<div id="sheet" class="sheet" hidden>
+  <form id="fnew" class="sh">
+    <h2>Nuovo gioco</h2>
+    <label>Nome del gioco<input id="nt" required placeholder="Inizia a scrivere, es. Astro Bot" autocomplete="off" role="combobox" aria-controls="sug" aria-expanded="false"></label>
+    <div id="sug" class="sug" role="listbox" hidden></div>
+    <div class="row">
+      <label>Difficoltà (1–10)<input id="nd" type="number" inputmode="numeric" min="1" max="10" placeholder="Es. 5"></label>
+      <label>Ore stimate<input id="nh" type="number" inputmode="numeric" min="0" placeholder="Es. 25"></label>
+    </div>
+    <label>Priorità<select id="np"><option value="1">Alta</option><option value="2" selected>Media</option><option value="3">Bassa</option></select></label>
+    <p class="hint">I giochi che hai già avviato su PS5 arrivano da soli dal PSN con tutti i trofei. Qui aggiungi quelli che vuoi ancora iniziare: appena li avvii sulla console, al prossimo aggiornamento si collegano al PSN.</p>
+    <div class="row"><button type="button" class="btn ghost" data-a="close">Annulla</button><button class="btn">Crea gioco</button></div>
+  </form>
+</div>
+
+<div id="psnSheet" class="sheet" hidden>
+  <form id="fpsn" class="sh">
+    <h2>Collega il tuo PSN</h2>
+    <label>Il tuo nome PSN (ID online)<input id="pu" required placeholder="Es. Jacopo_Gamer" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <p class="hint">Serve solo il nome, nessuna password. Perché i trofei siano visibili, sulla PS5 vai in Impostazioni › Utenti e account › Privacy e metti "Trofei" su "Chiunque".</p>
+    <p class="hint" id="pmsg"></p>
+    <div class="row"><button type="button" class="btn ghost" data-a="closepsn">Annulla</button><button class="btn" id="pgo">Collega</button></div>
+    <button type="button" class="btn ghost" data-a="unlink" id="punlink" hidden>Scollega questo profilo</button>
+  </form>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const img=u=>/^https:\/\//i.test(u||'')?esc(u):'';
+const TY={platino:'Platino',oro:'Oro',argento:'Argento',bronzo:'Bronzo'};
+const PT={platinum:'platino',gold:'oro',silver:'argento',bronze:'bronzo'};
+const ST={dafare:'Da iniziare',corso:'In corso',pausa:'In pausa',plat:'Platinato'};
+const PR={1:'Alta',2:'Media',3:'Bassa'};
+const LS='platini-ps5-v1',LP='platini-psn-v1';
+let games={},psn=null,view='giochi',open=null,tab='trofei',filt='tutti',sort='recenti',tf='tutti',q='',delAsk=false,busy=false;
+const loading={};
+const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const list=()=>Object.values(games);
+const fold=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const sumC=c=>c?(+c.bronze||0)+(+c.silver||0)+(+c.gold||0)+(+c.platinum||0):0;
+const stale=g=>!!g.np&&(!g.trophies.length||g.tUpdated!==g.psnUpdated);
+function cnt(g){
+  if(stale(g))return [sumC(g.earned),sumC(g.defined)];
+  if(g.trophies.length)return [g.trophies.filter(x=>x.done).length,g.trophies.length];
+  return [0,0];
+}
+function prog(g){if(stale(g))return g.progress||0;const [d,t]=cnt(g);return t?Math.round(d/t*100):0}
+const setSync=(t,err)=>{const e=$('#sync');e.textContent=t||'';e.className=err?'err':''};
+
+function norm(g,id){
+  return {id,title:String(g.title||'Senza titolo'),status:ST[g.status]?g.status:'dafare',statusSet:!!g.statusSet,diff:Math.min(10,Math.max(0,Math.round(+g.diff||0))),hours:Math.max(0,+g.hours||0),played:Math.max(0,+g.played||0),prio:PR[g.prio]?+g.prio:2,online:!!g.online,notes:String(g.notes||''),
+    links:(Array.isArray(g.links)?g.links:[]).filter(l=>/^https:\/\//i.test(l&&l.url||'')).map(l=>({id:String(l.id||nid()),name:String(l.name||''),url:String(l.url)})),
+    trophies:(Array.isArray(g.trophies)?g.trophies:[]).map(x=>({id:String(x.id??nid()),name:String(x.name||'Trofeo'),desc:String(x.desc||''),type:TY[x.type]?x.type:'bronzo',miss:!!x.miss,done:!!x.done,date:x.date||null,rate:x.rate==null?null:+x.rate,hidden:!!x.hidden,group:String(x.group||'default'),icon:String(x.icon||'')})),
+    np:g.np||null,svc:g.svc==='trophy'?'trophy':'trophy2',icon:String(g.icon||''),platform:String(g.platform||''),progress:+g.progress||0,defined:g.defined||null,earned:g.earned||null,psnUpdated:g.psnUpdated||null,tUpdated:g.tUpdated||null,
+    created:+g.created||Date.now(),updated:+g.updated||0};
+}
+function save(){try{localStorage.setItem(LS,JSON.stringify(games))}catch(e){setSync('Memoria del telefono piena: non riesco a salvare.',1)}}
+function upd(g){g.updated=Date.now();games[g.id]=g;save()}
+function load(){
+  try{const o=JSON.parse(localStorage.getItem(LS)||'{}')||{};for(const k in o)games[k]=norm(o[k],k)}catch(e){games={}}
+  try{psn=JSON.parse(localStorage.getItem(LP)||'null')}catch(e){psn=null}
+}
+function autoStatus(g){
+  if(stale(g)){if(g.earned&&+g.earned.platinum>0||g.progress>=100)g.status='plat';else if(g.status==='plat')g.status='corso';else if(g.progress>0&&g.status==='dafare')g.status='corso';return}
+  const [d,t]=cnt(g),plat=g.trophies.find(x=>x.type==='platino');
+  if(t&&(d===t||(plat&&plat.done)))g.status='plat';else if(g.status==='plat')g.status='corso';else if(d>0&&g.status==='dafare')g.status='corso';
+}
+
+/* ---------- PSN ---------- */
+async function api(path){
+  let r;try{r=await fetch(path)}catch(e){throw new Error('Nessuna connessione a internet.')}
+  let j={};try{j=await r.json()}catch(e){}
+  if(!r.ok)throw new Error(j.message||'Il PSN non ha risposto. Riprova tra poco.');
+  return j;
+}
+async function connect(user){
+  const p=await api('/api/profile?user='+encodeURIComponent(user));
+  psn={user:p.onlineId,accountId:p.accountId,avatar:p.avatar,last:0};
+  try{localStorage.setItem(LP,JSON.stringify(psn))}catch(e){}
+  await syncTitles();
+}
+async function syncTitles(){
+  if(!psn||busy)return;
+  busy=true;setSync('Aggiorno giochi e trofei dal PSN…');renderPsn();
+  try{
+    const {titles}=await api('/api/titles?accountId='+encodeURIComponent(psn.accountId));
+    let nuovi=0;
+    const byName={};list().forEach(g=>{if(!g.np)byName[fold(g.title)]=g});
+    for(const t of titles){
+      if(!/PS5|PS4/.test(t.platform||''))continue;
+      const id='np:'+t.np;
+      let g=games[id];
+      if(!g){
+        const m=byName[fold(t.name)];
+        if(m){delete games[m.id];g=m;g.id=id}
+        else{g=norm({title:t.name,status:'dafare',prio:2},id);nuovi++}
+      }
+      Object.assign(g,{np:t.np,svc:t.svc,icon:t.icon||g.icon,platform:t.platform,progress:+t.progress||0,defined:t.defined,earned:t.earned,psnUpdated:t.updated});
+      if(!g.title||g.title==='Senza titolo')g.title=t.name;
+      autoStatus(g);games[id]=g;
+    }
+    psn.last=Date.now();try{localStorage.setItem(LP,JSON.stringify(psn))}catch(e){}
+    save();
+    setSync(`Aggiornato dal PSN alle ${new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}${nuovi?` · ${nuovi} giochi nuovi`:''}`);
+  }catch(e){setSync(e.message,1)}
+  busy=false;render();
+}
+async function syncTrophies(g,force){
+  if(!g.np||!psn||loading[g.id])return;
+  if(!force&&g.trophies.length&&g.tUpdated&&g.tUpdated===g.psnUpdated)return;
+  loading[g.id]={state:'run'};if(view==='det'&&open===g.id)renderDet();
+  try{
+    const r=await api(`/api/trophies?accountId=${encodeURIComponent(psn.accountId)}&np=${encodeURIComponent(g.np)}&svc=${g.svc}`);
+    const g2=games[g.id];if(!g2){delete loading[g.id];return}
+    const miss=new Set(g2.trophies.filter(x=>x.miss).map(x=>String(x.id)));
+    g2.trophies=(r.trophies||[]).map(x=>({id:String(x.id),name:x.name,desc:x.desc,type:PT[x.type]||'bronzo',miss:miss.has(String(x.id)),done:!!x.done,date:x.date,rate:x.rate,hidden:!!x.hidden,group:x.group,icon:x.icon}));
+    g2.tUpdated=g2.psnUpdated;
+    autoStatus(g2);upd(g2);
+    delete loading[g.id];
+  }catch(e){loading[g.id]={state:'err',msg:e.message}}
+  if(view==='det'&&open===g.id)renderDet();else if(view!=='det')render();
+}
+
+/* ---------- disegno ---------- */
+function render(){
+  renderHead();
+  $('#vGiochi').hidden=view!=='giochi';$('#vStat').hidden=view!=='stat';$('#vDet').hidden=view!=='det';$('#top').hidden=view==='det';
+  $('#nG').setAttribute('aria-current',view==='giochi'||view==='det'?'page':'false');
+  $('#nS').setAttribute('aria-current',view==='stat'?'page':'false');
+  if(view==='giochi')renderList();else if(view==='stat')renderStats();else renderDet();
+}
+function renderPsn(){
+  const el=$('#psn');
+  if(!psn){el.innerHTML=`<span class="who"><b>Collega il tuo PSN</b>Giochi e trofei arrivano da soli</span><button class="btn" data-a="psn">Collega</button>`;return}
+  el.innerHTML=`${img(psn.avatar)?`<img src="${img(psn.avatar)}" alt="">`:''}<span class="who"><b>${esc(psn.user)}</b><button data-a="psn" style="color:#c9d6f2;padding:0;font-size:14px;text-decoration:underline">Cambia profilo</button></span><button class="btn" data-a="sync"${busy?' disabled':''}>${busy?'Aggiorno…':'Aggiorna'}</button>`;
+}
+function renderHead(){
+  const L=list();
+  const pl=L.filter(g=>g.status==='plat').length,co=L.filter(g=>g.status==='corso').length,tr=L.reduce((a,g)=>a+cnt(g)[0],0);
+  $('#hs').innerHTML=[[pl,pl===1?'Platino':'Platini'],[co,'In corso'],[tr,'Trofei presi']].map(([n,l])=>`<div><b>${n}</b><span>${l}</span></div>`).join('');
+  $('#ht').textContent=view==='stat'?'Statistiche':'I miei platini';
+  $('#hsub').textContent=view==='stat'?'Come stai andando con i trofei.':'Tieni traccia dei trofei e arriva al platino.';
+  renderPsn();
+}
+function renderList(){
+  $('#chips').innerHTML=Object.entries({tutti:'Tutti',...ST}).map(([k,v])=>`<button class="chip" aria-pressed="${filt===k}" data-a="filt" data-v="${k}">${v}</button>`).join('');
+  $('#sort').value=sort;
+  const el=$('#cards');
+  if(!list().length){el.innerHTML=`<div class="empty"><h3>Nessun gioco ancora</h3><p>${psn?'Tocca Aggiorna per caricare i tuoi giochi dal PSN, oppure aggiungine uno con il +.':'Collega il tuo profilo PSN e i tuoi giochi arrivano da soli, con tutti i trofei.'}</p><p>${psn?'':'<button class="btn" data-a="psn">Collega il PSN</button> '}<button class="btn ghost" data-a="new">Aggiungi a mano</button></p></div>`;return}
+  let L=list();if(filt!=='tutti')L=L.filter(g=>g.status===filt);
+  if(q){const f=fold(q);L=L.filter(g=>fold(g.title).includes(f))}
+  const so={recenti:(a,b)=>String(b.psnUpdated||new Date(b.created).toISOString()).localeCompare(String(a.psnUpdated||new Date(a.created).toISOString())),prio:(a,b)=>(a.prio-b.prio)||(prog(b)-prog(a)),prog:(a,b)=>prog(b)-prog(a),diff:(a,b)=>(a.diff||11)-(b.diff||11),nome:(a,b)=>a.title.localeCompare(b.title,'it')}[sort];
+  L.sort((a,b)=>(sort!=='recenti'&&((a.status==='plat')-(b.status==='plat')))||so(a,b));
+  if(!L.length){el.innerHTML='<p class="empty">Nessun gioco trovato.</p>';return}
+  el.innerHTML=L.map(g=>{
+    const p=prog(g),[d,t]=cnt(g),left=Math.max(0,g.hours-g.played),miss=g.trophies.filter(x=>x.miss&&!x.done).length;
+    return `<button class="gc" data-a="open" data-id="${esc(g.id)}">${img(g.icon)?`<img src="${img(g.icon)}" alt="" loading="lazy">`:'<i class="gi"></i>'}<span><span class="gt"><b>${esc(g.title)}</b><span class="pill s-${g.status}">${ST[g.status]}</span></span><span class="bar"><i style="width:${p}%"></i></span><span class="gm"><span>${t?`${d}/${t} trofei · `:''}${p}%</span>${g.platform?`<span>${esc(g.platform.replace(',',' e '))}</span>`:''}${g.diff?`<span>Difficoltà ${g.diff}/10</span>`:''}${g.hours&&g.status!=='plat'?`<span>${left} h rimaste</span>`:''}${miss?`<span class="warn">${miss} mancabil${miss===1?'e':'i'} da fare</span>`:''}</span></span></button>`}).join('');
+}
+function trRow(g,x){
+  const meta=[];
+  if(x.miss)meta.push('<em class="m">Mancabile</em>');
+  if(x.hidden)meta.push('<em>Segreto</em>');
+  if(x.rate!=null)meta.push(`<em>${x.rate.toLocaleString('it-IT',{maximumFractionDigits:1})}% dei giocatori</em>`);
+  if(x.group&&x.group!=='default')meta.push('<em>DLC</em>');
+  if(x.done&&x.date)meta.push(`<em class="ok">Ottenuto il ${new Date(x.date).toLocaleDateString('it-IT')}</em>`);
+  const check=g.np?(img(x.icon)?`<img class="ti" src="${img(x.icon)}" alt="" loading="lazy">`:`<i class="ck" aria-hidden="true" ${x.done?'aria-checked="true"':''}></i>`)
+    :`<button class="ck" role="checkbox" aria-checked="${x.done}" aria-label="Ottenuto: ${esc(x.name)}" data-a="tog" data-t="${esc(x.id)}"></button>`;
+  return `<div class="tr${x.done?' done':''}">${check}<div class="tx"><b><i class="dot t-${x.type}" title="${TY[x.type]}"></i>${esc(x.name)}</b>${x.desc?`<small>${esc(x.desc)}</small>`:''}${meta.length?`<span class="tags">${meta.join('')}</span>`:''}</div>${g.np?`<button class="mk" aria-pressed="${x.miss}" data-a="miss" data-t="${esc(x.id)}" aria-label="Segna come mancabile">M</button>`:`<button class="x" aria-label="Elimina trofeo ${esc(x.name)}" data-a="deltr" data-t="${esc(x.id)}">×</button>`}</div>`;
+}
+function renderDet(){
+  const g=games[open];
+  if(!g){view='giochi';render();return}
+  if(g.np&&psn)syncTrophies(g);
+  const p=prog(g),[d,t]=cnt(g);
+  const by=g.trophies.length?Object.keys(TY).map(k=>{const a=g.trophies.filter(x=>x.type===k);return a.length?`<span class="tc"><i class="dot t-${k}"></i>${a.filter(x=>x.done).length}/${a.length} ${TY[k].toLowerCase()}</span>`:''}).join(''):'';
+  let body='';
+  if(tab==='trofei'){
+    const st=loading[g.id];
+    let gb='';
+    if(st&&st.state==='run')gb=`<div class="box gen"><h3>Carico i trofei dal PSN…</h3><span class="bar"><i class="run"></i></span></div>`;
+    else if(st&&st.state==='err')gb=`<div class="box gen"><h3>Non riesco a caricare i trofei</h3><p class="hint">${esc(st.msg)}</p><button class="btn" data-a="psntr">Riprova</button></div>`;
+    else if(g.np&&!psn)gb=`<div class="box gen"><p class="hint">Collega il tuo profilo PSN per vedere i trofei di questo gioco.</p><button class="btn" data-a="psn">Collega il PSN</button></div>`;
+    let T=g.trophies;if(tf==='mancanti')T=T.filter(x=>!x.done);if(tf==='mancabili')T=T.filter(x=>x.miss);
+    body=gb+`<div class="chips">${[['tutti','Tutti'],['mancanti','Mancanti'],['mancabili','Mancabili']].map(([k,v])=>`<button class="chip" aria-pressed="${tf===k}" data-a="tf" data-v="${k}">${v}</button>`).join('')}</div>
+    ${g.np&&g.trophies.length?'<p class="hint">I trofei si spuntano da soli quando li ottieni sulla console. Tocca M per segnare quelli mancabili.</p>':''}
+    <div class="tl">${T.length?T.map(x=>trRow(g,x)).join(''):(st&&st.state==='run'?'':`<p class="empty">${g.trophies.length?'Nessun trofeo in questo filtro.':g.np?'':'Questo gioco non è ancora collegato al PSN: avvialo sulla PS5 e poi tocca Aggiorna in alto. Oppure aggiungi i trofei a mano qui sotto.'}</p>`)}</div>`;
+    if(!g.np)body+=`<form id="ftr" class="box"><h3>Aggiungi trofeo</h3>
+      <input id="trn" placeholder="Nome del trofeo" required autocomplete="off">
+      <input id="trd" placeholder="Come si ottiene (facoltativo)" autocomplete="off">
+      <div class="row"><select id="trt" aria-label="Tipo di trofeo">${Object.entries(TY).map(([k,v])=>`<option value="${k}"${k==='bronzo'?' selected':''}>${v}</option>`).join('')}</select><label class="cb"><input type="checkbox" id="trm"> Mancabile</label></div>
+      <button class="btn">Aggiungi</button></form>
+    <details class="box"><summary>Incolla una lista di trofei</summary>
+      <p class="hint">Un trofeo per riga: <code>Nome | tipo | descrizione | M</code>. Il tipo è platino, oro, argento o bronzo; aggiungi M alla fine se è mancabile.</p>
+      <textarea id="bulk" rows="6" placeholder="Il platino | platino&#10;Primo boss | bronzo | Sconfiggi il primo boss&#10;Collezionista | oro | Trova tutti gli oggetti | M"></textarea>
+      <button class="btn" data-a="bulk">Importa trofei</button></details>`;
+    else if(psn&&!(st&&st.state==='run'))body+=`<button class="btn ghost" data-a="psntr" style="width:100%;margin-bottom:14px">Ricarica i trofei dal PSN</button>`;
+  }else if(tab==='info'){
+    body=`<div class="box form">
+      <label>Titolo<input data-f="title" value="${esc(g.title)}" autocomplete="off"></label>
+      <label>Stato<select data-f="status">${Object.entries(ST).map(([k,v])=>`<option value="${k}"${g.status===k?' selected':''}>${v}</option>`).join('')}</select></label>
+      <label>Priorità<select data-f="prio">${Object.entries(PR).map(([k,v])=>`<option value="${k}"${g.prio===+k?' selected':''}>${v}</option>`).join('')}</select></label>
+      <label>Difficoltà del platino: <span><b id="dv">${g.diff||'–'}</b>/10</span><input type="range" min="1" max="10" data-f="diff" value="${g.diff||5}"></label>
+      <div class="row"><label>Ore stimate per il platino<input type="number" inputmode="numeric" min="0" data-f="hours" value="${g.hours||''}"></label><label>Ore già giocate<input type="number" inputmode="numeric" min="0" data-f="played" value="${g.played||''}"></label></div>
+      <label class="cb"><input type="checkbox" data-f="online"${g.online?' checked':''}> Ci sono trofei online</label>
+      <p class="hint">Difficoltà e ore le trovi nella guida al platino (scheda Note e guide): su PowerPyx e PSNProfiles sono scritte all'inizio della guida.</p>
+    </div>
+    <div class="box"><button class="btn danger" data-a="delg">${delAsk?'Tocca di nuovo per toglierlo dalla lista':'Togli questo gioco dalla lista'}</button>${g.np?'<p class="hint">Se lo togli, al prossimo aggiornamento dal PSN tornerà nella lista.</p>':''}</div>`;
+  }else{
+    const qq=s=>encodeURIComponent(s);
+    body=`<div class="box"><h3>Cerca una guida ai trofei</h3><div class="links">
+      <a href="https://www.powerpyx.com/?s=${qq(g.title)}" target="_blank" rel="noopener">PowerPyx</a>
+      <a href="https://psnprofiles.com/search/guides?q=${qq(g.title)}" target="_blank" rel="noopener">PSNProfiles</a>
+      <a href="https://www.youtube.com/results?search_query=${qq(g.title+' guida trofei')}" target="_blank" rel="noopener">YouTube</a>
+      <a href="https://www.google.com/search?q=${qq(g.title+' guida trofei platino')}" target="_blank" rel="noopener">Google</a></div></div>
+    <div class="box"><h3>Le mie note</h3><textarea data-f="notes" rows="8" placeholder="Es. trofei da fare prima del capitolo 5, impostazioni consigliate, ordine delle cose da fare…">${esc(g.notes)}</textarea></div>
+    <div class="box"><h3>Link salvati</h3>${g.links.map(l=>`<div class="lk"><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name||l.url)}</a><button class="x" data-a="dell" data-t="${esc(l.id)}" aria-label="Elimina link">×</button></div>`).join('')||'<p class="hint">Nessun link salvato. Incolla qui il link della guida che segui.</p>'}
+      <form id="flk"><input id="lkn" placeholder="Nome (es. Guida PowerPyx)" autocomplete="off"><input id="lku" type="url" placeholder="https://…" required autocomplete="off"><button class="btn">Salva link</button></form></div>`;
+  }
+  $('#vDet').innerHTML=`<div class="dh"><button class="back" data-a="back">‹ Giochi</button><div class="dtop">${img(g.icon)?`<img src="${img(g.icon)}" alt="">`:''}<div><h2 id="dt">${esc(g.title)}</h2>${g.platform?`<small>${esc(g.platform.replace(',',' e '))}${g.np?' · dal PSN':''}</small>`:''}</div></div><div class="big"><b>${p}%</b><span>${t?`${d} di ${t} trofei · `:''}${ST[g.status]}</span></div><div class="bar"><i style="width:${p}%"></i></div><div class="tcs">${by}</div></div>
+  <nav class="tabs">${[['trofei','Trofei'],['info','Info'],['note','Note e guide']].map(([k,v])=>`<button aria-pressed="${tab===k}" data-a="tab" data-v="${k}">${v}</button>`).join('')}</nav>${body}`;
+}
+function renderStats(){
+  const L=list(),el=$('#vStat');
+  if(!L.length){el.innerHTML='<div class="empty"><h3>Ancora nessun dato</h3><p>Collega il PSN o aggiungi un gioco: qui vedrai i tuoi progressi.</p></div>'+extras();return}
+    const pl=L.filter(g=>g.status==='plat').length;
+  const tot=L.reduce((a,g)=>a+cnt(g)[0],0);
+  const left=L.filter(g=>g.status!=='plat').reduce((a,g)=>a+Math.max(0,g.hours-g.played),0);
+  const cand=L.filter(g=>g.status!=='plat'&&cnt(g)[1]).sort((a,b)=>prog(b)-prog(a))[0];
+  const tcount=k=>{let d=0,t=0;const map={platino:'platinum',oro:'gold',argento:'silver',bronzo:'bronze'}[k];for(const g of L){if(!stale(g)&&g.trophies.length){const a=g.trophies.filter(x=>x.type===k);t+=a.length;d+=a.filter(x=>x.done).length}else if(g.np){t+=+(g.defined||{})[map]||0;d+=+(g.earned||{})[map]||0}}return [d,t]};
+  const byT=Object.keys(TY).map(k=>{const [d,t]=tcount(k);return `<div class="br"><span class="t"><i class="dot t-${k}"></i>${TY[k]}</span><span class="bar"><i style="width:${t?d/t*100:0}%"></i></span><em>${d}/${t}</em></div>`}).join('');
+  const byG=[...L].filter(g=>g.status!=='plat'&&prog(g)>0).sort((a,b)=>prog(b)-prog(a)).slice(0,15).map(g=>`<div class="br"><span class="t">${esc(g.title)}</span><span class="bar"><i style="width:${prog(g)}%"></i></span><em>${prog(g)}%</em></div>`).join('');
+  let nx='';
+  if(cand){const [d,t]=cnt(cand),m=cand.trophies.filter(x=>x.miss&&!x.done).length;
+    nx=`<div class="box next"><h3>Il platino più vicino</h3><p><b>${esc(cand.title)}</b>: sei al ${prog(cand)}%, mancano ${t-d} trofe${t-d===1?'o':'i'}${cand.hours?` e circa ${Math.max(0,cand.hours-cand.played)} ore`:''}.${m?` Attento: ${m} mancabil${m===1?'e':'i'} ancora da fare.`:''}</p><button class="btn" data-a="open" data-id="${esc(cand.id)}">Apri il gioco</button></div>`}
+  el.innerHTML=`<div class="hero"><b>${pl}</b><span>${pl===1?'platino ottenuto':'platini ottenuti'}</span></div>
+  <div class="kp"><div><b>${tot}</b><span>trofei presi</span></div><div><b>${left}</b><span>ore ai prossimi platini</span></div><div><b>${L.length}</b><span>giochi in lista</span></div></div>
+  ${nx}
+  <div class="box"><h3>Trofei per tipo</h3>${byT}</div>
+  ${byG?`<div class="box"><h3>Platini in corso</h3>${byG}</div>`:''}${extras()}`;
+}
+function extras(){
+  return `<div class="box"><h3>Backup</h3><p class="hint">Note, priorità, difficoltà e trofei segnati come mancabili sono salvati su questo telefono. Copia il backup per conservarli o portarli su un altro dispositivo; incollandolo li ripristini (non cancella niente).</p>
+  <button class="btn ghost" data-a="copy">Copia backup</button>
+  <textarea id="bk" rows="4" placeholder="Incolla qui un backup"></textarea>
+  <button class="btn" data-a="restore">Ripristina backup</button><p class="hint" id="bmsg"></p></div>`;
+}
+
+/* ---------- suggerimenti nomi ---------- */
+let cat=null,catP=null;
+function loadCat(){
+  if(catP)return catP;
+  catP=fetch('/games.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(a=>{cat=a.map(n=>[n,fold(n)]);if(!$('#sheet').hidden&&$('#nt').value)suggest()}).catch(()=>{catP=null});
+  return catP;
+}
+function hideSug(){const s=$('#sug');s.hidden=true;s.innerHTML='';$('#nt').setAttribute('aria-expanded','false')}
+function suggest(){
+  const qq=fold($('#nt').value),s=$('#sug');
+  if(qq.length<2){hideSug();return}
+  if(!cat){s.innerHTML='<p>Carico l\'elenco dei giochi…</p>';s.hidden=false;return}
+  const words=qq.split(' '),res=[];
+  for(const [n,f] of cat){if(!words.every(w=>f.includes(w)))continue;res.push([f===qq?0:f.startsWith(qq)?1:(' '+f).includes(' '+qq)?2:3,n.length,n])}
+  res.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  const top=res.slice(0,8);
+  if(!top.length){s.innerHTML='<p>Nessun gioco trovato con questo nome: puoi crearlo lo stesso.</p>';s.hidden=false;return}
+  s.innerHTML=top.map(([,,n])=>`<button type="button" role="option" data-a="pick" data-v="${esc(n)}">${esc(n)}</button>`).join('');
+  s.hidden=false;$('#nt').setAttribute('aria-expanded','true');
+}
+
+/* ---------- azioni ---------- */
+function go(v){view=v;delAsk=false;render();window.scrollTo(0,0)}
+function openSheet(){$('#fnew').reset();hideSug();$('#sheet').hidden=false;$('#nt').focus();loadCat()}
+function openPsn(){$('#pu').value=psn?psn.user:'';$('#pmsg').textContent='';$('#punlink').hidden=!psn;$('#psnSheet').hidden=false;$('#pu').focus()}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;
+  const a=b.dataset.a,v=b.dataset.v,g=games[open];
+  if(a!=='delg'&&delAsk)delAsk=false;
+  if(a==='filt'){filt=v;renderList()}
+  else if(a==='open'){open=b.dataset.id;tab='trofei';tf='tutti';go('det')}
+  else if(a==='back')go('giochi');
+  else if(a==='nav')go(v);
+  else if(a==='new')openSheet();
+  else if(a==='close')$('#sheet').hidden=true;
+  else if(a==='psn')openPsn();
+  else if(a==='closepsn')$('#psnSheet').hidden=true;
+  else if(a==='unlink'){psn=null;try{localStorage.removeItem(LP)}catch(err){}$('#psnSheet').hidden=true;setSync('');render()}
+  else if(a==='sync')syncTitles();
+  else if(a==='pick'){$('#nt').value=v;hideSug();$('#nd').focus()}
+  else if(a==='copy'){const j=JSON.stringify(games);navigator.clipboard.writeText(j).then(()=>{b.textContent='Backup copiato'},()=>{$('#bk').value=j;$('#bk').select();$('#bmsg').textContent='Copia il testo selezionato qui sopra.'})}
+  else if(a==='restore'){
+    try{const o=JSON.parse($('#bk').value);let n=0;for(const k in o){if(o[k]&&o[k].title){const id=String(o[k].id||k);games[id]=norm(o[k],id);n++}}save();$('#bmsg').textContent=n?`Ripristinati ${n} giochi.`:'Nessun gioco trovato nel backup.';renderHead()}
+    catch(err){$('#bmsg').textContent='Il testo incollato non è un backup valido.'}
+  }
+  else if(!g)return;
+  else if(a==='tab'){tab=v;renderDet()}
+  else if(a==='tf'){tf=v;renderDet()}
+  else if(a==='psntr')syncTrophies(g,true);
+  else if(a==='tog'){const x=g.trophies.find(x=>x.id===b.dataset.t);if(x){x.done=!x.done;autoStatus(g);upd(g);renderDet()}}
+  else if(a==='miss'){const x=g.trophies.find(x=>x.id===b.dataset.t);if(x){x.miss=!x.miss;upd(g);renderDet()}}
+  else if(a==='deltr'){g.trophies=g.trophies.filter(x=>x.id!==b.dataset.t);autoStatus(g);upd(g);renderDet()}
+  else if(a==='bulk'){
+    const lines=$('#bulk').value.split('\n').map(s=>s.trim()).filter(Boolean);if(!lines.length)return;
+    lines.forEach((l,i)=>{const p=l.split('|').map(s=>s.trim());const isM=s=>/^m(ancabile)?$/i.test(s||'');let type=(p[1]||'').toLowerCase();if(!TY[type])type='bronzo';
+      g.trophies.push({id:nid()+i,name:p[0]||'Trofeo',type,desc:isM(p[2])?'':(p[2]||''),miss:isM(p[3])||isM(p[2]),done:false,date:null,rate:null,hidden:false,group:'default',icon:''})});
+    autoStatus(g);upd(g);renderDet();
+  }
+  else if(a==='dell'){g.links=g.links.filter(l=>l.id!==b.dataset.t);upd(g);renderDet()}
+  else if(a==='delg'){if(!delAsk){delAsk=true;renderDet()}else{delAsk=false;delete games[g.id];save();open=null;go('giochi')}}
+});
+document.addEventListener('submit',async e=>{
+  e.preventDefault();const f=e.target,g=games[open];
+  if(f.id==='fnew'){
+    const title=$('#nt').value.trim();if(!title)return;
+    const n=norm({title,status:'dafare',diff:$('#nd').value,hours:$('#nh').value,prio:$('#np').value},'m:'+nid());
+    upd(n);$('#sheet').hidden=true;open=n.id;tab='trofei';tf='tutti';go('det');
+  }else if(f.id==='fpsn'){
+    const u=$('#pu').value.trim();if(!u)return;
+    $('#pgo').disabled=true;$('#pmsg').textContent='Cerco il profilo…';
+    try{await connect(u);$('#psnSheet').hidden=true}catch(err){$('#pmsg').textContent=err.message}
+    $('#pgo').disabled=false;
+  }else if(f.id==='ftr'&&g){
+    const name=$('#trn').value.trim();if(!name)return;const type=$('#trt').value;
+    g.trophies.push({id:nid(),name,desc:$('#trd').value.trim(),type,miss:$('#trm').checked,done:false,date:null,rate:null,hidden:false,group:'default',icon:''});
+    autoStatus(g);upd(g);renderDet();$('#trt').value=type;$('#trn').focus();
+  }else if(f.id==='flk'&&g){
+    const url=$('#lku').value.trim();if(!/^https:\/\//i.test(url)){$('#lku').setCustomValidity('Il link deve iniziare con https://');$('#lku').reportValidity();return}
+    g.links.push({id:nid(),name:$('#lkn').value.trim(),url});upd(g);renderDet();
+  }
+});
+document.addEventListener('input',e=>{
+  const id=e.target.id;
+  if(id==='lku')e.target.setCustomValidity('');
+  if(id==='nt'){suggest();return}
+  if(id==='q'){q=e.target.value;renderList();return}
+  const f=e.target.dataset&&e.target.dataset.f,g=games[open];if(!f||!g)return;
+  if(f==='title'){g.title=e.target.value;$('#dt').textContent=g.title||'Senza titolo';upd(g)}
+  else if(f==='notes'){g.notes=e.target.value;upd(g)}
+  else if(f==='diff')$('#dv').textContent=e.target.value;
+});
+document.addEventListener('change',e=>{
+  if(e.target.id==='sort'){sort=e.target.value;renderList();return}
+  const f=e.target.dataset&&e.target.dataset.f,g=games[open];if(!f||!g)return;
+  if(f==='online')g.online=e.target.checked;
+  else if(f==='status'){g.status=ST[e.target.value]?e.target.value:g.status;g.statusSet=true}
+  else if(f==='diff')g.diff=Math.min(10,Math.max(1,+e.target.value||5));
+  else if(f==='prio')g.prio=+e.target.value||2;
+  else if(f==='hours'||f==='played')g[f]=Math.max(0,Math.round(+e.target.value||0));
+  else if(f==='title'){if(!g.title.trim())g.title='Senza titolo'}
+  else return;
+  upd(g);renderDet();
+});
+for(const id of ['#sheet','#psnSheet'])$(id).addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.hidden=true});
+addEventListener('keydown',e=>{if(e.key==='Escape'){$('#sheet').hidden=true;$('#psnSheet').hidden=true}});
+
+/* ---------- avvio ---------- */
+load();render();
+if(psn&&Date.now()-(psn.last||0)>10*60*1000)syncTitles();
+}
+</script>
+</body>
+</html>
