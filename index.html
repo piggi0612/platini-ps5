@@ -236,8 +236,8 @@ const setSync=(t,err)=>{const e=$('#sync');e.textContent=t||'';e.className=err?'
 function norm(g,id){
   return {id,title:String(g.title||'Senza titolo'),status:ST[g.status]?g.status:'dafare',statusSet:!!g.statusSet,diffSet:!!g.diffSet,diffRate:g.diffRate==null?null:+g.diffRate,diff:Math.min(10,Math.max(0,Math.round(+g.diff||0))),hours:Math.max(0,+g.hours||0),played:Math.max(0,+g.played||0),prio:PR[g.prio]?+g.prio:2,online:!!g.online,notes:String(g.notes||''),
     links:(Array.isArray(g.links)?g.links:[]).filter(l=>/^https:\/\//i.test(l&&l.url||'')).map(l=>({id:String(l.id||nid()),name:String(l.name||''),url:String(l.url)})),
-    trophies:(Array.isArray(g.trophies)?g.trophies:[]).map(x=>({id:String(x.id??nid()),name:String(x.name||'Trofeo'),desc:String(x.desc||''),type:TY[x.type]?x.type:'bronzo',miss:!!x.miss,done:!!x.done,date:x.date||null,rate:x.rate==null?null:+x.rate,hidden:!!x.hidden,group:String(x.group||'default'),icon:String(x.icon||'')})),
-    np:g.np||null,svc:g.svc==='trophy'?'trophy':'trophy2',icon:String(g.icon||''),platform:String(g.platform||''),progress:+g.progress||0,defined:g.defined||null,earned:g.earned||null,psnUpdated:g.psnUpdated||null,tUpdated:g.tUpdated||null,
+    trophies:(Array.isArray(g.trophies)?g.trophies:[]).map(x=>({id:String(x.id??nid()),name:String(x.name||'Trofeo'),desc:String(x.desc||''),type:TY[x.type]?x.type:'bronzo',miss:!!x.miss,mu:!!x.mu,done:!!x.done,date:x.date||null,rate:x.rate==null?null:+x.rate,hidden:!!x.hidden,group:String(x.group||'default'),icon:String(x.icon||'')})),
+    np:g.np||null,svc:g.svc==='trophy'?'trophy':'trophy2',icon:String(g.icon||''),platform:String(g.platform||''),progress:+g.progress||0,defined:g.defined||null,earned:g.earned||null,psnUpdated:g.psnUpdated||null,tUpdated:g.tUpdated||null,guide:g.guide&&typeof g.guide==='object'?g.guide:null,
     created:+g.created||Date.now(),updated:+g.updated||0};
 }
 function save(){try{localStorage.setItem(LS,JSON.stringify(games))}catch(e){setSync('Memoria del telefono piena: non riesco a salvare.',1)}}
@@ -268,14 +268,33 @@ const fmtRate=r=>r.toLocaleString('it-IT',{maximumFractionDigits:r<1?2:1});
 let bgRunning=false;
 async function loadAllInBackground(){
   if(bgRunning||!psn)return;bgRunning=true;
-  const todo=list().filter(g=>g.np&&g.status!=='plat'&&(!g.trophies.length||g.tUpdated!==g.psnUpdated))
+  const todo=list().filter(g=>g.np&&g.status!=='plat'&&(!g.trophies.length||g.tUpdated!==g.psnUpdated||!g.guide))
     .sort((a,b)=>String(b.psnUpdated||'').localeCompare(String(a.psnUpdated||''))).slice(0,40);
   for(const g of todo){
     if(!psn)break;
-    await syncTrophies(g,false,true);
+    if(!g.trophies.length||g.tUpdated!==g.psnUpdated)await syncTrophies(g,false,true);else await syncGuide(g);
     await new Promise(r=>setTimeout(r,1200));
   }
   bgRunning=false;
+}
+
+/* ---------- trofei mancabili dalla guida PowerPyx ---------- */
+const guideBusy=new Set();
+async function syncGuide(g){
+  if(!g.np||guideBusy.has(g.id))return;
+  guideBusy.add(g.id);
+  try{
+    const r=await api(`/api/guide?np=${encodeURIComponent(g.np)}&svc=${g.svc}`);
+    const g2=games[g.id];if(!g2)return;
+    g2.guide={found:!!r.found,url:/^https:\/\//.test(r.url||'')?r.url:null,count:typeof r.missableCount==='number'?r.missableCount:null,note:String(r.missableNote||''),hours:r.hours?String(r.hours):null,ids:(r.missable||[]).map(String),checked:Date.now()};
+    if(r.found){
+      const ids=new Set(g2.guide.ids);
+      g2.trophies.forEach(x=>{if(!x.mu&&ids.has(String(x.id)))x.miss=true});
+      if(g2.guide.url&&!g2.links.some(l=>l.url===g2.guide.url))g2.links.push({id:nid(),name:'Guida ai trofei PowerPyx',url:g2.guide.url});
+    }
+    upd(g2);
+  }catch(e){/* riprova al prossimo caricamento */}
+  guideBusy.delete(g.id);
 }
 
 /* ---------- PSN ---------- */
@@ -325,12 +344,13 @@ async function syncTrophies(g,force,quiet){
   try{
     const r=await api(`/api/trophies?accountId=${encodeURIComponent(psn.accountId)}&np=${encodeURIComponent(g.np)}&svc=${g.svc}`);
     const g2=games[g.id];if(!g2){delete loading[g.id];return}
-    const miss=new Set(g2.trophies.filter(x=>x.miss).map(x=>String(x.id)));
-    g2.trophies=(r.trophies||[]).map(x=>({id:String(x.id),name:x.name,desc:x.desc,type:PT[x.type]||'bronzo',miss:miss.has(String(x.id)),done:!!x.done,date:x.date,rate:x.rate,hidden:!!x.hidden,group:x.group,icon:x.icon}));
+    const miss=new Set(g2.trophies.filter(x=>x.miss).map(x=>String(x.id))),mu=new Set(g2.trophies.filter(x=>x.mu).map(x=>String(x.id)));
+    g2.trophies=(r.trophies||[]).map(x=>({id:String(x.id),name:x.name,desc:x.desc,type:PT[x.type]||'bronzo',miss:miss.has(String(x.id)),mu:mu.has(String(x.id)),done:!!x.done,date:x.date,rate:x.rate,hidden:!!x.hidden,group:x.group,icon:x.icon}));
     g2.tUpdated=g2.psnUpdated;
     autoDiff(g2);
     autoStatus(g2);upd(g2);
     delete loading[g.id];
+    if(!g2.guide)await syncGuide(g2);
   }catch(e){if(quiet){delete loading[g.id];return}loading[g.id]={state:'err',msg:e.message}}
   if(view==='det'&&open===g.id)renderDet();else if(view!=='det')render();
 }
@@ -381,10 +401,22 @@ function trRow(g,x){
     :`<button class="ck" role="checkbox" aria-checked="${x.done}" aria-label="Ottenuto: ${esc(x.name)}" data-a="tog" data-t="${esc(x.id)}"></button>`;
   return `<div class="tr${x.done?' done':''}">${check}<div class="tx"><b><i class="dot t-${x.type}" title="${TY[x.type]}"></i>${esc(x.name)}</b>${x.desc?`<small>${esc(x.desc)}</small>`:''}${meta.length?`<span class="tags">${meta.join('')}</span>`:''}</div>${g.np?`<button class="mk" aria-pressed="${x.miss}" data-a="miss" data-t="${esc(x.id)}" aria-label="Segna come mancabile">M</button>`:`<button class="x" aria-label="Elimina trofeo ${esc(x.name)}" data-a="deltr" data-t="${esc(x.id)}">×</button>`}</div>`;
 }
+function guideBox(g){
+  const G=g.guide,link=G&&G.url?` <a href="${esc(G.url)}" target="_blank" rel="noopener" style="color:var(--blue2);font-weight:700">Apri la guida</a>`:'';
+  const marked=g.trophies.filter(x=>x.miss).length;
+  let t;
+  if(!G)t='Cerco nella guida PowerPyx quali trofei sono mancabili…';
+  else if(!G.found)t='Non ho trovato una guida PowerPyx per questo gioco: segna tu i mancabili con M.';
+  else if(G.count===0)t='Secondo la guida PowerPyx <b>non ci sono trofei mancabili</b>.'+link;
+  else if(G.ids.length)t=`Secondo la guida PowerPyx i trofei mancabili sono <b>${G.count||G.ids.length}</b>: li ho segnati in rosso.${G.count&&G.ids.length<G.count?` Ne ho riconosciuti ${G.ids.length}: controlla gli altri nella guida.`:''}`+link;
+  else t=`La guida PowerPyx dice che ci sono <b>${G.count??'alcuni'}</b> trofei mancabili, ma non sono riuscito a capire quali: leggili nella guida e segnali con M.`+link;
+  return `<p class="hint">${t}${marked?'':''} I trofei si spuntano da soli quando li ottieni. Con <b>M</b> puoi segnare o togliere un mancabile.</p>`;
+}
 function renderDet(){
   const g=games[open];
   if(!g){view='giochi';render();return}
   if(g.np&&psn)syncTrophies(g);
+  if(g.np&&psn&&g.trophies.length&&!g.guide&&!guideBusy.has(g.id)&&!loading[g.id])syncGuide(g).then(()=>{if(view==='det'&&open===g.id)renderDet()});
   const p=prog(g),[d,t]=cnt(g);
   const by=g.trophies.length?Object.keys(TY).map(k=>{const a=g.trophies.filter(x=>x.type===k);return a.length?`<span class="tc"><i class="dot t-${k}"></i>${a.filter(x=>x.done).length}/${a.length} ${TY[k].toLowerCase()}</span>`:''}).join(''):'';
   let body='';
@@ -396,7 +428,7 @@ function renderDet(){
     else if(g.np&&!psn)gb=`<div class="box gen"><p class="hint">Collega il tuo profilo PSN per vedere i trofei di questo gioco.</p><button class="btn" data-a="psn">Collega il PSN</button></div>`;
     let T=g.trophies;if(tf==='mancanti')T=T.filter(x=>!x.done);if(tf==='mancabili')T=T.filter(x=>x.miss);
     body=gb+`<div class="chips">${[['tutti','Tutti'],['mancanti','Mancanti'],['mancabili','Mancabili']].map(([k,v])=>`<button class="chip" aria-pressed="${tf===k}" data-a="tf" data-v="${k}">${v}</button>`).join('')}</div>
-    ${g.np&&g.trophies.length?'<p class="hint">I trofei si spuntano da soli quando li ottieni sulla console. Tocca M per segnare quelli mancabili.</p>':''}
+    ${g.np&&g.trophies.length?guideBox(g):''}
     <div class="tl">${T.length?T.map(x=>trRow(g,x)).join(''):(st&&st.state==='run'?'':`<p class="empty">${g.trophies.length?'Nessun trofeo in questo filtro.':g.np?'':'Questo gioco non è ancora collegato al PSN: avvialo sulla PS5 e poi tocca Aggiorna in alto. Oppure aggiungi i trofei a mano qui sotto.'}</p>`)}</div>`;
     if(!g.np)body+=`<form id="ftr" class="box"><h3>Aggiungi trofeo</h3>
       <input id="trn" placeholder="Nome del trofeo" required autocomplete="off">
@@ -508,10 +540,10 @@ document.addEventListener('click',e=>{
   else if(!g)return;
   else if(a==='tab'){tab=v;renderDet()}
   else if(a==='tf'){tf=v;renderDet()}
-  else if(a==='psntr')syncTrophies(g,true);
+  else if(a==='psntr'){g.guide=null;syncTrophies(g,true)}
   else if(a==='diffauto'){g.diffSet=false;autoDiff(g);upd(g);renderDet()}
   else if(a==='tog'){const x=g.trophies.find(x=>x.id===b.dataset.t);if(x){x.done=!x.done;autoStatus(g);upd(g);renderDet()}}
-  else if(a==='miss'){const x=g.trophies.find(x=>x.id===b.dataset.t);if(x){x.miss=!x.miss;upd(g);renderDet()}}
+  else if(a==='miss'){const x=g.trophies.find(x=>x.id===b.dataset.t);if(x){x.miss=!x.miss;x.mu=true;upd(g);renderDet()}}
   else if(a==='deltr'){g.trophies=g.trophies.filter(x=>x.id!==b.dataset.t);autoStatus(g);upd(g);renderDet()}
   else if(a==='bulk'){
     const lines=$('#bulk').value.split('\n').map(s=>s.trim()).filter(Boolean);if(!lines.length)return;
