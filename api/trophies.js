@@ -1,6 +1,6 @@
 // /api/trophies?accountId=123&np=NPWR12345_00&svc=trophy2
 //   →  { trophies: [...] }  lista completa dei trofei del gioco, con quelli già ottenuti
-import { getTitleTrophies, getUserTrophiesEarnedForTitle } from "psn-api";
+import { getTitleTrophies, getUserTrophiesEarnedForTitle, getTitleTrophyGroups } from "psn-api";
 import { getAuth, send, fail, LANG } from "../lib/psn.js";
 
 export default async function handler(req, res) {
@@ -12,10 +12,16 @@ export default async function handler(req, res) {
   try {
     const auth = await getAuth();
     const opts = { npServiceName: svc, ...LANG };
-    const [list, mine] = await Promise.all([
+    const [list, mine, groupsRes] = await Promise.all([
       getTitleTrophies(auth, np, "all", opts),
       getUserTrophiesEarnedForTitle(auth, accountId, np, "all", opts),
+      getTitleTrophyGroups(auth, np, opts).catch(() => null),
     ]);
+    const groups = ((groupsRes && groupsRes.trophyGroups) || []).map((g) => ({
+      id: g.trophyGroupId,
+      name: g.trophyGroupName || "",
+      icon: g.trophyGroupIconUrl || "",
+    }));
     const earned = new Map((mine.trophies || []).map((t) => [t.trophyId, t]));
     const trophies = (list.trophies || []).map((t) => {
       const e = earned.get(t.trophyId) || {};
@@ -32,7 +38,7 @@ export default async function handler(req, res) {
         rate: e.trophyEarnedRate != null ? Number(e.trophyEarnedRate) : null,
       };
     });
-    send(res, 200, { trophies, updated: mine.lastUpdatedDateTime || null }, 60);
+    send(res, 200, { trophies, groups, updated: mine.lastUpdatedDateTime || null }, 60);
   } catch (err) {
     fail(res, err);
   }
