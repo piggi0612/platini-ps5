@@ -68,8 +68,7 @@ export default async function handler(req, res) {
       // aggiorna dal PSN i membri con dati vecchi (al massimo 6 per volta)
       const old = g.members.filter((id, i) => !stats[i] || Date.now() - (stats[i].updated || 0) > STALE).slice(0, 6);
       if (old.length) {
-        const users = await mgetJSON(old.map((id) => "user:" + id));
-        await Promise.all(old.map((id, i) => refreshStats(id, users[i]).catch(() => null)));
+        await Promise.all(old.map((id) => refreshStats(id, null).catch(() => null)));
         stats = await mgetJSON(g.members.map((id) => "stats:" + id));
       }
       const members = stats.map((s, i) => publicStats(s) || { accountId: g.members[i], onlineId: "?", plat: 0, total: 0, points: 0 });
