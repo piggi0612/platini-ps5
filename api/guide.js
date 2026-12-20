@@ -144,6 +144,16 @@ export default async function handler(req, res) {
         if (/\bmissable\b|\bcan be missed\b|\bpoint of no return\b/.test(seg) && !missable.includes(found[i].id)) missable.push(found[i].id);
       }
     }
+    // Se la riga "Number of missable trophies" nomina già abbastanza trofei, usa solo quelli (più affidabili).
+    const has = (hay, name) => new RegExp("(^|[^a-z0-9])" + name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "($|[^a-z0-9])").test(hay);
+    const missLow = norm(missStr);
+    const strong = (list.trophies || []).filter((t) => {
+      const n = norm(t.trophyName || "");
+      return n.length >= 4 && has(missLow, n);
+    }).map((t) => t.trophyId);
+    let finalIds = missable;
+    if (missableCount > 0 && strong.length >= missableCount) finalIds = strong;
+    else if (missableCount > 0 && missable.length > missableCount) finalIds = [...new Set([...strong, ...missable])].slice(0, Math.max(missableCount, strong.length));
     send(
       res,
       200,
@@ -153,7 +163,7 @@ export default async function handler(req, res) {
         url: page.url,
         missableCount: Number.isFinite(missableCount) ? missableCount : null,
         missableNote: missStr.slice(0, 200),
-        missable,
+        missable: finalIds,
         difficulty: diffStr ? Number(diffStr) : null,
         hours: hoursStr ? hoursStr.slice(0, 60) : null,
         ...(debug ? { trail, sample: text.slice(text.search(/Trophy Roadmap/i), text.search(/Trophy Roadmap/i) + 600) } : {}),
