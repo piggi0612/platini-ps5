@@ -1,0 +1,133 @@
+// /api/guide?np=NPWR12345_00&svc=trophy2
+//   →  { url, title, missableCount, missable: [trophyId, ...], difficulty, hours }
+// Trova la guida ai trofei di PowerPyx del gioco e legge quali trofei sono mancabili.
+import { getTitleTrophies, getTitleTrophyGroups } from "psn-api";
+import { getAuth, send, fail } from "../lib/psn.js";
+
+const EN = { headerOverrides: { "Accept-Language": "en-US" } };
+const UA =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
+
+const slugify = (s) =>
+  s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[™®©]/g, "")
+    .replace(/&/g, "")
+    .replace(/['’]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+const cleanTitle = (s) =>
+  s
+    .replace(/[™®©]/g, "")
+    .replace(/\s*\((PS4|PS5)[^)]*\)\s*$/i, "")
+    .replace(/\s+(PS4|PS5)$/i, "")
+    .trim();
+
+async function get(url) {
+  const r = await fetch(url, { headers: { "User-Agent": UA, "Accept-Language": "en-US,en;q=0.8" }, redirect: "follow" });
+  if (!r.ok) return null;
+  return { url: r.url, html: await r.text() };
+}
+
+async function findGuide(title) {
+  const base = slugify(cleanTitle(title));
+  const tries = [base, base.replace(/-(remastered|remake|directors-cut|deluxe-edition|complete-edition)$/, "")];
+  for (const s of [...new Set(tries)]) {
+    const p = await get(`https://www.powerpyx.com/${s}-trophy-guide-roadmap/`);
+    if (p && /Trophy Roadmap/i.test(p.html)) return p;
+  }
+  // ricerca sul sito
+  const q = encodeURIComponent(cleanTitle(title) + " trophy guide");
+  const sr = await get(`https://www.powerpyx.com/?s=${q}`);
+  if (!sr) return null;
+  const links = [...sr.html.matchAll(/href="(https:\/\/www\.powerpyx\.com\/[a-z0-9-]+-trophy-guide-roadmap\/)"/g)].map((m) => m[1]);
+  const want = base.split("-").filter((w) => w.length > 2);
+  const best = links.find((l) => !/dlc/.test(l) && want.every((w) => l.includes(w))) || null;
+  if (!best) return null;
+  const p = await get(best);
+  return p && /Trophy Roadmap/i.test(p.html) ? p : null;
+}
+
+const toText = (html) =>
+  html
+    .replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<(br|\/p|\/li|\/h\d|\/tr|\/td|\/div)[^>]*>/gi, "\n")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&#8217;|&rsquo;/g, "’")
+    .replace(/&#8216;|&lsquo;/g, "‘")
+    .replace(/&#8220;|&#8221;|&quot;/g, '"')
+    .replace(/&amp;/g, "&")
+    .replace(/&nbsp;|&#160;/g, " ")
+    .replace(/&#8211;|&#8212;/g, "–")
+    .replace(/&#\d+;/g, " ")
+    .replace(/[ \t]+/g, " ");
+
+const norm = (s) => s.toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, " ").trim();
+const NOT_MISSABLE = /(cannot|can'?t|can ?not|won'?t|impossible to) be missed|not missable|nothing (is )?missable|no missables?|isn'?t missable|non-missable/gi;
+
+export default async function handler(req, res) {
+  const np = String(req.query.np || "");
+  const svc = req.query.svc === "trophy" ? "trophy" : "trophy2";
+  if (!/^NPWR\d{5}_\d{2}$/.test(np)) return send(res, 400, { error: "bad_game", message: "Gioco non valido." });
+  try {
+    const auth = await getAuth();
+    const [groups, list] = await Promise.all([
+      getTitleTrophyGroups(auth, np, { npServiceName: svc, ...EN }),
+      getTitleTrophies(auth, np, "all", { npServiceName: svc, ...EN }),
+    ]);
+    const title = groups.trophyTitleName || "";
+    const page = await findGuide(title);
+    if (!page) return send(res, 200, { found: false, title }, 86400);
+
+    const text = toText(page.html);
+    const low = norm(text);
+    const grab = (re) => {
+      const m = text.match(re);
+      return m ? m[1].trim() : null;
+    };
+    const diffStr = grab(/Estimated trophy difficulty:\s*([\d.]+)\s*\/\s*10/i);
+    const hoursStr = grab(/Approximate amount of time to (?:platinum|100%):\s*([^\n]+)/i);
+    const missStr = grab(/Number of missable trophies:\s*([^\n]+)/i) || "";
+    const missableCount = /^\s*(0|none|no)\b/i.test(missStr) ? 0 : parseInt(missStr, 10);
+
+    // Divide la guida in pezzi, uno per trofeo, e cerca la parola "missable" in ciascuno.
+    const start = Math.max(0, low.indexOf("trophy guide", low.indexOf("number of missable")));
+    const found = [];
+    for (const t of list.trophies || []) {
+      const name = norm(t.trophyName || "");
+      if (name.length < 2) continue;
+      const pos = low.indexOf(name, start);
+      if (pos >= 0) found.push({ id: t.trophyId, pos, len: name.length });
+    }
+    found.sort((a, b) => a.pos - b.pos);
+    const missable = [];
+    if (missableCount !== 0) {
+      for (let i = 0; i < found.length; i++) {
+        const seg = low
+          .slice(found[i].pos + found[i].len, i + 1 < found.length ? found[i + 1].pos : found[i].pos + 2500)
+          .replace(NOT_MISSABLE, " ");
+        if (/\bmissable\b|\bcan be missed\b|\bpoint of no return\b/.test(seg)) missable.push(found[i].id);
+      }
+    }
+    send(
+      res,
+      200,
+      {
+        found: true,
+        title,
+        url: page.url,
+        missableCount: Number.isFinite(missableCount) ? missableCount : null,
+        missableNote: missStr.slice(0, 200),
+        missable,
+        difficulty: diffStr ? Number(diffStr) : null,
+        hours: hoursStr ? hoursStr.slice(0, 60) : null,
+      },
+      86400
+    );
+  } catch (err) {
+    fail(res, err);
+  }
+}
