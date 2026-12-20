@@ -2,176 +2,100 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0a3a8c">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05070f">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Platini PS5">
 <title>Platini PS5</title>
-<meta name="description" content="Tieni traccia dei trofei dei tuoi giochi PS5 e arriva al platino: giochi e trofei arrivano dal tuo profilo PSN.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230a3a8c'/%3E%3Cpath fill='%23f2b705' d='M30 18h40v7h12c0 15-7 24-17 26-3 7-7 10-10 12v10h10v8H35v-8h10V63c-3-2-7-5-10-12-10-2-17-11-17-26h12zm0 14h-5c1 8 3 12 7 14-1-4-2-9-2-14zm40 0c0 5-1 10-2 14 4-2 6-6 7-14z'/%3E%3C/svg%3E">
+<meta name="description" content="Tieni traccia dei trofei dei tuoi giochi PS5 e arriva al platino: trofei dal PSN, mancabili, guide, classifica e sfide con gli amici.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%2305070f'/%3E%3Cpath fill='%23c9d8f0' d='M30 18h40v7h12c0 15-7 24-17 26-3 7-7 10-10 12v10h10v8H35v-8h10V63c-3-2-7-5-10-12-10-2-17-11-17-26h12zm0 14h-5c1 8 3 12 7 14-1-4-2-9-2-14zm40 0c0 5-1 10-2 14 4-2 6-6 7-14z'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%2305070f'/%3E%3Cpath fill='%23c9d8f0' d='M30 18h40v7h12c0 15-7 24-17 26-3 7-7 10-10 12v10h10v8H35v-8h10V63c-3-2-7-5-10-12-10-2-17-11-17-26h12zm0 14h-5c1 8 3 12 7 14-1-4-2-9-2-14zm40 0c0 5-1 10-2 14 4-2 6-6 7-14z'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#eef2f9,#070c18);--card:light-dark(#fff,#111a2e);--ink:light-dark(#0c1530,#e9eefb);--mut:light-dark(#56627f,#97a3c1);--line:light-dark(#d8dfed,#24304b);--blue:#0a3a8c;--blue2:light-dark(#0a3a8c,#2a63d4);--acc:#f2b705;--pl:#a9c1df;--au:#e3a82a;--ag:#a9b1bb;--br:#b9733c;--red:#d23a3a}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;padding-bottom:92px}
-h1,h2,h3{font-family:"Saira Condensed",system-ui,sans-serif;line-height:1.05;margin:0;font-weight:700}
+:root{color-scheme:dark;--bg:#05070f;--bg2:#0a1020;--card:#0f1628;--card2:#141d33;--line:#1f2a45;--ink:#eef3ff;--mut:#8f9bbb;--blue:#0070d1;--blue2:#2f8cff;--glow:#3d7bff;--acc:#f2c14e;--pl:#c9d8f0;--au:#e8b440;--ag:#b8c0cc;--br:#c58149;--red:#ff4d5e;--ok:#3ddc97;--safe-b:env(safe-area-inset-bottom);--safe-t:env(safe-area-inset-top)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg)}
+body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,#0b2a6b55,transparent 60%),radial-gradient(900px 500px at -10% 10%,#16205a44,transparent 60%),var(--bg);background-attachment:fixed;color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(96px + var(--safe-b));min-height:100vh}
+h1,h2,h3{font-family:"Saira Condensed",system-ui,sans-serif;line-height:1.05;margin:0;font-weight:700;letter-spacing:.2px}
 button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
 button{cursor:pointer;border:0;background:none}
-:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+a{color:var(--blue2)}
+:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
 .wrap{max-width:760px;margin:0 auto;padding:0 16px}
 [hidden]{display:none!important}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-
-.top{background:var(--blue);color:#fff;padding:22px 0 20px;position:relative;overflow:hidden}
-.top>svg{position:absolute;right:-18px;top:-6px;width:170px;height:170px;opacity:.16}
-.top h1{font-size:40px}
-.top p{margin:4px 0 16px;color:#c9d6f2;font-size:15px}
-#hs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-#hs div{background:rgba(255,255,255,.1);border-radius:14px;padding:10px 12px}
-#hs b{display:block;font:700 30px/1 "Saira Condensed",sans-serif}
-#hs div:first-child b{color:var(--acc)}
-#hs span{font-size:13px;color:#d4def5}
-#psn{display:flex;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap}
-#psn img{width:40px;height:40px;border-radius:50%;background:#ffffff22}
-#psn .who{flex:1 1 140px;font-size:14px;color:#d4def5}
-#psn .who b{display:block;color:#fff;font-size:16px}
-#psn .btn{background:var(--acc);color:#2b1d00}
-#sync{font-size:13px;color:#b8c8ec;margin:10px 0 0}
-#sync.err{color:#ffd0d0;font-weight:600}
-
-.tools{display:grid;gap:8px;margin:16px 0 4px}
-.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px;scrollbar-width:none}
-.chip{flex:none;min-height:40px;padding:0 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-weight:600;font-size:15px}
-.chip[aria-pressed=true]{background:var(--blue2);border-color:var(--blue2);color:#fff}
-.srt{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut)}
-select,input,textarea{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px;width:100%}
-.srt select{width:auto}
-#cards{display:grid;gap:12px;padding:8px 0 20px}
-.gc{display:flex;gap:14px;text-align:left;width:100%;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}
-.gc img,.gi{width:64px;height:64px;border-radius:12px;flex:none;object-fit:cover;background:var(--line)}
-.gc>span{flex:1;display:block}
-.gt{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
-.gt b{font:700 21px/1.1 "Saira Condensed",sans-serif}
-.pill{flex:none;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--line)}
-.s-corso{background:#2a63d4;color:#fff}.s-plat{background:var(--acc);color:#2b1d00}.s-pausa{background:#8a94ab;color:#fff}
-.bar{display:block;height:8px;border-radius:9px;background:var(--line);margin:10px 0 8px;overflow:hidden}
-.bar i{display:block;height:100%;background:linear-gradient(90deg,#2a63d4,#6aa4ff);border-radius:9px}
-.gm{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:14px;color:var(--mut)}
-.warn{color:var(--red);font-weight:700}
-.empty{text-align:center;color:var(--mut);padding:28px 10px}
-.empty h3{font-size:26px;color:var(--ink);margin-bottom:6px}
-.btn{min-height:46px;padding:0 18px;border-radius:12px;background:var(--blue2);color:#fff;font-weight:700}
-.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
-.btn.danger{background:var(--red);width:100%}
-.btn:disabled{opacity:.6}
-
-.dh{background:var(--blue);color:#fff;padding:14px 16px 18px;margin:0 -16px}
-.back{color:#cfe0ff;font-weight:700;min-height:44px;padding:0;font-size:16px}
-.dtop{display:flex;gap:14px;align-items:center;margin:4px 0 10px}
-.dtop img{width:72px;height:72px;border-radius:14px;object-fit:cover;flex:none}
-.dh h2{font-size:32px}
-.dh small{color:#c9d6f2}
-.big{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-.big b{font:700 44px/1 "Saira Condensed",sans-serif;color:var(--acc)}
-.big span{color:#d4def5}
-.dh .bar{background:rgba(255,255,255,.18)}
-.tcs{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:#e3ebfb}
-.tc{display:inline-flex;align-items:center;gap:6px}
-.dot{width:14px;height:14px;border-radius:50%;flex:none;display:inline-block;box-shadow:inset 0 -2px 0 rgba(0,0,0,.2)}
-.t-platino{background:var(--pl)}.t-oro{background:var(--au)}.t-argento{background:var(--ag)}.t-bronzo{background:var(--br)}
-.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:14px 0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:5px}
-.tabs button{min-height:42px;border-radius:10px;font-weight:700;color:var(--mut)}
-.tabs button[aria-pressed=true]{background:var(--blue2);color:#fff}
-.tl{display:grid;gap:8px;margin:6px 0 16px}
-.tr{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 8px 10px 10px}
-.tr.done .tx b{color:var(--mut)}
-.ti{width:48px;height:48px;border-radius:10px;flex:none;object-fit:cover;background:var(--line)}
-.tr:not(.done) .ti{filter:grayscale(1);opacity:.55}
-.ck{width:44px;height:44px;flex:none;border-radius:12px;border:2px solid var(--line);display:grid;place-items:center}
-.ck[aria-checked=true]{background:#2a63d4;border-color:#2a63d4}
-.ck[aria-checked=true]::after{content:"";width:16px;height:9px;border:3px solid #fff;border-top:0;border-right:0;transform:translateY(-2px) rotate(-45deg)}
-.tx{flex:1}.tx b{display:flex;align-items:center;gap:6px;font-weight:700}.tx small{display:block;color:var(--mut);font-size:14px}
-.tags{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:4px}
-.tags em{font-style:normal;font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;background:var(--line);color:var(--ink)}
-.tags em.m{background:var(--red);color:#fff}.tags em.ok{background:#2a63d4;color:#fff}
-.mk{flex:none;min-width:44px;height:40px;border-radius:10px;border:1px solid var(--line);font-size:12px;font-weight:700;color:var(--mut);padding:0 8px}
-.mk[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
-.sec{font-size:22px;margin:8px 0 4px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.sec small{font:600 13px Figtree,sans-serif;color:var(--mut)}
-.dlc{background:var(--card);border:1px solid var(--line);border-radius:16px;margin:0 0 12px;padding:0 10px}
-.dlc summary{display:flex;gap:12px;align-items:center;min-height:64px;cursor:pointer;list-style:none;padding:10px 0}
-.dlc summary::-webkit-details-marker{display:none}
-.dlc summary::after{content:"›";font-size:26px;color:var(--mut);margin-left:auto;transition:transform .2s}
-.dlc[open] summary::after{transform:rotate(90deg)}
-.dlc summary img{width:52px;height:52px;border-radius:10px;object-fit:cover;flex:none}
-.dlc summary>span{flex:1;display:grid}.dlc summary small{color:var(--mut);font-size:13px}
-.dlc summary .bar{margin:6px 0 0}
-.dlc .tl{margin-top:0}
-.x{width:40px;height:40px;flex:none;font-size:22px;color:var(--mut);border-radius:10px}
-.box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:0 0 14px;display:grid;gap:10px}
-.box h3{font-size:22px}
-.box summary{font-weight:700;cursor:pointer;min-height:28px}
-.row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.row>*{flex:1 1 140px}
-.form label{display:grid;gap:6px;font-weight:600;font-size:15px}
-.cb{display:flex!important;align-items:center;gap:10px;font-weight:600}
-.cb input{width:24px;height:24px;min-height:0;flex:none}
-input[type=range]{padding:0;border:0;background:none;accent-color:#2a63d4}
+select,input,textarea{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:46px;width:100%;color:var(--ink)}
+input::placeholder,textarea::placeholder{color:#5d6886}
+.btn{min-height:46px;padding:0 18px;border-radius:999px;background:linear-gradient(180deg,#2f8cff,#0070d1);color:#fff;font-weight:700;box-shadow:0 6px 24px -8px #2f8cffaa}
+.btn.ghost{background:var(--card2);color:var(--ink);border:1px solid var(--line);box-shadow:none}
+.btn.gold{background:linear-gradient(180deg,#ffd76b,#e0a72a);color:#2a1a00;box-shadow:0 6px 24px -8px #f2c14e99}
+.btn.danger{background:#3a1018;color:#ff8f9a;border:1px solid #5a1a26;box-shadow:none;width:100%}
+.btn:disabled{opacity:.55}
 .hint{margin:0;color:var(--mut);font-size:14px}
-code{overflow-wrap:anywhere;background:var(--line);padding:1px 5px;border-radius:5px}
-.links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.links a,.lk a{color:var(--blue2);font-weight:700}
-.links a{display:grid;place-items:center;min-height:46px;border:1px solid var(--line);border-radius:12px;text-decoration:none}
-.lk{display:flex;align-items:center;gap:8px;justify-content:space-between}
-.lk a{overflow-wrap:anywhere}
-#flk{display:grid;gap:8px}
-.gen{border-color:var(--blue2)}
-.gen .bar{margin:0}.bar i.run{width:35%;animation:run 1.4s ease-in-out infinite}
-@keyframes run{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}
-
-.hero{display:flex;align-items:baseline;gap:12px;margin:18px 0 12px}
-.hero b{font:700 76px/1 "Saira Condensed",sans-serif;color:var(--acc)}
-.hero span{font-size:18px;font-weight:600}
-.kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
-.kp div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
-.kp b{display:block;font:700 28px/1 "Saira Condensed",sans-serif}
-.kp span{font-size:13px;color:var(--mut)}
-.next{background:var(--blue);color:#fff;border:0}
-.next h3{color:var(--acc)}.next p{margin:0;color:#d4def5}
-.next .btn{background:var(--acc);color:#2b1d00;justify-self:start}
-.br{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:10px;align-items:center;font-size:15px}
-.br .bar{margin:0}
-.br .t{display:flex;align-items:center;gap:8px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.br em{font-style:normal;color:var(--mut);font-size:14px}
-
-.nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:8px 16px calc(8px + env(safe-area-inset-bottom))}
-.nav div{max-width:520px;margin:0 auto;display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center}
-.nav button{min-height:48px;font-weight:700;color:var(--mut);border-radius:12px}
-.nav button[aria-current=page]{color:var(--blue2)}
-.nav .add{width:56px;height:56px;border-radius:50%;background:var(--acc);color:#2b1d00;font-size:30px;line-height:1}
-.sheet{position:fixed;inset:0;z-index:9;background:rgba(5,10,25,.55);display:grid;align-items:end}
-.sh{background:var(--bg);border-radius:22px 22px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));display:grid;gap:12px;max-width:620px;width:100%;margin:0 auto;max-height:92vh;overflow-y:auto}
-.sh h2{font-size:30px}
-.sh label{display:grid;gap:6px;font-weight:600;font-size:15px}
-.sug{display:grid;margin-top:-6px;background:var(--card);border:1px solid var(--line);border-radius:12px;max-height:300px;overflow-y:auto}
-.sug button{text-align:left;min-height:46px;padding:10px 14px;border-bottom:1px solid var(--line);font-weight:600}
-.sug button:last-child{border-bottom:0}
-.sug p{margin:0;padding:10px 14px;color:var(--mut);font-size:14px}
-.steps{margin:0;padding-left:20px;color:var(--mut);font-size:14px;display:grid;gap:4px}
+.empty{text-align:center;color:var(--mut);padding:28px 10px}
+.empty h3{font-size:28px;color:var(--ink);margin-bottom:6px}
+.box{background:linear-gradient(180deg,var(--card),#0c1222);border:1px solid var(--line);border-radius:20px;padding:16px;margin:0 0 14px;display:grid;gap:10px}
+.box h3{font-size:22px}
+.bar{display:block;height:6px;border-radius:9px;background:#1a2440;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#2f8cff,#7fb6ff);border-radius:9px;box-shadow:0 0 12px #2f8cff88}
+.bar.goldbar i{background:linear-gradient(90deg,#e0a72a,#ffe08a);box-shadow:0 0 12px #f2c14e88}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:38px;padding:0 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-weight:600;font-size:14px;color:var(--mut)}
+.chip[aria-pressed=true]{background:#fff;border-color:#fff;color:#05070f}
+.dot{width:14px;height:14px;border-radius:50%;flex:none;display:inline-block;box-shadow:inset 0 -2px 0 rgba(0,0,0,.25),0 0 10px currentColor}
+.t-platino{background:var(--pl);color:#c9d8f066}.t-oro{background:var(--au);color:#e8b44066}.t-argento{background:var(--ag);color:#b8c0cc55}.t-bronzo{background:var(--br);color:#c5814955}
+.row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.row>*{flex:1 1 140px}
+.av{width:40px;height:40px;border-radius:50%;object-fit:cover;background:var(--card2);flex:none;border:2px solid #ffffff22}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
+<style>
+.top{padding:calc(18px + var(--safe-t)) 0 8px;position:relative}
+.top .wrap{display:grid;gap:14px}
+.tline{display:flex;align-items:center;gap:12px}
+.tline h1{font-size:34px;flex:1}
+.tline h1 span{color:var(--mut);font-weight:500}
+.me{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 12px 4px 4px;font-weight:600;font-size:14px;min-height:44px}
+.me .av{width:34px;height:34px}
+.me .v{color:var(--ok);font-size:12px}
+#hs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#hs div{background:linear-gradient(180deg,#121b33,#0c1324);border:1px solid var(--line);border-radius:18px;padding:12px 14px;position:relative;overflow:hidden}
+#hs b{display:block;font:700 34px/1 "Saira Condensed",sans-serif}
+#hs div:first-child b{color:var(--pl);text-shadow:0 0 18px #c9d8f088}
+#hs span{font-size:13px;color:var(--mut)}
+.syncrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#sync{font-size:13px;color:var(--mut);margin:0;flex:1}
+#sync.err{color:#ff8f9a;font-weight:600}
+.syncrow .btn{min-height:38px;padding:0 14px;font-size:14px}
+</style>
 <header class="top" id="top">
-  <svg viewBox="0 0 100 100" aria-hidden="true"><path fill="#fff" d="M28 10h44v8h14c0 18-8 28-20 30-3 8-8 12-12 14v12h12v8H34v-8h12V62c-4-2-9-6-12-14C22 46 14 36 14 18h14zm0 16h-6c1 9 4 14 8 16-1-5-2-10-2-16zm44 0c0 6-1 11-2 16 4-2 7-7 8-16z"/></svg>
   <div class="wrap">
-    <h1 id="ht">I miei platini</h1>
-    <p id="hsub">Tieni traccia dei trofei e arriva al platino.</p>
+    <div class="tline"><h1 id="ht">Platini <span>PS5</span></h1><button class="me" id="mebtn" data-a="nav" data-v="profilo"></button></div>
     <div id="hs"></div>
-    <div id="psn"></div>
-    <p id="sync"></p>
+    <div class="syncrow"><p id="sync"></p><span id="syncbtn"></span></div>
   </div>
 </header>
 
+<style>
+.tools{display:grid;gap:8px;margin:8px 0 4px}
+.srt{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut)}
+.srt select{width:auto;min-height:38px;padding:4px 10px}
+#cards{display:grid;gap:12px;padding:8px 0 20px}
+.gc{display:flex;gap:14px;text-align:left;width:100%;background:linear-gradient(180deg,var(--card),#0c1222);border:1px solid var(--line);border-radius:20px;padding:12px;transition:transform .15s,border-color .15s}
+.gc:active{transform:scale(.985)}
+.gc img,.gi{width:72px;height:72px;border-radius:14px;flex:none;object-fit:cover;background:var(--card2)}
+.gc>span{flex:1;display:grid;gap:8px;align-content:center}
+.gt{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.gt b{font:700 21px/1.1 "Saira Condensed",sans-serif}
+.pill{flex:none;font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--card2);color:var(--mut);text-transform:none}
+.s-corso{background:#0d2c5c;color:#8cc0ff}.s-plat{background:linear-gradient(180deg,#e9eef8,#a9b8d0);color:#0b1020}.s-pausa{background:#2a2f3f;color:#b8c0d6}
+.gm{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:13px;color:var(--mut)}
+.warn{color:#ff8f9a;font-weight:700}
+</style>
 <main class="wrap" id="vGiochi">
   <div class="tools">
     <input id="q" type="search" placeholder="Cerca tra i tuoi giochi" autocomplete="off" aria-label="Cerca tra i tuoi giochi">
@@ -183,17 +107,143 @@ code{overflow-wrap:anywhere;background:var(--line);padding:1px 5px;border-radius
   <div id="cards"></div>
 </main>
 
+<style>
+.dh{position:relative;margin:0 -16px;padding:calc(10px + var(--safe-t)) 16px 18px;overflow:hidden;border-bottom:1px solid var(--line)}
+.dh .bgimg{position:absolute;inset:-40px;background-size:cover;background-position:center;filter:blur(40px) saturate(1.4);opacity:.45;z-index:-1}
+.dh::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#05070f33,#05070f);z-index:-1}
+.back{color:#cfe0ff;font-weight:700;min-height:44px;padding:0;font-size:16px}
+.dtop{display:flex;gap:14px;align-items:center;margin:4px 0 12px}
+.dtop img{width:84px;height:84px;border-radius:18px;object-fit:cover;flex:none;box-shadow:0 10px 30px -10px #000}
+.dh h2{font-size:32px}
+.dh small{color:var(--mut)}
+.big{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.big b{font:700 48px/1 "Saira Condensed",sans-serif;color:#fff;text-shadow:0 0 24px #2f8cff88}
+.big span{color:var(--mut)}
+.tcs{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:#cfd8ee;margin-top:10px}
+.tc{display:inline-flex;align-items:center;gap:6px}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:14px 0;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px}
+.tabs button{min-height:40px;border-radius:999px;font-weight:700;color:var(--mut);font-size:15px}
+.tabs button[aria-pressed=true]{background:#fff;color:#05070f}
+.tl{display:grid;gap:8px;margin:6px 0 16px}
+.tr{display:flex;align-items:center;gap:12px;background:linear-gradient(180deg,var(--card),#0c1222);border:1px solid var(--line);border-radius:16px;padding:10px 8px 10px 10px;cursor:pointer}
+.tr:active{border-color:var(--blue2)}
+.tr.done{border-color:#1f3a6a}
+.ti{width:52px;height:52px;border-radius:12px;flex:none;object-fit:cover;background:var(--card2)}
+.tr:not(.done) .ti{filter:grayscale(1) brightness(.6)}
+.tr.done .ti{box-shadow:0 0 0 2px #2f8cff,0 0 16px #2f8cff66}
+.ck{width:44px;height:44px;flex:none;border-radius:12px;border:2px solid var(--line);display:grid;place-items:center;background:var(--bg2)}
+.ck[aria-checked=true]{background:var(--blue);border-color:var(--blue)}
+.ck[aria-checked=true]::after{content:"";width:16px;height:9px;border:3px solid #fff;border-top:0;border-right:0;transform:translateY(-2px) rotate(-45deg)}
+.tx{flex:1}.tx b{display:flex;align-items:center;gap:6px;font-weight:700}.tx small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--mut);font-size:14px}
+.tags{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:4px}
+.tags em{font-style:normal;font-size:11px;font-weight:700;border-radius:6px;padding:2px 7px;background:var(--card2);color:var(--mut)}
+.tags em.m{background:#3a1018;color:#ff8f9a}.tags em.ok{background:#0d2c5c;color:#8cc0ff}
+.mk{flex:none;min-width:40px;height:40px;border-radius:12px;border:1px solid var(--line);font-size:12px;font-weight:800;color:var(--mut);background:var(--bg2)}
+.mk[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff;box-shadow:0 0 14px #ff4d5e66}
+.x{width:40px;height:40px;flex:none;font-size:22px;color:var(--mut);border-radius:10px}
+.sec{font-size:22px;margin:10px 0 4px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.sec small{font:600 13px Figtree,sans-serif;color:var(--mut)}
+.dlc{background:linear-gradient(180deg,var(--card),#0c1222);border:1px solid var(--line);border-radius:18px;margin:0 0 12px;padding:0 10px}
+.dlc summary{display:flex;gap:12px;align-items:center;min-height:68px;cursor:pointer;list-style:none;padding:10px 0}
+.dlc summary::-webkit-details-marker{display:none}
+.dlc summary::after{content:"›";font-size:26px;color:var(--mut);margin-left:auto;transition:transform .2s}
+.dlc[open] summary::after{transform:rotate(90deg)}
+.dlc summary img{width:52px;height:52px;border-radius:12px;object-fit:cover;flex:none}
+.dlc summary>span{flex:1;display:grid}.dlc summary small{color:var(--mut);font-size:13px}
+.dlc summary .bar{margin:6px 0 0}
+.form label{display:grid;gap:6px;font-weight:600;font-size:15px}
+.cb{display:flex!important;align-items:center;gap:10px;font-weight:600}
+.cb input{width:24px;height:24px;min-height:0;flex:none;accent-color:var(--blue2)}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--blue2)}
+code{overflow-wrap:anywhere;background:var(--card2);padding:1px 6px;border-radius:6px}
+.links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.links a{display:grid;place-items:center;min-height:46px;border:1px solid var(--line);border-radius:14px;text-decoration:none;font-weight:700;background:var(--bg2)}
+.lk{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.lk a{overflow-wrap:anywhere;font-weight:700}
+#flk{display:grid;gap:8px}
+.gen{border-color:#1f3a6a}
+.bar i.run{width:35%;animation:run 1.4s ease-in-out infinite}
+@keyframes run{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}
+</style>
 <section class="wrap" id="vDet" hidden></section>
+
+<style>
+.hero{display:flex;align-items:baseline;gap:12px;margin:10px 0 12px}
+.hero b{font:700 84px/1 "Saira Condensed",sans-serif;color:var(--pl);text-shadow:0 0 30px #c9d8f066}
+.hero span{font-size:18px;font-weight:600}
+.kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.kp div{background:linear-gradient(180deg,var(--card),#0c1222);border:1px solid var(--line);border-radius:16px;padding:12px}
+.kp b{display:block;font:700 28px/1 "Saira Condensed",sans-serif}
+.kp span{font-size:13px;color:var(--mut)}
+.next{background:linear-gradient(135deg,#0b2a6b,#0a1430);border-color:#1f3a6a}
+.next h3{color:var(--acc)}.next p{margin:0;color:#cfd8ee}
+.br{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:10px;align-items:center;font-size:15px}
+.br .t{display:flex;align-items:center;gap:8px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.br em{font-style:normal;color:var(--mut);font-size:14px}
+</style>
 <section class="wrap" id="vStat" hidden></section>
 
+<style>
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:8px 0 14px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px}
+.seg button{min-height:40px;border-radius:999px;font-weight:700;color:var(--mut)}
+.seg button[aria-pressed=true]{background:#fff;color:#05070f}
+.lb{display:grid;gap:8px}
+.lr{display:flex;align-items:center;gap:12px;background:linear-gradient(180deg,var(--card),#0c1222);border:1px solid var(--line);border-radius:16px;padding:10px 12px}
+.lr.me{border-color:var(--blue2);box-shadow:0 0 0 1px var(--blue2) inset}
+.rk{width:30px;text-align:center;font:700 22px/1 "Saira Condensed",sans-serif;color:var(--mut);flex:none}
+.lr:nth-child(1) .rk{color:#ffd76b}.lr:nth-child(2) .rk{color:#d9e1ee}.lr:nth-child(3) .rk{color:#d99a62}
+.lr .nm{flex:1;display:grid}.lr .nm b{font-weight:700}.lr .nm small{color:var(--mut);font-size:13px}
+.lr .pt{text-align:right;display:grid}.lr .pt b{font:700 24px/1 "Saira Condensed",sans-serif;color:var(--pl)}.lr .pt small{color:var(--mut);font-size:12px}
+.gl{display:grid;gap:8px}
+.gbtn{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:linear-gradient(180deg,var(--card),#0c1222);border:1px solid var(--line);border-radius:16px;padding:14px}
+.gbtn b{flex:1;font:700 20px/1.1 "Saira Condensed",sans-serif}
+.gbtn small{color:var(--mut)}
+.codebig{font:700 34px/1 "Saira Condensed",sans-serif;letter-spacing:3px;color:#fff;text-align:center;padding:14px;border:1px dashed #2f8cff88;border-radius:16px;background:#0a1430}
+.ch{display:grid;gap:10px}
+.chh{display:flex;gap:12px;align-items:center}
+.chh img{width:56px;height:56px;border-radius:12px;object-fit:cover;flex:none}
+.chh div{flex:1;display:grid}.chh b{font:700 20px/1.1 "Saira Condensed",sans-serif}.chh small{color:var(--mut);font-size:13px}
+.cr{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.cr .bar{grid-column:2/4}
+.crown{color:#ffd76b}
+</style>
+<section class="wrap" id="vClass" hidden></section>
+
+<section class="wrap" id="vProf" hidden></section>
+
+<style>
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:#070b17e6;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line);padding:6px 8px calc(6px + var(--safe-b))}
+.nav div{max-width:560px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr auto 1fr 1fr;gap:4px;align-items:center}
+.nav button{min-height:52px;font-weight:600;font-size:11px;color:var(--mut);border-radius:12px;display:grid;justify-items:center;gap:2px}
+.nav button svg{width:24px;height:24px}
+.nav button[aria-current=page]{color:#fff}
+.nav button[aria-current=page] svg{filter:drop-shadow(0 0 8px #2f8cff)}
+.nav .add{width:58px;height:58px;border-radius:50%;background:linear-gradient(180deg,#2f8cff,#0070d1);color:#fff;font-size:32px;line-height:1;box-shadow:0 8px 28px -6px #2f8cffcc;display:grid;place-items:center;margin-top:-18px}
+.sheet{position:fixed;inset:0;z-index:9;background:rgba(2,4,10,.7);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:grid;align-items:end}
+.sh{background:linear-gradient(180deg,#111a30,#0a1020);border:1px solid var(--line);border-bottom:0;border-radius:26px 26px 0 0;padding:20px 16px calc(20px + var(--safe-b));display:grid;gap:12px;max-width:640px;width:100%;margin:0 auto;max-height:92vh;overflow-y:auto}
+.sh h2{font-size:30px}
+.sh label{display:grid;gap:6px;font-weight:600;font-size:15px}
+.grab{width:40px;height:5px;border-radius:9px;background:#ffffff33;justify-self:center;margin-top:-8px}
+.sug{display:grid;margin-top:-6px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;max-height:300px;overflow-y:auto}
+.sug button{text-align:left;min-height:46px;padding:10px 14px;border-bottom:1px solid var(--line);font-weight:600}
+.sug button:last-child{border-bottom:0}
+.sug p{margin:0;padding:10px 14px;color:var(--mut);font-size:14px}
+.trh{display:flex;gap:14px;align-items:center}
+.trh img{width:88px;height:88px;border-radius:18px;object-fit:cover;flex:none;box-shadow:0 0 0 2px #2f8cff55,0 10px 30px -10px #000}
+.trh div{display:grid;gap:4px}
+.trh h2{font-size:28px}
+.steps{margin:0;padding-left:20px;color:#cfd8ee;font-size:15px;display:grid;gap:6px}
+</style>
 <nav class="nav" aria-label="Sezioni"><div>
-  <button data-a="nav" data-v="giochi" id="nG" aria-current="page">Giochi</button>
+  <button data-a="nav" data-v="giochi" id="nG"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="11" rx="5"/><path d="M8 11v3M6.5 12.5h3M15 12h.01M17 14h.01"/></svg>Giochi</button>
+  <button data-a="nav" data-v="classifica" id="nC"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>Classifica</button>
   <button class="add" data-a="new" aria-label="Aggiungi gioco">+</button>
-  <button data-a="nav" data-v="stat" id="nS">Statistiche</button>
+  <button data-a="nav" data-v="stat" id="nS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Statistiche</button>
+  <button data-a="nav" data-v="profilo" id="nP"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Profilo</button>
 </div></nav>
 
 <div id="sheet" class="sheet" hidden>
   <form id="fnew" class="sh">
+    <i class="grab"></i>
     <h2>Nuovo gioco</h2>
     <label>Nome del gioco<input id="nt" required placeholder="Inizia a scrivere, es. Astro Bot" autocomplete="off" role="combobox" aria-controls="sug" aria-expanded="false"></label>
     <div id="sug" class="sug" role="listbox" hidden></div>
@@ -207,28 +257,22 @@ code{overflow-wrap:anywhere;background:var(--line);padding:1px 5px;border-radius
   </form>
 </div>
 
-<div id="psnSheet" class="sheet" hidden>
-  <form id="fpsn" class="sh">
-    <h2>Collega il tuo PSN</h2>
-    <label>Il tuo nome PSN (ID online)<input id="pu" required placeholder="Es. Jacopo_Gamer" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
-    <p class="hint">Serve solo il nome, nessuna password. Perché i trofei siano visibili, sulla PS5 vai in Impostazioni › Utenti e account › Privacy e metti "Trofei" su "Chiunque".</p>
-    <p class="hint" id="pmsg"></p>
-    <div class="row"><button type="button" class="btn ghost" data-a="closepsn">Annulla</button><button class="btn" id="pgo">Collega</button></div>
-    <button type="button" class="btn ghost" data-a="unlink" id="punlink" hidden>Scollega questo profilo</button>
-  </form>
-</div>
+<div id="loginSheet" class="sheet" hidden><div class="sh" id="loginBody"></div></div>
+<div id="trSheet" class="sheet" hidden><div class="sh" id="trBody"></div></div>
+<div id="miscSheet" class="sheet" hidden><div class="sh" id="miscBody"></div></div>
 
 <script>
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const img=u=>/^https:\/\//i.test(u||'')?esc(u):'';
+const img=u=>/^https?:\/\//i.test(u||'')?esc(String(u).replace(/^http:\/\//i,'https://')):'';
 const TY={platino:'Platino',oro:'Oro',argento:'Argento',bronzo:'Bronzo'};
 const PT={platinum:'platino',gold:'oro',silver:'argento',bronze:'bronzo'};
 const ST={dafare:'Da iniziare',corso:'In corso',pausa:'In pausa',plat:'Platinato'};
 const PR={1:'Alta',2:'Media',3:'Bassa'};
-const LS='platini-ps5-v1',LP='platini-psn-v1';
-let games={},psn=null,view='giochi',open=null,tab='trofei',filt='tutti',sort='recenti',tf='tutti',q='',delAsk=false,busy=false;
+const LS='platini-ps5-v1',LP='platini-psn-v1',LA='platini-auth-v1';
+let games={},psn=null,auth=null,view='giochi',open=null,tab='trofei',filt='tutti',sort='recenti',tf='tutti',q='',delAsk=false,busy=false;
+let soc={seg:'tutti',board:null,boardErr:'',groups:null,group:null,gcode:null,err:'',leaveAsk:false};
 const loading={};
 const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const list=()=>Object.values(games);
@@ -244,28 +288,33 @@ function cnt(g){
 }
 function prog(g){if(stale(g))return g.progress||0;const [d,t]=cnt(g);return t?Math.round(d/t*100):0}
 const setSync=(t,err)=>{const e=$('#sync');e.textContent=t||'';e.className=err?'err':''};
+const fmtRate=r=>r.toLocaleString('it-IT',{maximumFractionDigits:r<1?2:1});
+const fmtDate=d=>new Date(d).toLocaleDateString('it-IT',{day:'numeric',month:'short',year:'numeric'});
 
 function norm(g,id){
   return {id,title:String(g.title||'Senza titolo'),status:ST[g.status]?g.status:'dafare',statusSet:!!g.statusSet,diffSet:!!g.diffSet,diffRate:g.diffRate==null?null:+g.diffRate,diff:Math.min(10,Math.max(0,Math.round(+g.diff||0))),hours:Math.max(0,+g.hours||0),played:Math.max(0,+g.played||0),prio:PR[g.prio]?+g.prio:2,online:!!g.online,notes:String(g.notes||''),
     links:(Array.isArray(g.links)?g.links:[]).filter(l=>/^https:\/\//i.test(l&&l.url||'')).map(l=>({id:String(l.id||nid()),name:String(l.name||''),url:String(l.url)})),
-    trophies:(Array.isArray(g.trophies)?g.trophies:[]).map(x=>({id:String(x.id??nid()),name:String(x.name||'Trofeo'),desc:String(x.desc||''),type:TY[x.type]?x.type:'bronzo',miss:!!x.miss,mu:!!x.mu,done:!!x.done,date:x.date||null,rate:x.rate==null?null:+x.rate,hidden:!!x.hidden,group:String(x.group||'default'),icon:String(x.icon||'')})),
-    np:g.np||null,svc:g.svc==='trophy'?'trophy':'trophy2',icon:String(g.icon||''),platform:String(g.platform||''),progress:+g.progress||0,defined:g.defined||null,earned:g.earned||null,psnUpdated:g.psnUpdated||null,tUpdated:g.tUpdated||null,guide:g.guide&&typeof g.guide==='object'?g.guide:null,groups:Array.isArray(g.groups)?g.groups.map(x=>({id:String(x.id),name:String(x.name||''),icon:String(x.icon||'')})):[],
+    trophies:(Array.isArray(g.trophies)?g.trophies:[]).map(x=>({id:String(x.id??nid()),name:String(x.name||'Trofeo'),nameEn:String(x.nameEn||''),desc:String(x.desc||''),type:TY[x.type]?x.type:'bronzo',miss:!!x.miss,mu:!!x.mu,done:!!x.done,date:x.date||null,rate:x.rate==null?null:+x.rate,hidden:!!x.hidden,group:String(x.group||'default'),icon:String(x.icon||'')})),
+    np:g.np||null,svc:g.svc==='trophy'?'trophy':'trophy2',icon:String(g.icon||''),platform:String(g.platform||''),progress:+g.progress||0,defined:g.defined||null,earned:g.earned||null,psnUpdated:g.psnUpdated||null,tUpdated:g.tUpdated||null,
+    guide:g.guide&&typeof g.guide==='object'?g.guide:null,groups:Array.isArray(g.groups)?g.groups.map(x=>({id:String(x.id),name:String(x.name||''),icon:String(x.icon||'')})):[],
+    cmiss:Array.isArray(g.cmiss)?g.cmiss.map(String):null,cmu:Array.isArray(g.cmu)?g.cmu.map(String):null,
     tv:+g.tv||0,created:+g.created||Date.now(),updated:+g.updated||0};
 }
-// Ogni profilo PSN ha la sua lista di giochi, salvata separatamente.
+
+/* ---------- salvataggio sul telefono (una lista per ogni profilo PSN) ---------- */
 const gkey=()=>psn&&psn.accountId?LS+':'+psn.accountId:LS;
 function readGames(k){const out={};try{const o=JSON.parse(localStorage.getItem(k)||'{}')||{};for(const id in o)out[id]=norm(o[id],id)}catch(e){}return out}
 function save(){try{localStorage.setItem(gkey(),JSON.stringify(games))}catch(e){setSync('Memoria del telefono piena: non riesco a salvare.',1)}}
-function upd(g){g.updated=Date.now();games[g.id]=g;save()}
+function upd(g){g.updated=Date.now();games[g.id]=g;save();markDirty(g.id)}
 function load(){
   try{psn=JSON.parse(localStorage.getItem(LP)||'null')}catch(e){psn=null}
+  try{auth=JSON.parse(localStorage.getItem(LA)||'null')}catch(e){auth=null}
+  if(auth&&(!psn||psn.accountId!==auth.user.accountId))psn={user:auth.user.onlineId,accountId:auth.user.accountId,avatar:auth.user.avatar,last:0};
   games=readGames(gkey());
-  // dati salvati con la versione precedente (una sola lista per tutti): passano al profilo collegato
   if(psn&&!Object.keys(games).length){const old=readGames(LS);if(Object.keys(old).length){games=old;save();try{localStorage.removeItem(LS)}catch(e){}}}
 }
 function switchProfile(next){
-  save();
-  psn=next;
+  save();psn=next;
   try{next?localStorage.setItem(LP,JSON.stringify(next)):localStorage.removeItem(LP)}catch(e){}
   games=readGames(gkey());
   for(const k in loading)delete loading[k];
@@ -278,28 +327,83 @@ function autoStatus(g){
   if(t&&(d===t||(plat&&plat.done)))g.status='plat';else if(g.status==='plat')g.status='corso';else if(d>0&&g.status==='dafare')g.status='corso';
 }
 
+/* ---------- chiamate al server ---------- */
+async function api(path,opts={}){
+  const h={};if(auth&&auth.token)h.Authorization='Bearer '+auth.token;
+  if(opts.body)h['Content-Type']='application/json';
+  let r;try{r=await fetch(path,{method:opts.method||(opts.body?'POST':'GET'),headers:h,body:opts.body?JSON.stringify(opts.body):undefined})}catch(e){throw new Error('Nessuna connessione a internet.')}
+  let j={};try{j=await r.json()}catch(e){}
+  if(r.status===401&&auth){logoutLocal();render()}
+  if(!r.ok)throw new Error(j.message||'Il server non ha risposto. Riprova tra poco.');
+  return j;
+}
+
+/* ---------- dati online (con l'accesso) ---------- */
+const dirty=new Set();let pushT=null;
+function markDirty(id){if(!auth)return;dirty.add(id);clearTimeout(pushT);pushT=setTimeout(pushCloud,1500)}
+function overlay(g){
+  if(!g.np)return {...g,trophies:g.trophies,guide:null};
+  return {np:g.np,title:g.title,status:g.status,statusSet:g.statusSet,diff:g.diff,diffSet:g.diffSet,hours:g.hours,played:g.played,prio:g.prio,online:g.online,notes:g.notes,links:g.links,
+    cmiss:g.trophies.length?g.trophies.filter(x=>x.miss).map(x=>x.id):(g.cmiss||[]),cmu:g.trophies.length?g.trophies.filter(x=>x.mu).map(x=>x.id):(g.cmu||[]),updated:g.updated};
+}
+async function pushCloud(){
+  if(!auth||!dirty.size)return;
+  const ids=[...dirty];dirty.clear();
+  const out={};ids.forEach(id=>{out[id]=games[id]?overlay(games[id]):null});
+  try{await api('/api/me',{body:{games:out}})}catch(e){ids.forEach(id=>dirty.add(id));setSync('Non riesco a salvare online: riprovo più tardi.',1)}
+}
+async function pullCloud(){
+  if(!auth)return;
+  try{
+    const d=await api('/api/me');
+    let n=0;
+    for(const [id,o] of Object.entries(d.games||{})){
+      const cur=games[id];
+      if(o.deleted){if(cur&&(+o.updated||0)>(cur.updated||0)){delete games[id];n++}continue}
+      if(cur&&(cur.updated||0)>=(+o.updated||0))continue;
+      if(id.startsWith('m:')){games[id]=norm(o,id);n++;continue}
+      const g=cur||norm({np:id.slice(3),title:o.title},id);
+      Object.assign(g,{title:o.title||g.title,status:ST[o.status]?o.status:g.status,statusSet:!!o.statusSet,diff:+o.diff||g.diff,diffSet:!!o.diffSet,hours:+o.hours||0,played:+o.played||0,prio:PR[o.prio]?+o.prio:2,online:!!o.online,notes:String(o.notes||''),links:Array.isArray(o.links)?o.links:[],updated:+o.updated||0});
+      const ms=new Set((o.cmiss||[]).map(String)),mu=new Set((o.cmu||[]).map(String));
+      if(g.trophies.length)g.trophies.forEach(x=>{if(mu.has(x.id)){x.mu=true;x.miss=ms.has(x.id)}else if(ms.has(x.id))x.miss=true});
+      else{g.cmiss=[...ms];g.cmu=[...mu]}
+      games[id]=g;n++;
+    }
+    // invia ciò che c'è solo su questo telefono
+    for(const id in games)if((games[id].updated||0)>0&&(!d.games||!d.games[id]||(games[id].updated>(+d.games[id].updated||0))))dirty.add(id);
+    save();if(dirty.size)pushCloud();
+    if(n)render();
+  }catch(e){setSync(e.message,1)}
+}
+let statsAt=0;
+async function syncStats(force){
+  if(!auth||(!force&&Date.now()-statsAt<10*60*1000))return;
+  statsAt=Date.now();
+  try{const r=await api('/api/me?action=sync',{method:'POST'});auth.stats=r.stats;saveAuth();if(view==='classifica'){soc.board=null;renderClass()}}catch(e){}
+}
+function saveAuth(){try{auth?localStorage.setItem(LA,JSON.stringify(auth)):localStorage.removeItem(LA)}catch(e){}}
+function logoutLocal(){auth=null;saveAuth();soc={seg:'tutti',board:null,boardErr:'',groups:null,group:null,gcode:null,err:'',leaveAsk:false}}
+
 /* ---------- difficoltà automatica ---------- */
-// Più è raro il platino (o, se non c'è, il trofeo più raro), più il gioco è difficile.
 const DIFF_SCALE=[[50,1],[30,2],[20,3],[12,4],[8,5],[5,6],[3,7],[1.5,8],[0.5,9],[0,10]];
 function autoDiff(g){
   const rates=g.trophies.map(x=>x.rate).filter(r=>typeof r==='number'&&!isNaN(r));
   if(!rates.length)return;
   const plat=g.trophies.find(x=>x.type==='platino'&&typeof x.rate==='number');
-  const rate=plat?plat.rate:Math.min(...rates);
+  const rate=plat?plat.rate:Math.min(...base(g).map(x=>x.rate).filter(r=>typeof r==='number'),...rates);
   g.diffRate=rate;
   if(g.diffSet)return;
   g.diff=(DIFF_SCALE.find(([min])=>rate>=min)||[0,10])[1];
 }
-const fmtRate=r=>r.toLocaleString('it-IT',{maximumFractionDigits:r<1?2:1});
 let bgRunning=false;
 async function loadAllInBackground(){
   if(bgRunning||!psn)return;bgRunning=true;
-  const todo=list().filter(g=>g.np&&g.status!=='plat'&&(!g.trophies.length||g.tUpdated!==g.psnUpdated||guideOld(g)))
+  const todo=list().filter(g=>g.np&&g.status!=='plat'&&(!g.trophies.length||g.tUpdated!==g.psnUpdated||g.tv!==3||guideOld(g)))
     .sort((a,b)=>String(b.psnUpdated||'').localeCompare(String(a.psnUpdated||''))).slice(0,40);
   const acc=psn.accountId;
   for(const g of todo){
     if(!psn||psn.accountId!==acc||!games[g.id])break;
-    if(!g.trophies.length||g.tUpdated!==g.psnUpdated)await syncTrophies(g,false,true);else await syncGuide(g);
+    if(!g.trophies.length||g.tUpdated!==g.psnUpdated||g.tv!==3)await syncTrophies(g,false,true);else await syncGuide(g);
     await new Promise(r=>setTimeout(r,1200));
   }
   bgRunning=false;
@@ -315,41 +419,33 @@ async function syncGuide(g){
     const acc=psn&&psn.accountId;
     const r=await api(`/api/guide?np=${encodeURIComponent(g.np)}&svc=${g.svc}`);
     const g2=games[g.id];if(!g2||!psn||psn.accountId!==acc){guideBusy.delete(g.id);return}
-    g2.guide={found:!!r.found,url:/^https:\/\//.test(r.url||'')?r.url:null,count:typeof r.missableCount==='number'?r.missableCount:null,note:String(r.missableNote||''),hours:r.hours?String(r.hours):null,ids:(r.missable||[]).map(String),checked:Date.now(),v:GUIDE_V};
+    g2.guide={found:!!r.found,title:String(r.title||''),url:/^https:\/\//.test(r.url||'')?r.url:null,count:typeof r.missableCount==='number'?r.missableCount:null,note:String(r.missableNote||''),hours:r.hours?String(r.hours):null,ids:(r.missable||[]).map(String),checked:Date.now(),v:GUIDE_V};
     g2.trophies.forEach(x=>{if(!x.mu)x.miss=false});
     if(r.found){
       const ids=new Set(g2.guide.ids);
       g2.trophies.forEach(x=>{if(!x.mu&&ids.has(String(x.id)))x.miss=true});
       if(g2.guide.url&&!g2.links.some(l=>l.url===g2.guide.url))g2.links.push({id:nid(),name:'Guida ai trofei PowerPyx',url:g2.guide.url});
     }
-    upd(g2);
-  }catch(e){/* riprova al prossimo caricamento */}
+    save();
+  }catch(e){}
   guideBusy.delete(g.id);
 }
 
 /* ---------- PSN ---------- */
-async function api(path){
-  let r;try{r=await fetch(path)}catch(e){throw new Error('Nessuna connessione a internet.')}
-  let j={};try{j=await r.json()}catch(e){}
-  if(!r.ok)throw new Error(j.message||'Il PSN non ha risposto. Riprova tra poco.');
-  return j;
-}
 async function connect(user){
   const p=await api('/api/profile?user='+encodeURIComponent(user));
   const prev=psn&&psn.accountId===p.accountId?psn:null;
   switchProfile({user:p.onlineId,accountId:p.accountId,avatar:p.avatar,last:prev?prev.last:0});
-  render();
-  await syncTitles();
+  render();await syncTitles();
 }
 async function syncTitles(){
   if(!psn||busy)return;
-  busy=true;setSync('Aggiorno giochi e trofei dal PSN…');renderPsn();
+  busy=true;setSync('Aggiorno giochi e trofei dal PSN…');renderHead();
   try{
     const acc=psn.accountId;
     const {titles}=await api('/api/titles?accountId='+encodeURIComponent(acc));
     if(!psn||psn.accountId!==acc){busy=false;return}
     let nuovi=0,tolti=0;
-    // toglie i giochi PSN che non appartengono a questo profilo (es. rimasti da un altro account)
     const mine=new Set(titles.map(t=>'np:'+t.np));
     for(const id in games)if(games[id].np&&!mine.has(id)){delete games[id];tolti++}
     const byName={};list().forEach(g=>{if(!g.np)byName[fold(g.title)]=g});
@@ -359,7 +455,7 @@ async function syncTitles(){
       let g=games[id];
       if(!g){
         const m=byName[fold(t.name)];
-        if(m){delete games[m.id];g=m;g.id=id}
+        if(m){delete games[m.id];g=m;g.id=id;dirty.add(m.id)}
         else{g=norm({title:t.name,status:'dafare',prio:2},id);nuovi++}
       }
       Object.assign(g,{np:t.np,svc:t.svc,icon:t.icon||g.icon,platform:t.platform,progress:+t.progress||0,defined:t.defined,earned:t.earned,psnUpdated:t.updated});
@@ -371,54 +467,55 @@ async function syncTitles(){
     setSync(`Aggiornato dal PSN alle ${new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}${nuovi?` · ${nuovi} giochi nuovi`:''}${tolti?` · tolti ${tolti} giochi di un altro profilo`:''}`);
   }catch(e){setSync(e.message,1)}
   busy=false;render();
-  loadAllInBackground();
+  loadAllInBackground();syncStats();
 }
 async function syncTrophies(g,force,quiet){
   if(!g.np||!psn||loading[g.id])return;
-  if(!force&&g.trophies.length&&g.tUpdated&&g.tUpdated===g.psnUpdated&&g.tv===2)return;
+  if(!force&&g.trophies.length&&g.tUpdated&&g.tUpdated===g.psnUpdated&&g.tv===3)return;
   loading[g.id]={state:'run',quiet:!!quiet};if(view==='det'&&open===g.id)renderDet();
   try{
     const acc=psn.accountId;
     const r=await api(`/api/trophies?accountId=${encodeURIComponent(acc)}&np=${encodeURIComponent(g.np)}&svc=${g.svc}`);
     const g2=games[g.id];if(!g2||!psn||psn.accountId!==acc){delete loading[g.id];return}
-    const miss=new Set(g2.trophies.filter(x=>x.miss).map(x=>String(x.id))),mu=new Set(g2.trophies.filter(x=>x.mu).map(x=>String(x.id)));
-    g2.trophies=(r.trophies||[]).map(x=>({id:String(x.id),name:x.name,desc:x.desc,type:PT[x.type]||'bronzo',miss:miss.has(String(x.id)),mu:mu.has(String(x.id)),done:!!x.done,date:x.date,rate:x.rate,hidden:!!x.hidden,group:x.group,icon:x.icon}));
+    const miss=new Set(g2.trophies.length?g2.trophies.filter(x=>x.miss).map(x=>String(x.id)):(g2.cmiss||[]));
+    const mu=new Set(g2.trophies.length?g2.trophies.filter(x=>x.mu).map(x=>String(x.id)):(g2.cmu||[]));
+    g2.trophies=(r.trophies||[]).map(x=>({id:String(x.id),name:x.name,nameEn:x.nameEn||'',desc:x.desc,type:PT[x.type]||'bronzo',miss:miss.has(String(x.id)),mu:mu.has(String(x.id)),done:!!x.done,date:x.date,rate:x.rate,hidden:!!x.hidden,group:x.group,icon:x.icon}));
+    g2.cmiss=null;g2.cmu=null;
     g2.groups=(r.groups||[]).map(x=>({id:String(x.id),name:String(x.name||''),icon:String(x.icon||'')}));
-    g2.tUpdated=g2.psnUpdated;g2.tv=2;
-    autoDiff(g2);
-    autoStatus(g2);upd(g2);
+    g2.tUpdated=g2.psnUpdated;g2.tv=3;
+    autoDiff(g2);autoStatus(g2);save();
     delete loading[g.id];
     if(guideOld(g2))await syncGuide(g2);
   }catch(e){if(quiet){delete loading[g.id];return}loading[g.id]={state:'err',msg:e.message}}
-  if(view==='det'&&open===g.id)renderDet();else if(view!=='det')render();
+  if(view==='det'&&open===g.id)renderDet();else if(view==='giochi')renderList();
 }
 
 /* ---------- disegno ---------- */
 function render(){
   renderHead();
-  $('#vGiochi').hidden=view!=='giochi';$('#vStat').hidden=view!=='stat';$('#vDet').hidden=view!=='det';$('#top').hidden=view==='det';
-  $('#nG').setAttribute('aria-current',view==='giochi'||view==='det'?'page':'false');
-  $('#nS').setAttribute('aria-current',view==='stat'?'page':'false');
-  if(view==='giochi')renderList();else if(view==='stat')renderStats();else renderDet();
-}
-function renderPsn(){
-  const el=$('#psn');
-  if(!psn){el.innerHTML=`<span class="who"><b>Collega il tuo PSN</b>Giochi e trofei arrivano da soli</span><button class="btn" data-a="psn">Collega</button>`;return}
-  el.innerHTML=`${img(psn.avatar)?`<img src="${img(psn.avatar)}" alt="">`:''}<span class="who"><b>${esc(psn.user)}</b><button data-a="psn" style="color:#c9d6f2;padding:0;font-size:14px;text-decoration:underline">Cambia profilo</button></span><button class="btn" data-a="sync"${busy?' disabled':''}>${busy?'Aggiorno…':'Aggiorna'}</button>`;
+  const V={giochi:'#vGiochi',stat:'#vStat',det:'#vDet',classifica:'#vClass',profilo:'#vProf'};
+  for(const [k,s] of Object.entries(V))$(s).hidden=view!==k;
+  $('#top').hidden=view==='det';
+  const cur={giochi:'nG',det:'nG',classifica:'nC',stat:'nS',profilo:'nP'}[view];
+  for(const id of ['nG','nC','nS','nP'])$('#'+id).setAttribute('aria-current',id===cur?'page':'false');
+  if(view==='giochi')renderList();else if(view==='stat')renderStats();else if(view==='det')renderDet();else if(view==='classifica')renderClass();else renderProf();
 }
 function renderHead(){
   const L=list();
   const pl=L.filter(g=>g.status==='plat').length,co=L.filter(g=>g.status==='corso').length,tr=L.reduce((a,g)=>a+cnt(g)[0],0);
   $('#hs').innerHTML=[[pl,pl===1?'Platino':'Platini'],[co,'In corso'],[tr,'Trofei presi']].map(([n,l])=>`<div><b>${n}</b><span>${l}</span></div>`).join('');
-  $('#ht').textContent=view==='stat'?'Statistiche':'I miei platini';
-  $('#hsub').textContent=view==='stat'?'Come stai andando con i trofei.':'Tieni traccia dei trofei e arriva al platino.';
-  renderPsn();
+  const t={giochi:'Platini <span>PS5</span>',stat:'Statistiche',classifica:'Classifica',profilo:'Profilo'}[view]||'Platini <span>PS5</span>';
+  $('#ht').innerHTML=t;
+  const me=$('#mebtn');
+  if(psn)me.innerHTML=`${img(psn.avatar)?`<img class="av" src="${img(psn.avatar)}" alt="">`:'<i class="av"></i>'}<span>${esc(psn.user)}${auth?' <span class="v">✓</span>':''}</span>`;
+  else me.innerHTML='<i class="av"></i><span>Collega il PSN</span>';
+  $('#syncbtn').innerHTML=psn?`<button class="btn ghost" data-a="sync"${busy?' disabled':''}>${busy?'Aggiorno…':'Aggiorna'}</button>`:'';
 }
 function renderList(){
   $('#chips').innerHTML=Object.entries({tutti:'Tutti',...ST}).map(([k,v])=>`<button class="chip" aria-pressed="${filt===k}" data-a="filt" data-v="${k}">${v}</button>`).join('');
   $('#sort').value=sort;
   const el=$('#cards');
-  if(!list().length){el.innerHTML=`<div class="empty"><h3>Nessun gioco ancora</h3><p>${psn?'Tocca Aggiorna per caricare i tuoi giochi dal PSN, oppure aggiungine uno con il +.':'Collega il tuo profilo PSN e i tuoi giochi arrivano da soli, con tutti i trofei.'}</p><p>${psn?'':'<button class="btn" data-a="psn">Collega il PSN</button> '}<button class="btn ghost" data-a="new">Aggiungi a mano</button></p></div>`;return}
+  if(!list().length){el.innerHTML=`<div class="empty"><h3>Nessun gioco ancora</h3><p>${psn?'Tocca Aggiorna per caricare i tuoi giochi dal PSN, oppure aggiungine uno con il +.':'Collega il tuo profilo PSN e i tuoi giochi arrivano da soli, con tutti i trofei.'}</p><p>${psn?'':'<button class="btn" data-a="login">Collega il PSN</button> '}<button class="btn ghost" data-a="new">Aggiungi a mano</button></p></div>`;return}
   let L=list();if(filt!=='tutti')L=L.filter(g=>g.status===filt);
   if(q){const f=fold(q);L=L.filter(g=>fold(g.title).includes(f))}
   const so={recenti:(a,b)=>String(b.psnUpdated||new Date(b.created).toISOString()).localeCompare(String(a.psnUpdated||new Date(a.created).toISOString())),prio:(a,b)=>(a.prio-b.prio)||(prog(b)-prog(a)),prog:(a,b)=>prog(b)-prog(a),diff:(a,b)=>(a.diff||11)-(b.diff||11),nome:(a,b)=>a.title.localeCompare(b.title,'it')}[sort];
@@ -426,21 +523,20 @@ function renderList(){
   if(!L.length){el.innerHTML='<p class="empty">Nessun gioco trovato.</p>';return}
   el.innerHTML=L.map(g=>{
     const p=prog(g),[d,t]=cnt(g),left=Math.max(0,g.hours-g.played),miss=g.trophies.filter(x=>x.miss&&!x.done).length;
-    return `<button class="gc" data-a="open" data-id="${esc(g.id)}">${img(g.icon)?`<img src="${img(g.icon)}" alt="" loading="lazy">`:'<i class="gi"></i>'}<span><span class="gt"><b>${esc(g.title)}</b><span class="pill s-${g.status}">${ST[g.status]}</span></span><span class="bar"><i style="width:${p}%"></i></span><span class="gm"><span>${t?`${d}/${t} trofei · `:''}${p}%</span>${g.platform?`<span>${esc(g.platform.replace(',',' e '))}</span>`:''}${g.diff?`<span>Difficoltà ${g.diff}/10</span>`:''}${g.hours&&g.status!=='plat'?`<span>${left} h rimaste</span>`:''}${miss?`<span class="warn">${miss} mancabil${miss===1?'e':'i'} da fare</span>`:''}</span></span></button>`}).join('');
+    return `<button class="gc" data-a="open" data-id="${esc(g.id)}">${img(g.icon)?`<img src="${img(g.icon)}" alt="" loading="lazy">`:'<i class="gi"></i>'}<span><span class="gt"><b>${esc(g.title)}</b><span class="pill s-${g.status}">${ST[g.status]}</span></span><span class="bar${g.status==='plat'?' goldbar':''}"><i style="width:${p}%"></i></span><span class="gm"><span>${t?`${d}/${t} · `:''}${p}%</span>${g.platform?`<span>${esc(g.platform.replace(',',' · '))}</span>`:''}${g.diff?`<span>Diff. ${g.diff}/10</span>`:''}${g.hours&&g.status!=='plat'?`<span>${left} h</span>`:''}${miss?`<span class="warn">${miss} mancabil${miss===1?'e':'i'}</span>`:''}</span></span></button>`}).join('');
 }
 function trRow(g,x){
   const meta=[];
   if(x.miss)meta.push('<em class="m">Mancabile</em>');
   if(x.hidden)meta.push('<em>Segreto</em>');
-  if(x.rate!=null)meta.push(`<em>${x.rate.toLocaleString('it-IT',{maximumFractionDigits:1})}% dei giocatori</em>`);
-  if(x.done&&x.date)meta.push(`<em class="ok">Ottenuto il ${new Date(x.date).toLocaleDateString('it-IT')}</em>`);
+  if(x.rate!=null)meta.push(`<em>${fmtRate(x.rate)}%</em>`);
+  if(x.done&&x.date)meta.push(`<em class="ok">${fmtDate(x.date)}</em>`);
   const check=g.np?(img(x.icon)?`<img class="ti" src="${img(x.icon)}" alt="" loading="lazy">`:`<i class="ck" aria-hidden="true" ${x.done?'aria-checked="true"':''}></i>`)
     :`<button class="ck" role="checkbox" aria-checked="${x.done}" aria-label="Ottenuto: ${esc(x.name)}" data-a="tog" data-t="${esc(x.id)}"></button>`;
-  return `<div class="tr${x.done?' done':''}">${check}<div class="tx"><b><i class="dot t-${x.type}" title="${TY[x.type]}"></i>${esc(x.name)}</b>${x.desc?`<small>${esc(x.desc)}</small>`:''}${meta.length?`<span class="tags">${meta.join('')}</span>`:''}</div>${g.np?`<button class="mk" aria-pressed="${x.miss}" data-a="miss" data-t="${esc(x.id)}" aria-label="Segna come mancabile">M</button>`:`<button class="x" aria-label="Elimina trofeo ${esc(x.name)}" data-a="deltr" data-t="${esc(x.id)}">×</button>`}</div>`;
+  return `<div class="tr${x.done?' done':''}" data-a="tr" data-t="${esc(x.id)}" role="button" tabindex="0" aria-label="Dettagli del trofeo ${esc(x.name)}">${check}<div class="tx"><b><i class="dot t-${x.type}" title="${TY[x.type]}"></i>${esc(x.name)}</b>${x.desc?`<small>${esc(x.desc)}</small>`:''}${meta.length?`<span class="tags">${meta.join('')}</span>`:''}</div><button class="mk" aria-pressed="${x.miss}" data-a="miss" data-t="${esc(x.id)}" aria-label="Segna come mancabile">M</button></div>`;
 }
 function guideBox(g){
-  const G=g.guide,link=G&&G.url?` <a href="${esc(G.url)}" target="_blank" rel="noopener" style="color:var(--blue2);font-weight:700">Apri la guida</a>`:'';
-  const marked=g.trophies.filter(x=>x.miss).length;
+  const G=g.guide,link=G&&G.url?` <a href="${esc(G.url)}" target="_blank" rel="noopener">Apri la guida</a>`:'';
   let t;
   if(!G)t='Cerco nella guida PowerPyx quali trofei sono mancabili…';
   else if(!G.found)t='Non ho trovato una guida PowerPyx per questo gioco: segna tu i mancabili con M.';
@@ -448,10 +544,10 @@ function guideBox(g){
   else if(G.ids.length)t=`Secondo la guida PowerPyx i trofei mancabili sono <b>${G.count||G.ids.length}</b>: li ho segnati in rosso.${G.count&&G.ids.length<G.count?` Ne ho riconosciuti ${G.ids.length}: controlla gli altri nella guida.`:''}`+link;
   else if(G.count==null&&G.note)t=`Nella guida PowerPyx, alla voce mancabili, c'è scritto: <i>"${esc(G.note)}"</i>. Controlla nella guida quali sono e segnali con M.`+link;
   else t=`La guida PowerPyx dice che ci sono <b>${G.count??'alcuni'}</b> trofei mancabili, ma non sono riuscito a capire quali: leggili nella guida e segnali con M.`+link;
-  return `<p class="hint">${t}${marked?'':''} I trofei si spuntano da soli quando li ottieni. Con <b>M</b> puoi segnare o togliere un mancabile.</p>`;
+  return `<p class="hint">${t} Tocca un trofeo per vedere come si ottiene e la video guida.</p>`;
 }
 function trophySections(g,T,st){
-  const empty=st&&st.state==='run'?'':`<p class="empty">${g.trophies.length?'Nessun trofeo in questo filtro.':g.np?'':'Questo gioco non è ancora collegato al PSN: avvialo sulla PS5 e poi tocca Aggiorna in alto. Oppure aggiungi i trofei a mano qui sotto.'}</p>`;
+  const empty=st&&st.state==='run'?'':`<p class="empty">${g.trophies.length?'Nessun trofeo in questo filtro.':g.np?'':'Questo gioco non è ancora collegato al PSN: avvialo sulla PS5 e poi tocca Aggiorna. Oppure aggiungi i trofei a mano qui sotto.'}</p>`;
   const dlcIds=[...new Set(g.trophies.filter(x=>!isBase(x)).map(x=>x.group))];
   const baseT=T.filter(isBase);
   if(!dlcIds.length)return `<div class="tl">${baseT.length?baseT.map(x=>trRow(g,x)).join(''):empty}</div>`;
@@ -469,14 +565,14 @@ function renderDet(){
   if(g.np&&psn)syncTrophies(g);
   if(g.np&&psn&&g.trophies.length&&guideOld(g)&&!guideBusy.has(g.id)&&!loading[g.id])syncGuide(g).then(()=>{if(view==='det'&&open===g.id)renderDet()});
   const p=prog(g),[d,t]=cnt(g);
-  const by=g.trophies.length?Object.keys(TY).map(k=>{const a=base(g).filter(x=>x.type===k);return a.length?`<span class="tc"><i class="dot t-${k}"></i>${a.filter(x=>x.done).length}/${a.length} ${TY[k].toLowerCase()}</span>`:''}).join(''):'';
+  const by=g.trophies.length?Object.keys(TY).map(k=>{const a=base(g).filter(x=>x.type===k);return a.length?`<span class="tc"><i class="dot t-${k}"></i>${a.filter(x=>x.done).length}/${a.length}</span>`:''}).join(''):'';
   let body='';
   if(tab==='trofei'){
     const st=loading[g.id];
     let gb='';
     if(st&&st.state==='run')gb=`<div class="box gen"><h3>Carico i trofei dal PSN…</h3><span class="bar"><i class="run"></i></span></div>`;
     else if(st&&st.state==='err')gb=`<div class="box gen"><h3>Non riesco a caricare i trofei</h3><p class="hint">${esc(st.msg)}</p><button class="btn" data-a="psntr">Riprova</button></div>`;
-    else if(g.np&&!psn)gb=`<div class="box gen"><p class="hint">Collega il tuo profilo PSN per vedere i trofei di questo gioco.</p><button class="btn" data-a="psn">Collega il PSN</button></div>`;
+    else if(g.np&&!psn)gb=`<div class="box gen"><p class="hint">Collega il tuo profilo PSN per vedere i trofei di questo gioco.</p><button class="btn" data-a="login">Collega il PSN</button></div>`;
     let T=g.trophies;if(tf==='mancanti')T=T.filter(x=>!x.done);if(tf==='mancabili')T=T.filter(x=>x.miss);
     body=gb+`<div class="chips">${[['tutti','Tutti'],['mancanti','Mancanti'],['mancabili','Mancabili']].map(([k,v])=>`<button class="chip" aria-pressed="${tf===k}" data-a="tf" data-v="${k}">${v}</button>`).join('')}</div>
     ${g.np&&g.trophies.length?guideBox(g):''}
@@ -497,30 +593,55 @@ function renderDet(){
       <label>Stato<select data-f="status">${Object.entries(ST).map(([k,v])=>`<option value="${k}"${g.status===k?' selected':''}>${v}</option>`).join('')}</select></label>
       <label>Priorità<select data-f="prio">${Object.entries(PR).map(([k,v])=>`<option value="${k}"${g.prio===+k?' selected':''}>${v}</option>`).join('')}</select></label>
       <label>Difficoltà del platino: <span><b id="dv">${g.diff||'–'}</b>/10</span><input type="range" min="1" max="10" data-f="diff" value="${g.diff||5}"></label>
-      <p class="hint">${g.diffSet?`Difficoltà scelta da te.${g.diffRate!=null?` <button type="button" data-a="diffauto" style="color:var(--blue2);font-weight:700;padding:0;text-decoration:underline">Torna a quella automatica</button>`:''}`:g.diffRate!=null?`Calcolata in automatico: il ${g.np&&g.trophies.some(x=>x.type==='platino')?'platino':'trofeo più raro'} ce l'ha il ${fmtRate(g.diffRate)}% dei giocatori. Se non ti torna, spostala tu.`:g.np?'Si calcola da sola appena carico i trofei dal PSN.':'Per i giochi aggiunti a mano scegli tu la difficoltà.'}</p>
+      <p class="hint">${g.diffSet?`Difficoltà scelta da te.${g.diffRate!=null?` <button type="button" data-a="diffauto" style="color:var(--blue2);font-weight:700;padding:0;text-decoration:underline">Torna a quella automatica</button>`:''}`:g.diffRate!=null?`Calcolata in automatico: il ${g.trophies.some(x=>x.type==='platino')?'platino':'trofeo più raro'} ce l'ha il ${fmtRate(g.diffRate)}% dei giocatori. Se non ti torna, spostala tu.`:g.np?'Si calcola da sola appena carico i trofei dal PSN.':'Per i giochi aggiunti a mano scegli tu la difficoltà.'}</p>
       <div class="row"><label>Ore stimate per il platino<input type="number" inputmode="numeric" min="0" data-f="hours" value="${g.hours||''}"></label><label>Ore già giocate<input type="number" inputmode="numeric" min="0" data-f="played" value="${g.played||''}"></label></div>
+      ${g.guide&&g.guide.hours&&!g.hours?`<p class="hint">Secondo la guida PowerPyx servono circa <b>${esc(g.guide.hours)}</b>.</p>`:''}
       <label class="cb"><input type="checkbox" data-f="online"${g.online?' checked':''}> Ci sono trofei online</label>
-      <p class="hint">Le ore stimate le trovi nella guida al platino (scheda Note e guide): su PowerPyx e PSNProfiles sono scritte all'inizio.</p>
     </div>
     <div class="box"><button class="btn danger" data-a="delg">${delAsk?'Tocca di nuovo per toglierlo dalla lista':'Togli questo gioco dalla lista'}</button>${g.np?'<p class="hint">Se lo togli, al prossimo aggiornamento dal PSN tornerà nella lista.</p>':''}</div>`;
   }else{
-    const qq=s=>encodeURIComponent(s);
-    body=`<div class="box"><h3>Cerca una guida ai trofei</h3><div class="links">
-      <a href="https://www.powerpyx.com/?s=${qq(g.title)}" target="_blank" rel="noopener">PowerPyx</a>
-      <a href="https://psnprofiles.com/search/guides?q=${qq(g.title)}" target="_blank" rel="noopener">PSNProfiles</a>
-      <a href="https://www.youtube.com/results?search_query=${qq(g.title+' guida trofei')}" target="_blank" rel="noopener">YouTube</a>
+    const qq=s=>encodeURIComponent(s),tt=(g.guide&&g.guide.title)||g.title;
+    body=`<div class="box"><h3>Guide al platino</h3><div class="links">
+      <a href="${g.guide&&g.guide.url?esc(g.guide.url):`https://www.powerpyx.com/?s=${qq(tt)}`}" target="_blank" rel="noopener">PowerPyx</a>
+      <a href="https://psnprofiles.com/search/guides?q=${qq(tt)}" target="_blank" rel="noopener">PSNProfiles</a>
+      <a href="https://www.youtube.com/results?search_query=${qq(tt+' platinum trophy guide')}" target="_blank" rel="noopener">YouTube</a>
       <a href="https://www.google.com/search?q=${qq(g.title+' guida trofei platino')}" target="_blank" rel="noopener">Google</a></div></div>
     <div class="box"><h3>Le mie note</h3><textarea data-f="notes" rows="8" placeholder="Es. trofei da fare prima del capitolo 5, impostazioni consigliate, ordine delle cose da fare…">${esc(g.notes)}</textarea></div>
     <div class="box"><h3>Link salvati</h3>${g.links.map(l=>`<div class="lk"><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name||l.url)}</a><button class="x" data-a="dell" data-t="${esc(l.id)}" aria-label="Elimina link">×</button></div>`).join('')||'<p class="hint">Nessun link salvato. Incolla qui il link della guida che segui.</p>'}
       <form id="flk"><input id="lkn" placeholder="Nome (es. Guida PowerPyx)" autocomplete="off"><input id="lku" type="url" placeholder="https://…" required autocomplete="off"><button class="btn">Salva link</button></form></div>`;
   }
-  $('#vDet').innerHTML=`<div class="dh"><button class="back" data-a="back">‹ Giochi</button><div class="dtop">${img(g.icon)?`<img src="${img(g.icon)}" alt="">`:''}<div><h2 id="dt">${esc(g.title)}</h2>${g.platform?`<small>${esc(g.platform.replace(',',' e '))}${g.np?' · dal PSN':''}</small>`:''}</div></div><div class="big"><b>${p}%</b><span>${t?`${d} di ${t} trofei · `:''}${ST[g.status]}</span></div><div class="bar"><i style="width:${p}%"></i></div><div class="tcs">${by}</div></div>
+  $('#vDet').innerHTML=`<div class="dh">${img(g.icon)?`<div class="bgimg" style="background-image:url('${img(g.icon)}')"></div>`:''}<button class="back" data-a="back">‹ Giochi</button><div class="dtop">${img(g.icon)?`<img src="${img(g.icon)}" alt="">`:''}<div><h2 id="dt">${esc(g.title)}</h2>${g.platform?`<small>${esc(g.platform.replace(',',' · '))}${g.np?' · dal PSN':''}</small>`:''}</div></div><div class="big"><b>${p}%</b><span>${t?`${d} di ${t} trofei · `:''}${ST[g.status]}</span></div><div class="bar${g.status==='plat'?' goldbar':''}"><i style="width:${p}%"></i></div><div class="tcs">${by}</div></div>
   <nav class="tabs">${[['trofei','Trofei'],['info','Info'],['note','Note e guide']].map(([k,v])=>`<button aria-pressed="${tab===k}" data-a="tab" data-v="${k}">${v}</button>`).join('')}</nav>${body}`;
 }
+
+/* ---------- scheda del trofeo ---------- */
+let trOpen=null;
+function openTrophy(id){
+  const g=games[open];if(!g)return;const x=g.trophies.find(t=>t.id===id);if(!x)return;
+  trOpen=id;
+  const qq=s=>encodeURIComponent(s);
+  const tt=(g.guide&&g.guide.title)||g.title,en=x.nameEn||x.name;
+  const yt=`https://www.youtube.com/results?search_query=${qq(tt+' '+en+' trophy guide')}`;
+  const pp=g.guide&&g.guide.url?`${g.guide.url}#:~:text=${qq(en)}`:`https://www.powerpyx.com/?s=${qq(tt+' trophy guide')}`;
+  const dlc=!isBase(x)?(g.groups.find(r=>r.id===x.group)||{}).name:null;
+  $('#trBody').innerHTML=`<i class="grab"></i>
+  <div class="trh">${img(x.icon)?`<img src="${img(x.icon)}" alt="">`:`<i class="dot t-${x.type}" style="width:64px;height:64px"></i>`}<div><span class="tags"><em><i class="dot t-${x.type}" style="width:10px;height:10px"></i> ${TY[x.type]}</em>${x.hidden?'<em>Segreto</em>':''}${dlc!=null?`<em>DLC${dlc?' · '+esc(dlc):''}</em>`:''}</span><h2>${esc(x.name)}</h2>${x.nameEn&&x.nameEn!==x.name?`<small class="hint">${esc(x.nameEn)}</small>`:''}</div></div>
+  <div class="box"><h3>Come si ottiene</h3><p style="margin:0;font-size:17px">${x.desc?esc(x.desc):'Nessuna descrizione.'}</p>
+  ${x.rate!=null?`<p class="hint">Lo ha ottenuto il <b>${fmtRate(x.rate)}%</b> dei giocatori${x.rate<5?': è un trofeo raro.':'.'}</p>`:''}
+  ${x.done?`<p class="hint" style="color:var(--ok)">✓ Ottenuto${x.date?' il '+fmtDate(x.date):''}</p>`:''}
+  ${x.miss?'<p class="hint" style="color:#ff8f9a;font-weight:700">⚠ Mancabile: fallo prima di andare avanti nella storia, controlla la guida.</p>':''}</div>
+  <a class="btn" style="display:grid;place-items:center;text-decoration:none;background:linear-gradient(180deg,#ff3b3b,#c8102e);box-shadow:0 6px 24px -8px #ff3b3baa" href="${esc(yt)}" target="_blank" rel="noopener">▶ Video guida su YouTube</a>
+  <a class="btn ghost" style="display:grid;place-items:center;text-decoration:none" href="${esc(pp)}" target="_blank" rel="noopener">Guida scritta su PowerPyx</a>
+  <div class="row"><button class="btn ghost" data-a="trmiss">${x.miss?'Togli "mancabile"':'Segna come mancabile'}</button>${g.np?'':`<button class="btn ghost" data-a="trtog">${x.done?'Segna come non ottenuto':'Segna come ottenuto'}</button>`}</div>
+  <button class="btn ghost" data-a="trclose">Chiudi</button>`;
+  $('#trSheet').hidden=false;
+}
+
+/* ---------- statistiche ---------- */
 function renderStats(){
   const L=list(),el=$('#vStat');
-  if(!L.length){el.innerHTML='<div class="empty"><h3>Ancora nessun dato</h3><p>Collega il PSN o aggiungi un gioco: qui vedrai i tuoi progressi.</p></div>'+extras();return}
-    const pl=L.filter(g=>g.status==='plat').length;
+  if(!L.length){el.innerHTML='<div class="empty"><h3>Ancora nessun dato</h3><p>Collega il PSN o aggiungi un gioco: qui vedrai i tuoi progressi.</p></div>';return}
+  const pl=L.filter(g=>g.status==='plat').length;
   const tot=L.reduce((a,g)=>a+cnt(g)[0],0);
   const left=L.filter(g=>g.status!=='plat').reduce((a,g)=>a+Math.max(0,g.hours-g.played),0);
   const cand=L.filter(g=>g.status!=='plat'&&cnt(g)[1]).sort((a,b)=>prog(b)-prog(a))[0];
@@ -529,18 +650,110 @@ function renderStats(){
   const byG=[...L].filter(g=>g.status!=='plat'&&prog(g)>0).sort((a,b)=>prog(b)-prog(a)).slice(0,15).map(g=>`<div class="br"><span class="t">${esc(g.title)}</span><span class="bar"><i style="width:${prog(g)}%"></i></span><em>${prog(g)}%</em></div>`).join('');
   let nx='';
   if(cand){const [d,t]=cnt(cand),m=cand.trophies.filter(x=>x.miss&&!x.done).length;
-    nx=`<div class="box next"><h3>Il platino più vicino</h3><p><b>${esc(cand.title)}</b>: sei al ${prog(cand)}%, mancano ${t-d} trofe${t-d===1?'o':'i'}${cand.hours?` e circa ${Math.max(0,cand.hours-cand.played)} ore`:''}.${m?` Attento: ${m} mancabil${m===1?'e':'i'} ancora da fare.`:''}</p><button class="btn" data-a="open" data-id="${esc(cand.id)}">Apri il gioco</button></div>`}
+    nx=`<div class="box next"><h3>Il platino più vicino</h3><p><b>${esc(cand.title)}</b>: sei al ${prog(cand)}%, mancano ${t-d} trofe${t-d===1?'o':'i'}${cand.hours?` e circa ${Math.max(0,cand.hours-cand.played)} ore`:''}.${m?` Attento: ${m} mancabil${m===1?'e':'i'} ancora da fare.`:''}</p><button class="btn gold" style="justify-self:start" data-a="open" data-id="${esc(cand.id)}">Apri il gioco</button></div>`}
+  const s=auth&&auth.stats;
   el.innerHTML=`<div class="hero"><b>${pl}</b><span>${pl===1?'platino ottenuto':'platini ottenuti'}</span></div>
-  <div class="kp"><div><b>${tot}</b><span>trofei presi</span></div><div><b>${left}</b><span>ore ai prossimi platini</span></div><div><b>${L.length}</b><span>giochi in lista</span></div></div>
+  <div class="kp"><div><b>${tot}</b><span>trofei presi</span></div><div><b>${left}</b><span>ore ai prossimi platini</span></div><div><b>${s?s.points.toLocaleString('it-IT'):L.length}</b><span>${s?'punti trofeo':'giochi in lista'}</span></div></div>
   ${nx}
   <div class="box"><h3>Trofei per tipo</h3>${byT}</div>
-  ${byG?`<div class="box"><h3>Platini in corso</h3>${byG}</div>`:''}${extras()}`;
+  ${byG?`<div class="box"><h3>Platini in corso</h3>${byG}</div>`:''}`;
 }
-function extras(){
-  return `<div class="box"><h3>Backup</h3><p class="hint">Note, priorità, difficoltà e trofei segnati come mancabili sono salvati su questo telefono. Copia il backup per conservarli o portarli su un altro dispositivo; incollandolo li ripristini (non cancella niente).</p>
-  <button class="btn ghost" data-a="copy">Copia backup</button>
+
+/* ---------- classifica, gruppi, sfide ---------- */
+function lrow(s,i,meAcc){
+  return `<div class="lr${s.accountId===meAcc?' me':''}"><span class="rk">${i+1}</span>${img(s.avatar)?`<img class="av" src="${img(s.avatar)}" alt="" loading="lazy">`:'<i class="av"></i>'}<span class="nm"><b>${esc(s.onlineId)}</b><small>${(s.total||0).toLocaleString('it-IT')} trofei · ${(s.points||0).toLocaleString('it-IT')} punti</small></span><span class="pt"><b>${s.plat||0}</b><small>platini</small></span></div>`;
+}
+async function loadBoard(){
+  soc.boardErr='';
+  try{const r=await api('/api/social?action=board');soc.board=r}catch(e){soc.boardErr=e.message;soc.board={board:[],me:null}}
+  if(view==='classifica')renderClass();
+}
+async function loadGroups(){
+  try{const r=await api('/api/social?action=groups');soc.groups=r.groups;soc.err=''}catch(e){soc.groups=[];soc.err=e.message}
+  if(view==='classifica')renderClass();
+}
+async function loadGroup(code){
+  soc.gcode=code;soc.group=null;soc.leaveAsk=false;renderClass();
+  try{soc.group=await api('/api/social?action=group&code='+encodeURIComponent(code));soc.err=''}catch(e){soc.err=e.message;soc.gcode=null}
+  if(view==='classifica')renderClass();
+}
+function renderClass(){
+  const el=$('#vClass');
+  const seg=`<div class="seg"><button aria-pressed="${soc.seg==='tutti'}" data-a="seg" data-v="tutti">Tutti</button><button aria-pressed="${soc.seg==='gruppi'}" data-a="seg" data-v="gruppi">Amici e sfide</button></div>`;
+  const meAcc=auth&&auth.user.accountId;
+  if(soc.seg==='tutti'){
+    if(!soc.board){el.innerHTML=seg+'<p class="empty">Carico la classifica…</p>';loadBoard();return}
+    const b=soc.board.board||[];
+    el.innerHTML=seg+(soc.boardErr?`<div class="box"><p class="hint">${esc(soc.boardErr)}</p></div>`:'')
+      +(auth?(soc.board.me&&soc.board.me.rank?`<div class="box next"><h3>Sei ${soc.board.me.rank}° su ${soc.board.me.total}</h3><p>Ordinati per platini, poi per punti trofeo (platino 300, oro 90, argento 30, bronzo 15).</p></div>`:''):`<div class="box"><h3>Entra in classifica</h3><p class="hint">Per comparire in classifica e sfidare gli amici devi accedere con il tuo PSN: basta un codice nel "Su di me", nessuna password.</p><button class="btn" data-a="login">Accedi con il PSN</button></div>`)
+      +`<div class="lb">${b.length?b.map((s,i)=>lrow(s,i,meAcc)).join(''):(soc.boardErr?'':'<p class="empty">Ancora nessuno in classifica. Sii il primo!</p>')}</div>`;
+    return;
+  }
+  if(!auth){el.innerHTML=seg+`<div class="box"><h3>Gruppi e sfide con gli amici</h3><p class="hint">Crea un gruppo, manda il codice agli amici e fate a gara a chi platina prima. Per usarli devi accedere con il tuo PSN.</p><button class="btn" data-a="login">Accedi con il PSN</button></div>`;return}
+  if(soc.gcode){
+    const G=soc.group;
+    if(!G){el.innerHTML=seg+'<p class="empty">Carico il gruppo…</p>';return}
+    const share=`Entra nel mio gruppo "${G.name}" su Platini PS5! Vai su https://platini-ps5.vercel.app › Classifica › Amici e sfide › Entra in un gruppo, codice: ${G.code}`;
+    const myNp=list().filter(g=>g.np).sort((a,b)=>a.title.localeCompare(b.title,'it'));
+    el.innerHTML=seg+`<button class="back" data-a="gback">‹ I miei gruppi</button>
+    <div class="box"><h3>${esc(G.name)}</h3><p class="hint">Codice invito</p><div class="codebig">${esc(G.code)}</div><button class="btn" data-a="copy" data-v="${esc(share)}">Copia l'invito da mandare agli amici</button></div>
+    <h3 class="sec">Classifica del gruppo</h3><div class="lb">${G.members.map((s,i)=>lrow(s,i,meAcc)).join('')}</div>
+    <h3 class="sec">Sfide <small>chi platina prima</small></h3>
+    ${G.challenges.length?G.challenges.map(c=>{
+      const ended=c.ends&&Date.now()>c.ends,win=c.rows.find(r=>r.plat);
+      return `<div class="box ch"><div class="chh">${img(c.icon)?`<img src="${img(c.icon)}" alt="">`:''}<div><b>${esc(c.name)}</b><small>${c.ends?(ended?'Finita il ':'Scade il ')+fmtDate(c.ends):'Senza scadenza'}${win?` · 👑 ${esc(win.onlineId)} ha platinato per primo`:''}</small></div></div>
+      ${c.rows.map((r,i)=>`<div class="cr"><span class="${r.plat?'crown':''}">${r.plat?(i===0?'👑':'🏆'):i+1}</span><span>${esc(r.onlineId)}${r.started?'':' <span class="hint">· non ancora iniziato</span>'}</span><b>${r.plat?'Platinato':r.progress+'%'}</b><span class="bar${r.plat?' goldbar':''}"><i style="width:${r.plat?100:r.progress}%"></i></span></div>`).join('')}
+      ${c.by===meAcc||G.owner?`<button class="btn ghost" data-a="endch" data-v="${esc(c.id)}" style="min-height:38px;font-size:14px">Togli la sfida</button>`:''}</div>`}).join(''):'<p class="hint" style="margin-bottom:12px">Nessuna sfida ancora: creane una qui sotto.</p>'}
+    <form id="fch" class="box"><h3>Nuova sfida</h3>
+      <label class="hint">Gioco<select id="chg">${myNp.length?myNp.map(g=>`<option value="${esc(g.id)}">${esc(g.title)}</option>`).join(''):'<option value="">Prima collega il PSN e aggiorna i tuoi giochi</option>'}</select></label>
+      <label class="hint">Durata<select id="chd"><option value="0">Senza scadenza</option><option value="7">1 settimana</option><option value="14">2 settimane</option><option value="30" selected>1 mese</option><option value="60">2 mesi</option><option value="90">3 mesi</option></select></label>
+      <p class="hint">Vince chi prende il platino per primo. Se nessuno ci riesce, conta la percentuale.</p>
+      <button class="btn gold"${myNp.length?'':' disabled'}>Lancia la sfida</button></form>
+    <button class="btn danger" data-a="leave">${soc.leaveAsk?'Tocca di nuovo per uscire dal gruppo':'Esci dal gruppo'}</button>`;
+    return;
+  }
+  if(!soc.groups){el.innerHTML=seg+'<p class="empty">Carico i tuoi gruppi…</p>';loadGroups();return}
+  el.innerHTML=seg+(soc.err?`<div class="box"><p class="hint">${esc(soc.err)}</p></div>`:'')
+    +`<div class="gl">${soc.groups.length?soc.groups.map(g=>`<button class="gbtn" data-a="group" data-v="${esc(g.code)}"><b>${esc(g.name)}</b><small>${g.members} ${g.members===1?'persona':'persone'} · ${g.challenges} sfid${g.challenges===1?'a':'e'}</small><span>›</span></button>`).join(''):'<p class="hint">Non sei ancora in nessun gruppo.</p>'}</div>
+    <form id="fgc" class="box" style="margin-top:14px"><h3>Crea un gruppo</h3><input id="gcn" placeholder="Nome del gruppo, es. I cacciatori di platini" maxlength="40" autocomplete="off"><button class="btn">Crea</button></form>
+    <form id="fgj" class="box"><h3>Entra in un gruppo</h3><input id="gjc" placeholder="Codice invito, es. K7M2QX" maxlength="6" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:2px"><button class="btn ghost">Entra</button></form>`;
+}
+
+/* ---------- profilo e accesso ---------- */
+function renderProf(){
+  const el=$('#vProf');
+  let acc;
+  if(auth)acc=`<div class="box"><div style="display:flex;gap:14px;align-items:center">${img(auth.user.avatar)?`<img class="av" style="width:64px;height:64px" src="${img(auth.user.avatar)}" alt="">`:''}<div><h3>${esc(auth.user.onlineId)}</h3><p class="hint" style="color:var(--ok)">✓ Profilo verificato · dati salvati online</p></div></div>
+    ${auth.stats?`<p class="hint">${auth.stats.plat} platini · ${auth.stats.total.toLocaleString('it-IT')} trofei · ${auth.stats.points.toLocaleString('it-IT')} punti</p>`:''}
+    <p class="hint">Note, priorità, difficoltà, mancabili e giochi aggiunti a mano sono salvati sul tuo account: li ritrovi su qualsiasi telefono o computer dove accedi.</p>
+    <button class="btn ghost" data-a="logout">Esci</button></div>`;
+  else acc=`<div class="box"><h3>Accedi con il tuo PSN</h3><p class="hint">Niente password: ti do un codice, lo metti per un momento nel "Su di me" del tuo profilo PSN e dimostri che il profilo è tuo.</p><ol class="steps"><li>Salvi note e mancabili online, su tutti i tuoi dispositivi</li><li>Entri in classifica</li><li>Crei gruppi e sfide con gli amici</li></ol><button class="btn" data-a="login">Accedi</button>
+    ${psn?`<p class="hint">Ora stai guardando il profilo <b>${esc(psn.user)}</b> senza accesso. <button data-a="guest" style="color:var(--blue2);font-weight:700;padding:0;text-decoration:underline">Guarda un altro profilo</button></p>`:`<p class="hint">Vuoi solo dare un'occhiata? <button data-a="guest" style="color:var(--blue2);font-weight:700;padding:0;text-decoration:underline">Guarda un profilo PSN senza accedere</button></p>`}</div>`;
+  el.innerHTML=acc+`<div class="box"><h3>Backup</h3><p class="hint">Copia tutti i dati di questo profilo per conservarli, oppure incolla un backup per ripristinarlo (non cancella niente).</p>
+  <button class="btn ghost" data-a="copybk">Copia backup</button>
   <textarea id="bk" rows="4" placeholder="Incolla qui un backup"></textarea>
-  <button class="btn" data-a="restore">Ripristina backup</button><p class="hint" id="bmsg"></p></div>`;
+  <button class="btn ghost" data-a="restore">Ripristina backup</button><p class="hint" id="bmsg"></p></div>
+  <div class="box"><h3>Trofei non visibili?</h3><p class="hint">Sulla PS5 vai in Impostazioni › Utenti e account › Privacy e metti "Trofei" su "Chiunque", poi tocca Aggiorna.</p></div>
+  <p class="hint" style="text-align:center;margin:10px 0 20px">Platini PS5 · dati trofei dal PSN · mancabili e difficoltà dalle guide PowerPyx</p>`;
+}
+let login={step:1,user:'',accountId:'',code:'',msg:''};
+function openLogin(){login={step:1,user:psn?psn.user:'',accountId:'',code:'',msg:''};drawLogin();$('#loginSheet').hidden=false}
+function drawLogin(){
+  const L=login,b=$('#loginBody');
+  if(L.step===1)b.innerHTML=`<i class="grab"></i><h2>Accedi con il PSN</h2>
+    <form id="fl1" style="display:grid;gap:12px"><label>Il tuo nome PSN (ID online)<input id="lu" required value="${esc(L.user)}" placeholder="Es. Jacopo_Gamer" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <p class="hint" id="lmsg">${esc(L.msg)}</p><div class="row"><button type="button" class="btn ghost" data-a="lclose">Annulla</button><button class="btn" id="lgo">Continua</button></div></form>`;
+  else if(L.step===2)b.innerHTML=`<i class="grab"></i><h2>Metti questo codice nel tuo profilo</h2>
+    <div class="codebig">${esc(L.code)}</div><button class="btn ghost" data-a="copy" data-v="${esc(L.code)}">Copia il codice</button>
+    <ol class="steps"><li>Apri l'<b>app PlayStation</b> sul telefono (o il tuo profilo sulla PS5).</li><li>Vai sul tuo profilo › <b>Modifica profilo</b> › <b>Su di me</b>.</li><li>Incolla il codice (puoi lasciare anche il resto del testo) e <b>salva</b>.</li><li>Torna qui e tocca <b>Verifica</b>.</li></ol>
+    <p class="hint" id="lmsg" style="color:${L.msg?'#ff8f9a':'inherit'}">${esc(L.msg)}</p>
+    <div class="row"><button type="button" class="btn ghost" data-a="lclose">Annulla</button><button class="btn" data-a="lverify" id="lgo">Verifica</button></div>
+    <p class="hint">Il codice vale 30 minuti. Dopo l'accesso puoi toglierlo dal "Su di me".</p>`;
+  else b.innerHTML=`<i class="grab"></i><h2>Fatto! 🏆</h2><p>Sei entrato come <b>${esc(auth.user.onlineId)}</b>. I tuoi dati ora sono salvati online e sei in classifica.</p><p class="hint">Ora puoi togliere il codice dal "Su di me" del tuo profilo PSN.</p><button class="btn" data-a="lclose">Inizia</button>`;
+}
+function openGuest(){
+  $('#miscBody').innerHTML=`<i class="grab"></i><h2>Guarda un profilo PSN</h2><form id="fguest" style="display:grid;gap:12px"><label>Nome PSN<input id="gu" required placeholder="Es. Jacopo_Gamer" autocomplete="off" autocapitalize="off" spellcheck="false"></label><p class="hint">Senza accesso vedi giochi e trofei, ma note e mancabili restano solo su questo telefono e non entri in classifica.</p><p class="hint" id="gmsg"></p><div class="row"><button type="button" class="btn ghost" data-a="mclose">Annulla</button><button class="btn" id="ggo">Guarda</button></div></form>`;
+  $('#miscSheet').hidden=false;$('#gu').focus();
 }
 
 /* ---------- suggerimenti nomi ---------- */
@@ -567,31 +780,59 @@ function suggest(){
 /* ---------- azioni ---------- */
 function go(v){view=v;delAsk=false;render();window.scrollTo(0,0)}
 function openSheet(){$('#fnew').reset();hideSug();$('#sheet').hidden=false;$('#nt').focus();loadCat()}
-function openPsn(){$('#pu').value=psn?psn.user:'';$('#pmsg').textContent='';$('#punlink').hidden=!psn;$('#psnSheet').hidden=false;$('#pu').focus()}
-document.addEventListener('click',e=>{
+async function copyText(t,btn){try{await navigator.clipboard.writeText(t);if(btn){const o=btn.textContent;btn.textContent='Copiato ✓';setTimeout(()=>btn.textContent=o,1800)}}catch(e){prompt('Copia questo testo:',t)}}
+document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-a]');if(!b)return;
   const a=b.dataset.a,v=b.dataset.v,g=games[open];
   if(a!=='delg'&&delAsk)delAsk=false;
+  if(a!=='leave'&&soc.leaveAsk)soc.leaveAsk=false;
   if(a==='filt'){filt=v;renderList()}
   else if(a==='open'){open=b.dataset.id;tab='trofei';tf='tutti';go('det')}
   else if(a==='back')go('giochi');
   else if(a==='nav')go(v);
   else if(a==='new')openSheet();
   else if(a==='close')$('#sheet').hidden=true;
-  else if(a==='psn')openPsn();
-  else if(a==='closepsn')$('#psnSheet').hidden=true;
-  else if(a==='unlink'){switchProfile(null);$('#psnSheet').hidden=true;setSync('');render()}
-  else if(a==='sync')syncTitles();
+  else if(a==='login')openLogin();
+  else if(a==='lclose'){$('#loginSheet').hidden=true;render()}
+  else if(a==='guest')openGuest();
+  else if(a==='mclose')$('#miscSheet').hidden=true;
+  else if(a==='logout'){try{await api('/api/auth?action=logout',{method:'POST'})}catch(err){}logoutLocal();render()}
+  else if(a==='sync'){syncTitles();if(auth)syncStats(true)}
   else if(a==='pick'){$('#nt').value=v;hideSug();$('#nd').focus()}
-  else if(a==='copy'){const j=JSON.stringify(games);navigator.clipboard.writeText(j).then(()=>{b.textContent='Backup copiato'},()=>{$('#bk').value=j;$('#bk').select();$('#bmsg').textContent='Copia il testo selezionato qui sopra.'})}
+  else if(a==='copy')copyText(v,b);
+  else if(a==='copybk')copyText(JSON.stringify(games),b);
   else if(a==='restore'){
-    try{const o=JSON.parse($('#bk').value);let n=0;for(const k in o){if(o[k]&&o[k].title){const id=String(o[k].id||k);games[id]=norm(o[k],id);n++}}save();$('#bmsg').textContent=n?`Ripristinati ${n} giochi.`:'Nessun gioco trovato nel backup.';renderHead()}
+    try{const o=JSON.parse($('#bk').value);let n=0;for(const k in o){if(o[k]&&o[k].title){const id=String(o[k].id||k);games[id]=norm(o[k],id);markDirty(id);n++}}save();$('#bmsg').textContent=n?`Ripristinati ${n} giochi.`:'Nessun gioco trovato nel backup.';renderHead()}
     catch(err){$('#bmsg').textContent='Il testo incollato non è un backup valido.'}
   }
+  else if(a==='lverify'){
+    b.disabled=true;$('#lmsg').textContent='Controllo il tuo profilo…';$('#lmsg').style.color='inherit';
+    try{
+      const r=await api('/api/auth?action=verify',{body:{accountId:login.accountId}});
+      if(!r.ok){login.msg=r.message;drawLogin();return}
+      auth={token:r.token,user:r.user,stats:r.stats};saveAuth();
+      const p={user:r.user.onlineId,accountId:r.user.accountId,avatar:r.user.avatar,last:psn&&psn.accountId===r.user.accountId?psn.last:0};
+      switchProfile(p);login.step=3;drawLogin();soc.board=null;soc.groups=null;
+      render();await pullCloud();syncTitles();
+    }catch(err){login.msg=err.message;drawLogin()}
+  }
+  else if(a==='seg'){soc.seg=v;renderClass()}
+  else if(a==='group')loadGroup(v);
+  else if(a==='gback'){soc.gcode=null;soc.group=null;soc.groups=null;renderClass()}
+  else if(a==='leave'){
+    if(!soc.leaveAsk){soc.leaveAsk=true;renderClass();return}
+    try{await api('/api/social?action=leave',{body:{code:soc.gcode}})}catch(err){soc.err=err.message}
+    soc.gcode=null;soc.group=null;soc.groups=null;soc.leaveAsk=false;renderClass();
+  }
+  else if(a==='endch'){try{await api('/api/social?action=endchallenge',{body:{code:soc.gcode,id:v}});loadGroup(soc.gcode)}catch(err){alert(err.message)}}
+  else if(a==='trclose')$('#trSheet').hidden=true;
+  else if(a==='trmiss'&&g){const x=g.trophies.find(t=>t.id===trOpen);if(x){x.miss=!x.miss;x.mu=true;upd(g);openTrophy(trOpen);renderDet()}}
+  else if(a==='trtog'&&g){const x=g.trophies.find(t=>t.id===trOpen);if(x){x.done=!x.done;autoStatus(g);upd(g);openTrophy(trOpen);renderDet()}}
   else if(!g)return;
+  else if(a==='tr')openTrophy(b.dataset.t);
   else if(a==='tab'){tab=v;renderDet()}
   else if(a==='tf'){tf=v;renderDet()}
-  else if(a==='psntr'){g.guide=null;syncTrophies(g,true)}
+  else if(a==='psntr'){g.guide=null;g.tv=0;syncTrophies(g,true)}
   else if(a==='diffauto'){g.diffSet=false;autoDiff(g);upd(g);renderDet()}
   else if(a==='tog'){const x=g.trophies.find(x=>x.id===b.dataset.t);if(x){x.done=!x.done;autoStatus(g);upd(g);renderDet()}}
   else if(a==='miss'){const x=g.trophies.find(x=>x.id===b.dataset.t);if(x){x.miss=!x.miss;x.mu=true;upd(g);renderDet()}}
@@ -599,11 +840,15 @@ document.addEventListener('click',e=>{
   else if(a==='bulk'){
     const lines=$('#bulk').value.split('\n').map(s=>s.trim()).filter(Boolean);if(!lines.length)return;
     lines.forEach((l,i)=>{const p=l.split('|').map(s=>s.trim());const isM=s=>/^m(ancabile)?$/i.test(s||'');let type=(p[1]||'').toLowerCase();if(!TY[type])type='bronzo';
-      g.trophies.push({id:nid()+i,name:p[0]||'Trofeo',type,desc:isM(p[2])?'':(p[2]||''),miss:isM(p[3])||isM(p[2]),done:false,date:null,rate:null,hidden:false,group:'default',icon:''})});
+      g.trophies.push({id:nid()+i,name:p[0]||'Trofeo',nameEn:'',type,desc:isM(p[2])?'':(p[2]||''),miss:isM(p[3])||isM(p[2]),mu:true,done:false,date:null,rate:null,hidden:false,group:'default',icon:''})});
     autoStatus(g);upd(g);renderDet();
   }
   else if(a==='dell'){g.links=g.links.filter(l=>l.id!==b.dataset.t);upd(g);renderDet()}
-  else if(a==='delg'){if(!delAsk){delAsk=true;renderDet()}else{delAsk=false;delete games[g.id];save();open=null;go('giochi')}}
+  else if(a==='delg'){if(!delAsk){delAsk=true;renderDet()}else{delAsk=false;delete games[g.id];save();markDirty(g.id);open=null;go('giochi')}}
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){for(const s of ['#sheet','#loginSheet','#trSheet','#miscSheet'])$(s).hidden=true}
+  if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.tr')){e.preventDefault();openTrophy(e.target.dataset.t)}
 });
 document.addEventListener('submit',async e=>{
   e.preventDefault();const f=e.target,g=games[open];
@@ -611,14 +856,27 @@ document.addEventListener('submit',async e=>{
     const title=$('#nt').value.trim();if(!title)return;
     const n=norm({title,status:'dafare',diff:$('#nd').value,hours:$('#nh').value,prio:$('#np').value},'m:'+nid());
     upd(n);$('#sheet').hidden=true;open=n.id;tab='trofei';tf='tutti';go('det');
-  }else if(f.id==='fpsn'){
-    const u=$('#pu').value.trim();if(!u)return;
-    $('#pgo').disabled=true;$('#pmsg').textContent='Cerco il profilo…';
-    try{await connect(u);$('#psnSheet').hidden=true}catch(err){$('#pmsg').textContent=err.message}
-    $('#pgo').disabled=false;
+  }else if(f.id==='fl1'){
+    const u=$('#lu').value.trim();if(!u)return;login.user=u;
+    $('#lgo').disabled=true;$('#lmsg').textContent='Cerco il profilo…';
+    try{const r=await api('/api/auth?action=start',{body:{user:u}});login={...login,step:2,accountId:r.accountId,code:r.code,msg:''};drawLogin()}
+    catch(err){login.msg=err.message;drawLogin()}
+  }else if(f.id==='fguest'){
+    const u=$('#gu').value.trim();if(!u)return;
+    if(auth){logoutLocal()}
+    $('#ggo').disabled=true;$('#gmsg').textContent='Cerco il profilo…';
+    try{await connect(u);$('#miscSheet').hidden=true;go('giochi')}catch(err){$('#gmsg').textContent=err.message;$('#ggo').disabled=false}
+  }else if(f.id==='fgc'){
+    try{const r=await api('/api/social?action=create',{body:{name:$('#gcn').value}});loadGroup(r.code)}catch(err){soc.err=err.message;renderClass()}
+  }else if(f.id==='fgj'){
+    const c=$('#gjc').value.trim().toUpperCase();if(!c)return;
+    try{const r=await api('/api/social?action=join',{body:{code:c}});loadGroup(r.code)}catch(err){soc.err=err.message;soc.groups=soc.groups||[];renderClass()}
+  }else if(f.id==='fch'){
+    const sg=games[$('#chg').value];if(!sg||!sg.np)return;
+    try{await api('/api/social?action=challenge',{body:{code:soc.gcode,np:sg.np,name:sg.title,icon:sg.icon,days:+$('#chd').value}});loadGroup(soc.gcode)}catch(err){alert(err.message)}
   }else if(f.id==='ftr'&&g){
     const name=$('#trn').value.trim();if(!name)return;const type=$('#trt').value;
-    g.trophies.push({id:nid(),name,desc:$('#trd').value.trim(),type,miss:$('#trm').checked,done:false,date:null,rate:null,hidden:false,group:'default',icon:''});
+    g.trophies.push({id:nid(),name,nameEn:'',desc:$('#trd').value.trim(),type,miss:$('#trm').checked,mu:true,done:false,date:null,rate:null,hidden:false,group:'default',icon:''});
     autoStatus(g);upd(g);renderDet();$('#trt').value=type;$('#trn').focus();
   }else if(f.id==='flk'&&g){
     const url=$('#lku').value.trim();if(!/^https:\/\//i.test(url)){$('#lku').setCustomValidity('Il link deve iniziare con https://');$('#lku').reportValidity();return}
@@ -647,12 +905,13 @@ document.addEventListener('change',e=>{
   else return;
   upd(g);renderDet();
 });
-for(const id of ['#sheet','#psnSheet'])$(id).addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.hidden=true});
-addEventListener('keydown',e=>{if(e.key==='Escape'){$('#sheet').hidden=true;$('#psnSheet').hidden=true}});
+for(const id of ['#sheet','#loginSheet','#trSheet','#miscSheet'])$(id).addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.hidden=true});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')pushCloud()});
 
 /* ---------- avvio ---------- */
 load();render();
-if(psn&&Date.now()-(psn.last||0)>10*60*1000)syncTitles();else loadAllInBackground();
+if(auth)pullCloud();
+if(psn&&Date.now()-(psn.last||0)>10*60*1000)syncTitles();else{loadAllInBackground();syncStats()}
 }
 </script>
 </body>
