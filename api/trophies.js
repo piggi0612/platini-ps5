@@ -12,11 +12,13 @@ export default async function handler(req, res) {
   try {
     const auth = await getAuth();
     const opts = { npServiceName: svc, ...LANG };
-    const [list, mine, groupsRes] = await Promise.all([
+    const [list, mine, groupsRes, listEn] = await Promise.all([
       getTitleTrophies(auth, np, "all", opts),
       getUserTrophiesEarnedForTitle(auth, accountId, np, "all", opts),
       getTitleTrophyGroups(auth, np, opts).catch(() => null),
+      getTitleTrophies(auth, np, "all", { npServiceName: svc, headerOverrides: { "Accept-Language": "en-US" } }).catch(() => null),
     ]);
+    const en = new Map(((listEn && listEn.trophies) || []).map((t) => [t.trophyId, t.trophyName || ""]));
     const groups = ((groupsRes && groupsRes.trophyGroups) || []).map((g) => ({
       id: g.trophyGroupId,
       name: g.trophyGroupName || "",
@@ -28,6 +30,7 @@ export default async function handler(req, res) {
       return {
         id: t.trophyId,
         name: t.trophyName || "Trofeo",
+        nameEn: en.get(t.trophyId) || "",
         desc: t.trophyDetail || "",
         type: t.trophyType,
         hidden: !!t.trophyHidden,

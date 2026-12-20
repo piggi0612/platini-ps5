@@ -11,7 +11,7 @@ export default async function handler(req, res) {
     const { profile } = await getProfileFromUserName(auth, user);
     const avatars = profile.avatarUrls || [];
     const avatar = (avatars.find((a) => a.size === "l") || avatars[avatars.length - 1] || {}).avatarUrl || "";
-    send(res, 200, { accountId: profile.accountId, onlineId: profile.onlineId, avatar }, 3600);
+    send(res, 200, { accountId: profile.accountId, onlineId: profile.onlineId, avatar: avatar.replace(/^http:\/\//, "https://") }, 3600);
   } catch (err) {
     const m = String((err && err.message) || "");
     if (/not\s*found|404|2105356/i.test(m))

@@ -1,0 +1,170 @@
+// Classifica, gruppi di amici e sfide.
+//  GET  /api/social?action=board                       → classifica generale (top 50) + la tua posizione
+//  GET  /api/social?action=groups              (login) → i tuoi gruppi
+//  GET  /api/social?action=group&code=XXXXXX   (login) → membri, classifica del gruppo, sfide
+//  POST /api/social?action=create {name}       (login) → crea un gruppo
+//  POST /api/social?action=join   {code}       (login) → entra in un gruppo
+//  POST /api/social?action=leave  {code}       (login) → esci da un gruppo
+//  POST /api/social?action=challenge {code,np,name,icon,days} (login) → nuova sfida
+//  POST /api/social?action=endchallenge {code,id}      (login) → toglie una sfida (solo chi l'ha creata)
+import crypto from "node:crypto";
+import { send, fail, PsnError } from "../lib/psn.js";
+import { cmd, getJSON, setJSON, mgetJSON } from "../lib/db.js";
+import { requireUser, refreshStats, publicStats } from "../lib/session.js";
+
+const STALE = 30 * 60 * 1000; // aggiorna i membri se i dati hanno più di 30 minuti
+
+function groupCode() {
+  const abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let c = "";
+  for (const b of crypto.randomBytes(6)) c += abc[b % abc.length];
+  return c;
+}
+const cleanName = (s, max = 40) => String(s || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, max);
+
+async function loadGroup(code, accountId) {
+  if (!/^[A-Z0-9]{6}$/.test(code)) throw new PsnError("bad_code", "Codice del gruppo non valido.", 400);
+  const g = await getJSON("group:" + code);
+  if (!g) throw new PsnError("not_found", "Questo gruppo non esiste.", 404);
+  if (accountId && !g.members.includes(accountId)) throw new PsnError("not_member", "Non fai parte di questo gruppo.", 403);
+  return g;
+}
+
+export default async function handler(req, res) {
+  const action = String(req.query.action || "");
+  const body = (req.body && typeof req.body === "object" ? req.body : {}) || {};
+  try {
+    if (action === "board") {
+      const ids = (await cmd("ZREVRANGE", "board", 0, 49)) || [];
+      const stats = await mgetJSON(ids.map((id) => "stats:" + id));
+      let me = null;
+      const h = String(req.headers.authorization || "");
+      if (h.startsWith("Bearer ")) {
+        try {
+          const { accountId } = await requireUser(req);
+          const rank = await cmd("ZREVRANK", "board", accountId);
+          const total = await cmd("ZCARD", "board");
+          me = { rank: rank == null ? null : +rank + 1, total: +total || 0 };
+        } catch {
+          /* classifica visibile anche senza accesso */
+        }
+      }
+      return send(res, 200, { board: stats.filter(Boolean).map(publicStats), me });
+    }
+
+    const { accountId } = await requireUser(req);
+
+    if (action === "groups") {
+      const codes = (await cmd("SMEMBERS", "ugroups:" + accountId)) || [];
+      const groups = (await mgetJSON(codes.map((c) => "group:" + c))).filter(Boolean);
+      return send(res, 200, {
+        groups: groups.map((g) => ({ code: g.code, name: g.name, members: g.members.length, challenges: (g.challenges || []).length, owner: g.owner === accountId })),
+      });
+    }
+
+    if (action === "group") {
+      const g = await loadGroup(String(req.query.code || "").toUpperCase(), accountId);
+      let stats = await mgetJSON(g.members.map((id) => "stats:" + id));
+      // aggiorna dal PSN i membri con dati vecchi (al massimo 6 per volta)
+      const old = g.members.filter((id, i) => !stats[i] || Date.now() - (stats[i].updated || 0) > STALE).slice(0, 6);
+      if (old.length) {
+        const users = await mgetJSON(old.map((id) => "user:" + id));
+        await Promise.all(old.map((id, i) => refreshStats(id, users[i]).catch(() => null)));
+        stats = await mgetJSON(g.members.map((id) => "stats:" + id));
+      }
+      const members = stats.map((s, i) => publicStats(s) || { accountId: g.members[i], onlineId: "?", plat: 0, total: 0, points: 0 });
+      members.sort((a, b) => b.plat - a.plat || b.points - a.points);
+      const challenges = (g.challenges || []).map((c) => {
+        const rows = stats.map((s, i) => {
+          const t = s && s.titles ? s.titles[c.np] : null;
+          return {
+            accountId: g.members[i],
+            onlineId: (s && s.onlineId) || "?",
+            avatar: (s && s.avatar) || "",
+            progress: t ? t[1] : 0,
+            plat: t ? !!t[2] : false,
+            platDate: t && t[2] ? t[3] : null,
+            started: !!t,
+          };
+        });
+        rows.sort((a, b) => (b.plat - a.plat) || (a.plat && b.plat ? String(a.platDate).localeCompare(String(b.platDate)) : 0) || b.progress - a.progress);
+        return { ...c, rows };
+      });
+      return send(res, 200, { code: g.code, name: g.name, owner: g.owner === accountId, members, challenges });
+    }
+
+    if (req.method !== "POST") throw new PsnError("method", "Richiesta non valida.", 405);
+
+    if (action === "create") {
+      const name = cleanName(body.name) || "Il mio gruppo";
+      const mine = (await cmd("SCARD", "ugroups:" + accountId)) || 0;
+      if (+mine >= 20) throw new PsnError("too_many", "Sei già in 20 gruppi: esci da qualcuno prima di crearne un altro.", 400);
+      let code;
+      for (let i = 0; i < 5; i++) {
+        code = groupCode();
+        if (!(await cmd("EXISTS", "group:" + code))) break;
+      }
+      const g = { code, name, owner: accountId, members: [accountId], challenges: [], created: Date.now() };
+      await setJSON("group:" + code, g);
+      await cmd("SADD", "ugroups:" + accountId, code);
+      return send(res, 200, { code, name });
+    }
+
+    if (action === "join") {
+      const g = await loadGroup(String(body.code || "").toUpperCase().trim(), null);
+      if (!g.members.includes(accountId)) {
+        if (g.members.length >= 50) throw new PsnError("full", "Questo gruppo è pieno (massimo 50 persone).", 400);
+        g.members.push(accountId);
+        await setJSON("group:" + g.code, g);
+      }
+      await cmd("SADD", "ugroups:" + accountId, g.code);
+      return send(res, 200, { code: g.code, name: g.name });
+    }
+
+    if (action === "leave") {
+      const g = await loadGroup(String(body.code || "").toUpperCase(), accountId);
+      g.members = g.members.filter((m) => m !== accountId);
+      await cmd("SREM", "ugroups:" + accountId, g.code);
+      if (!g.members.length) await cmd("DEL", "group:" + g.code);
+      else {
+        if (g.owner === accountId) g.owner = g.members[0];
+        await setJSON("group:" + g.code, g);
+      }
+      return send(res, 200, { ok: true });
+    }
+
+    if (action === "challenge") {
+      const g = await loadGroup(String(body.code || "").toUpperCase(), accountId);
+      const np = String(body.np || "");
+      if (!/^NPWR\d{5}_\d{2}$/.test(np)) throw new PsnError("bad_game", "Scegli un gioco collegato al PSN.", 400);
+      g.challenges = g.challenges || [];
+      if (g.challenges.length >= 20) throw new PsnError("too_many", "Ci sono già 20 sfide in questo gruppo.", 400);
+      const days = Math.min(365, Math.max(0, Math.round(+body.days || 0)));
+      g.challenges.unshift({
+        id: crypto.randomBytes(5).toString("hex"),
+        np,
+        name: cleanName(body.name, 80) || "Sfida",
+        icon: /^https:\/\//.test(String(body.icon || "")) ? String(body.icon) : "",
+        by: accountId,
+        created: Date.now(),
+        ends: days ? Date.now() + days * 86400000 : null,
+      });
+      await setJSON("group:" + g.code, g);
+      return send(res, 200, { ok: true });
+    }
+
+    if (action === "endchallenge") {
+      const g = await loadGroup(String(body.code || "").toUpperCase(), accountId);
+      const c = (g.challenges || []).find((x) => x.id === String(body.id || ""));
+      if (!c) throw new PsnError("not_found", "Sfida non trovata.", 404);
+      if (c.by !== accountId && g.owner !== accountId) throw new PsnError("forbidden", "Solo chi ha creato la sfida può toglierla.", 403);
+      g.challenges = g.challenges.filter((x) => x !== c);
+      await setJSON("group:" + g.code, g);
+      return send(res, 200, { ok: true });
+    }
+
+    send(res, 400, { error: "bad_action", message: "Richiesta non valida." });
+  } catch (err) {
+    fail(res, err);
+  }
+}
