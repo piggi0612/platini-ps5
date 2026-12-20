@@ -1,0 +1,39 @@
+// /api/trophies?accountId=123&np=NPWR12345_00&svc=trophy2
+//   →  { trophies: [...] }  lista completa dei trofei del gioco, con quelli già ottenuti
+import { getTitleTrophies, getUserTrophiesEarnedForTitle } from "psn-api";
+import { getAuth, send, fail, LANG } from "../lib/psn.js";
+
+export default async function handler(req, res) {
+  const accountId = String(req.query.accountId || "");
+  const np = String(req.query.np || "");
+  const svc = req.query.svc === "trophy" ? "trophy" : "trophy2";
+  if (!/^\d{5,25}$/.test(accountId)) return send(res, 400, { error: "bad_account", message: "Account non valido." });
+  if (!/^NPWR\d{5}_\d{2}$/.test(np)) return send(res, 400, { error: "bad_game", message: "Gioco non valido." });
+  try {
+    const auth = await getAuth();
+    const opts = { npServiceName: svc, ...LANG };
+    const [list, mine] = await Promise.all([
+      getTitleTrophies(auth, np, "all", opts),
+      getUserTrophiesEarnedForTitle(auth, accountId, np, "all", opts),
+    ]);
+    const earned = new Map((mine.trophies || []).map((t) => [t.trophyId, t]));
+    const trophies = (list.trophies || []).map((t) => {
+      const e = earned.get(t.trophyId) || {};
+      return {
+        id: t.trophyId,
+        name: t.trophyName || "Trofeo",
+        desc: t.trophyDetail || "",
+        type: t.trophyType,
+        hidden: !!t.trophyHidden,
+        group: t.trophyGroupId || "default",
+        icon: t.trophyIconUrl || "",
+        done: !!e.earned,
+        date: e.earnedDateTime || null,
+        rate: e.trophyEarnedRate != null ? Number(e.trophyEarnedRate) : null,
+      };
+    });
+    send(res, 200, { trophies, updated: mine.lastUpdatedDateTime || null }, 60);
+  } catch (err) {
+    fail(res, err);
+  }
+}
