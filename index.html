@@ -280,13 +280,14 @@ const fold=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLo
 const sumC=c=>c?(+c.bronze||0)+(+c.silver||0)+(+c.gold||0)+(+c.platinum||0):0;
 const isBase=x=>!x.group||x.group==='default';
 const base=g=>g.trophies.filter(isBase);
-const stale=g=>!!g.np&&(!g.trophies.length||g.tUpdated!==g.psnUpdated);
+const stale=g=>!!g.np&&!g.trophies.length;
+const psnEarned=g=>g.np?sumC(g.earned):g.trophies.filter(x=>x.done).length;
 function cnt(g){
   if(stale(g))return [sumC(g.earned),sumC(g.defined)];
   if(g.trophies.length){const b=base(g);return [b.filter(x=>x.done).length,b.length]}
   return [0,0];
 }
-function prog(g){if(stale(g))return g.progress||0;const [d,t]=cnt(g);return t?Math.round(d/t*100):0}
+function prog(g){const [d,t]=cnt(g);return t?Math.round(d/t*100):0}
 const setSync=(t,err)=>{const e=$('#sync');e.textContent=t||'';e.className=err?'err':''};
 const fmtRate=r=>r.toLocaleString('it-IT',{maximumFractionDigits:r<1?2:1});
 const fmtDate=d=>new Date(d).toLocaleDateString('it-IT',{day:'numeric',month:'short',year:'numeric'});
@@ -322,6 +323,7 @@ function switchProfile(next){
   if(view==='det')view='giochi';
 }
 function autoStatus(g){
+  if(g.np&&g.earned&&+g.earned.platinum>0){g.status='plat';return}
   if(stale(g)){if(g.earned&&+g.earned.platinum>0||g.progress>=100)g.status='plat';else if(g.status==='plat')g.status='corso';else if(g.progress>0&&g.status==='dafare')g.status='corso';return}
   const [d,t]=cnt(g),plat=g.trophies.find(x=>x.type==='platino');
   if(t&&(d===t||(plat&&plat.done)))g.status='plat';else if(g.status==='plat')g.status='corso';else if(d>0&&g.status==='dafare')g.status='corso';
@@ -398,8 +400,8 @@ function autoDiff(g){
 let bgRunning=false;
 async function loadAllInBackground(){
   if(bgRunning||!psn)return;bgRunning=true;
-  const todo=list().filter(g=>g.np&&g.status!=='plat'&&(!g.trophies.length||g.tUpdated!==g.psnUpdated||g.tv!==3||guideOld(g)))
-    .sort((a,b)=>String(b.psnUpdated||'').localeCompare(String(a.psnUpdated||''))).slice(0,40);
+  const todo=list().filter(g=>g.np&&(!g.trophies.length||g.tUpdated!==g.psnUpdated||g.tv!==3||guideOld(g)))
+    .sort((a,b)=>((a.status==='plat')-(b.status==='plat'))||String(b.psnUpdated||'').localeCompare(String(a.psnUpdated||''))).slice(0,80);
   const acc=psn.accountId;
   for(const g of todo){
     if(!psn||psn.accountId!==acc||!games[g.id])break;
@@ -502,7 +504,7 @@ function render(){
 }
 function renderHead(){
   const L=list();
-  const pl=L.filter(g=>g.status==='plat').length,co=L.filter(g=>g.status==='corso').length,tr=L.reduce((a,g)=>a+cnt(g)[0],0);
+  const pl=L.filter(g=>g.status==='plat').length,co=L.filter(g=>g.status==='corso').length,tr=L.reduce((a,g)=>a+psnEarned(g),0);
   $('#hs').innerHTML=[[pl,pl===1?'Platino':'Platini'],[co,'In corso'],[tr,'Trofei presi']].map(([n,l])=>`<div><b>${n}</b><span>${l}</span></div>`).join('');
   const t={giochi:'Platini <span>PS5</span>',stat:'Statistiche',classifica:'Classifica',profilo:'Profilo'}[view]||'Platini <span>PS5</span>';
   $('#ht').innerHTML=t;
@@ -642,10 +644,10 @@ function renderStats(){
   const L=list(),el=$('#vStat');
   if(!L.length){el.innerHTML='<div class="empty"><h3>Ancora nessun dato</h3><p>Collega il PSN o aggiungi un gioco: qui vedrai i tuoi progressi.</p></div>';return}
   const pl=L.filter(g=>g.status==='plat').length;
-  const tot=L.reduce((a,g)=>a+cnt(g)[0],0);
+  const tot=L.reduce((a,g)=>a+psnEarned(g),0);
   const left=L.filter(g=>g.status!=='plat').reduce((a,g)=>a+Math.max(0,g.hours-g.played),0);
   const cand=L.filter(g=>g.status!=='plat'&&cnt(g)[1]).sort((a,b)=>prog(b)-prog(a))[0];
-  const tcount=k=>{let d=0,t=0;const map={platino:'platinum',oro:'gold',argento:'silver',bronzo:'bronze'}[k];for(const g of L){if(!stale(g)&&g.trophies.length){const a=base(g).filter(x=>x.type===k);t+=a.length;d+=a.filter(x=>x.done).length}else if(g.np){t+=+(g.defined||{})[map]||0;d+=+(g.earned||{})[map]||0}}return [d,t]};
+  const tcount=k=>{let d=0,t=0;const map={platino:'platinum',oro:'gold',argento:'silver',bronzo:'bronze'}[k];for(const g of L){if(g.np){t+=+(g.defined||{})[map]||0;d+=+(g.earned||{})[map]||0}else{const a=g.trophies.filter(x=>x.type===k);t+=a.length;d+=a.filter(x=>x.done).length}}return [d,t]};
   const byT=Object.keys(TY).map(k=>{const [d,t]=tcount(k);return `<div class="br"><span class="t"><i class="dot t-${k}"></i>${TY[k]}</span><span class="bar"><i style="width:${t?d/t*100:0}%"></i></span><em>${d}/${t}</em></div>`}).join('');
   const byG=[...L].filter(g=>g.status!=='plat'&&prog(g)>0).sort((a,b)=>prog(b)-prog(a)).slice(0,15).map(g=>`<div class="br"><span class="t">${esc(g.title)}</span><span class="bar"><i style="width:${prog(g)}%"></i></span><em>${prog(g)}%</em></div>`).join('');
   let nx='';
