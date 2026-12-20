@@ -234,7 +234,7 @@ function prog(g){if(stale(g))return g.progress||0;const [d,t]=cnt(g);return t?Ma
 const setSync=(t,err)=>{const e=$('#sync');e.textContent=t||'';e.className=err?'err':''};
 
 function norm(g,id){
-  return {id,title:String(g.title||'Senza titolo'),status:ST[g.status]?g.status:'dafare',statusSet:!!g.statusSet,diff:Math.min(10,Math.max(0,Math.round(+g.diff||0))),hours:Math.max(0,+g.hours||0),played:Math.max(0,+g.played||0),prio:PR[g.prio]?+g.prio:2,online:!!g.online,notes:String(g.notes||''),
+  return {id,title:String(g.title||'Senza titolo'),status:ST[g.status]?g.status:'dafare',statusSet:!!g.statusSet,diffSet:!!g.diffSet,diffRate:g.diffRate==null?null:+g.diffRate,diff:Math.min(10,Math.max(0,Math.round(+g.diff||0))),hours:Math.max(0,+g.hours||0),played:Math.max(0,+g.played||0),prio:PR[g.prio]?+g.prio:2,online:!!g.online,notes:String(g.notes||''),
     links:(Array.isArray(g.links)?g.links:[]).filter(l=>/^https:\/\//i.test(l&&l.url||'')).map(l=>({id:String(l.id||nid()),name:String(l.name||''),url:String(l.url)})),
     trophies:(Array.isArray(g.trophies)?g.trophies:[]).map(x=>({id:String(x.id??nid()),name:String(x.name||'Trofeo'),desc:String(x.desc||''),type:TY[x.type]?x.type:'bronzo',miss:!!x.miss,done:!!x.done,date:x.date||null,rate:x.rate==null?null:+x.rate,hidden:!!x.hidden,group:String(x.group||'default'),icon:String(x.icon||'')})),
     np:g.np||null,svc:g.svc==='trophy'?'trophy':'trophy2',icon:String(g.icon||''),platform:String(g.platform||''),progress:+g.progress||0,defined:g.defined||null,earned:g.earned||null,psnUpdated:g.psnUpdated||null,tUpdated:g.tUpdated||null,
@@ -250,6 +250,32 @@ function autoStatus(g){
   if(stale(g)){if(g.earned&&+g.earned.platinum>0||g.progress>=100)g.status='plat';else if(g.status==='plat')g.status='corso';else if(g.progress>0&&g.status==='dafare')g.status='corso';return}
   const [d,t]=cnt(g),plat=g.trophies.find(x=>x.type==='platino');
   if(t&&(d===t||(plat&&plat.done)))g.status='plat';else if(g.status==='plat')g.status='corso';else if(d>0&&g.status==='dafare')g.status='corso';
+}
+
+/* ---------- difficoltà automatica ---------- */
+// Più è raro il platino (o, se non c'è, il trofeo più raro), più il gioco è difficile.
+const DIFF_SCALE=[[50,1],[30,2],[20,3],[12,4],[8,5],[5,6],[3,7],[1.5,8],[0.5,9],[0,10]];
+function autoDiff(g){
+  const rates=g.trophies.map(x=>x.rate).filter(r=>typeof r==='number'&&!isNaN(r));
+  if(!rates.length)return;
+  const plat=g.trophies.find(x=>x.type==='platino'&&typeof x.rate==='number');
+  const rate=plat?plat.rate:Math.min(...rates);
+  g.diffRate=rate;
+  if(g.diffSet)return;
+  g.diff=(DIFF_SCALE.find(([min])=>rate>=min)||[0,10])[1];
+}
+const fmtRate=r=>r.toLocaleString('it-IT',{maximumFractionDigits:r<1?2:1});
+let bgRunning=false;
+async function loadAllInBackground(){
+  if(bgRunning||!psn)return;bgRunning=true;
+  const todo=list().filter(g=>g.np&&g.status!=='plat'&&(!g.trophies.length||g.tUpdated!==g.psnUpdated))
+    .sort((a,b)=>String(b.psnUpdated||'').localeCompare(String(a.psnUpdated||''))).slice(0,40);
+  for(const g of todo){
+    if(!psn)break;
+    await syncTrophies(g,false,true);
+    await new Promise(r=>setTimeout(r,1200));
+  }
+  bgRunning=false;
 }
 
 /* ---------- PSN ---------- */
@@ -290,20 +316,22 @@ async function syncTitles(){
     setSync(`Aggiornato dal PSN alle ${new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}${nuovi?` · ${nuovi} giochi nuovi`:''}`);
   }catch(e){setSync(e.message,1)}
   busy=false;render();
+  loadAllInBackground();
 }
-async function syncTrophies(g,force){
+async function syncTrophies(g,force,quiet){
   if(!g.np||!psn||loading[g.id])return;
   if(!force&&g.trophies.length&&g.tUpdated&&g.tUpdated===g.psnUpdated)return;
-  loading[g.id]={state:'run'};if(view==='det'&&open===g.id)renderDet();
+  loading[g.id]={state:'run',quiet:!!quiet};if(view==='det'&&open===g.id)renderDet();
   try{
     const r=await api(`/api/trophies?accountId=${encodeURIComponent(psn.accountId)}&np=${encodeURIComponent(g.np)}&svc=${g.svc}`);
     const g2=games[g.id];if(!g2){delete loading[g.id];return}
     const miss=new Set(g2.trophies.filter(x=>x.miss).map(x=>String(x.id)));
     g2.trophies=(r.trophies||[]).map(x=>({id:String(x.id),name:x.name,desc:x.desc,type:PT[x.type]||'bronzo',miss:miss.has(String(x.id)),done:!!x.done,date:x.date,rate:x.rate,hidden:!!x.hidden,group:x.group,icon:x.icon}));
     g2.tUpdated=g2.psnUpdated;
+    autoDiff(g2);
     autoStatus(g2);upd(g2);
     delete loading[g.id];
-  }catch(e){loading[g.id]={state:'err',msg:e.message}}
+  }catch(e){if(quiet){delete loading[g.id];return}loading[g.id]={state:'err',msg:e.message}}
   if(view==='det'&&open===g.id)renderDet();else if(view!=='det')render();
 }
 
@@ -386,9 +414,10 @@ function renderDet(){
       <label>Stato<select data-f="status">${Object.entries(ST).map(([k,v])=>`<option value="${k}"${g.status===k?' selected':''}>${v}</option>`).join('')}</select></label>
       <label>Priorità<select data-f="prio">${Object.entries(PR).map(([k,v])=>`<option value="${k}"${g.prio===+k?' selected':''}>${v}</option>`).join('')}</select></label>
       <label>Difficoltà del platino: <span><b id="dv">${g.diff||'–'}</b>/10</span><input type="range" min="1" max="10" data-f="diff" value="${g.diff||5}"></label>
+      <p class="hint">${g.diffSet?`Difficoltà scelta da te.${g.diffRate!=null?` <button type="button" data-a="diffauto" style="color:var(--blue2);font-weight:700;padding:0;text-decoration:underline">Torna a quella automatica</button>`:''}`:g.diffRate!=null?`Calcolata in automatico: il ${g.np&&g.trophies.some(x=>x.type==='platino')?'platino':'trofeo più raro'} ce l'ha il ${fmtRate(g.diffRate)}% dei giocatori. Se non ti torna, spostala tu.`:g.np?'Si calcola da sola appena carico i trofei dal PSN.':'Per i giochi aggiunti a mano scegli tu la difficoltà.'}</p>
       <div class="row"><label>Ore stimate per il platino<input type="number" inputmode="numeric" min="0" data-f="hours" value="${g.hours||''}"></label><label>Ore già giocate<input type="number" inputmode="numeric" min="0" data-f="played" value="${g.played||''}"></label></div>
       <label class="cb"><input type="checkbox" data-f="online"${g.online?' checked':''}> Ci sono trofei online</label>
-      <p class="hint">Difficoltà e ore le trovi nella guida al platino (scheda Note e guide): su PowerPyx e PSNProfiles sono scritte all'inizio della guida.</p>
+      <p class="hint">Le ore stimate le trovi nella guida al platino (scheda Note e guide): su PowerPyx e PSNProfiles sono scritte all'inizio.</p>
     </div>
     <div class="box"><button class="btn danger" data-a="delg">${delAsk?'Tocca di nuovo per toglierlo dalla lista':'Togli questo gioco dalla lista'}</button>${g.np?'<p class="hint">Se lo togli, al prossimo aggiornamento dal PSN tornerà nella lista.</p>':''}</div>`;
   }else{
@@ -480,6 +509,7 @@ document.addEventListener('click',e=>{
   else if(a==='tab'){tab=v;renderDet()}
   else if(a==='tf'){tf=v;renderDet()}
   else if(a==='psntr')syncTrophies(g,true);
+  else if(a==='diffauto'){g.diffSet=false;autoDiff(g);upd(g);renderDet()}
   else if(a==='tog'){const x=g.trophies.find(x=>x.id===b.dataset.t);if(x){x.done=!x.done;autoStatus(g);upd(g);renderDet()}}
   else if(a==='miss'){const x=g.trophies.find(x=>x.id===b.dataset.t);if(x){x.miss=!x.miss;upd(g);renderDet()}}
   else if(a==='deltr'){g.trophies=g.trophies.filter(x=>x.id!==b.dataset.t);autoStatus(g);upd(g);renderDet()}
@@ -527,7 +557,7 @@ document.addEventListener('change',e=>{
   const f=e.target.dataset&&e.target.dataset.f,g=games[open];if(!f||!g)return;
   if(f==='online')g.online=e.target.checked;
   else if(f==='status'){g.status=ST[e.target.value]?e.target.value:g.status;g.statusSet=true}
-  else if(f==='diff')g.diff=Math.min(10,Math.max(1,+e.target.value||5));
+  else if(f==='diff'){g.diff=Math.min(10,Math.max(1,+e.target.value||5));g.diffSet=true}
   else if(f==='prio')g.prio=+e.target.value||2;
   else if(f==='hours'||f==='played')g[f]=Math.max(0,Math.round(+e.target.value||0));
   else if(f==='title'){if(!g.title.trim())g.title='Senza titolo'}
@@ -539,7 +569,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'){$('#sheet').hidden=true;$('#
 
 /* ---------- avvio ---------- */
 load();render();
-if(psn&&Date.now()-(psn.last||0)>10*60*1000)syncTitles();
+if(psn&&Date.now()-(psn.last||0)>10*60*1000)syncTitles();else loadAllInBackground();
 }
 </script>
 </body>
