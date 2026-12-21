@@ -82,6 +82,24 @@ const NOT_MISSABLE = /(cannot|can'?t|can ?not|won'?t|impossible to) be missed|no
 export default async function handler(req, res) {
   const np = String(req.query.np || "");
   const svc = req.query.svc === "trophy" ? "trophy" : "trophy2";
+  const byName = String(req.query.name || "").trim().slice(0, 100);
+  if (!/^NPWR\d{5}_\d{2}$/.test(np) && byName.length >= 2) {
+    // lista desideri: solo difficoltà e ore stimate, cercando la guida per nome
+    try {
+      const page = await findGuide(byName, []);
+      if (!page) return send(res, 200, { found: false, title: byName }, 86400);
+      const text = toText(page.html);
+      const grab = (re) => {
+        const m = text.match(re);
+        return m ? m[1].trim() : null;
+      };
+      const diffStr = grab(/Estimated trophy difficulty\s*:\s*([\d.]+)\s*\/\s*10/i);
+      const hoursStr = grab(/Approximate amount of time to (?:platinum|100%)\s*:\s*([^\n]+)/i);
+      return send(res, 200, { found: true, title: byName, url: page.url, difficulty: diffStr ? Number(diffStr) : null, hours: hoursStr ? hoursStr.slice(0, 60) : null }, 86400);
+    } catch (err) {
+      return fail(res, err);
+    }
+  }
   if (!/^NPWR\d{5}_\d{2}$/.test(np)) return send(res, 400, { error: "bad_game", message: "Gioco non valido." });
   try {
     const auth = await getAuth();

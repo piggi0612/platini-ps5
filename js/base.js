@@ -1,0 +1,268 @@
+// Platini PS5: dati, salvataggio, server, PSN
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const img=u=>/^https?:\/\//i.test(u||'')?esc(String(u).replace(/^http:\/\//i,'https://')):'';
+const TY={platino:'Platino',oro:'Oro',argento:'Argento',bronzo:'Bronzo'};
+const PT={platinum:'platino',gold:'oro',silver:'argento',bronze:'bronzo'};
+const ST={dafare:'Da iniziare',corso:'In corso',pausa:'In pausa',plat:'Platinato',desideri:'Desideri'};
+const PR={1:'Alta',2:'Media',3:'Bassa'};
+const LS='platini-ps5-v1',LP='platini-psn-v1',LA='platini-auth-v1';
+let games={},psn=null,auth=null,view='giochi',open=null,tab='trofei',filt='tutti',sort='recenti',tf='tutti',tsort='gioco',q='',delAsk=false,busy=false,nextIdx=0,justDone=null;
+let soc={seg:'tutti',board:null,boardErr:'',groups:null,group:null,gcode:null,err:'',leaveAsk:false};
+const loading={};
+const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const list=()=>Object.values(games);
+const owned=()=>list().filter(g=>g.status!=='desideri');
+const fold=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const sumC=c=>c?(+c.bronze||0)+(+c.silver||0)+(+c.gold||0)+(+c.platinum||0):0;
+const isBase=x=>!x.group||x.group==='default';
+const base=g=>g.trophies.filter(isBase);
+const stale=g=>!!g.np&&!g.trophies.length;
+const psnEarned=g=>g.np?sumC(g.earned):g.trophies.filter(x=>x.done).length;
+function cnt(g){
+  if(stale(g))return [sumC(g.earned),sumC(g.defined)];
+  if(g.trophies.length){const b=base(g);return [b.filter(x=>x.done).length,b.length]}
+  return [0,0];
+}
+function prog(g){const [d,t]=cnt(g);return t?Math.round(d/t*100):0}
+const setSync=(t,err)=>{const e=$('#sync');e.textContent=t||'';e.className=err?'err':''};
+const fmtRate=r=>r.toLocaleString('it-IT',{maximumFractionDigits:r<1?2:1});
+const fmtDate=d=>new Date(d).toLocaleDateString('it-IT',{day:'numeric',month:'short',year:'numeric'});
+
+function cleanRmap(r){
+  if(!r||typeof r!=='object'||!Array.isArray(r.steps))return null;
+  const P=r.prefs||{};
+  return {saved:+r.saved||Date.now(),prefs:{style:String(P.style||'story'),miss:String(P.miss||'first'),online:String(P.online||'first'),dlc:!!P.dlc},
+    steps:r.steps.slice(0,20).map(x=>({key:String(x&&x.key||'other').slice(0,12),ids:(Array.isArray(x&&x.ids)?x.ids:[]).slice(0,400).map(String)}))};
+}
+function norm(g,id){
+  return {id,title:String(g.title||'Senza titolo'),status:ST[g.status]?g.status:'dafare',statusSet:!!g.statusSet,diffSet:!!g.diffSet,diffRate:g.diffRate==null?null:+g.diffRate,diff:Math.min(10,Math.max(0,Math.round(+g.diff||0))),hours:Math.max(0,+g.hours||0),played:Math.max(0,+g.played||0),prio:PR[g.prio]?+g.prio:2,online:!!g.online,notes:String(g.notes||''),
+    links:(Array.isArray(g.links)?g.links:[]).filter(l=>/^https:\/\//i.test(l&&l.url||'')).map(l=>({id:String(l.id||nid()),name:String(l.name||''),url:String(l.url)})),
+    trophies:(Array.isArray(g.trophies)?g.trophies:[]).map(x=>({id:String(x.id??nid()),name:String(x.name||'Trofeo'),nameEn:String(x.nameEn||''),desc:String(x.desc||''),type:TY[x.type]?x.type:'bronzo',miss:!!x.miss,mu:!!x.mu,done:!!x.done,date:x.date||null,rate:x.rate==null?null:+x.rate,hidden:!!x.hidden,group:String(x.group||'default'),icon:String(x.icon||'')})),
+    np:g.np||null,svc:g.svc==='trophy'?'trophy':'trophy2',icon:String(g.icon||''),platform:String(g.platform||''),progress:+g.progress||0,defined:g.defined||null,earned:g.earned||null,psnUpdated:g.psnUpdated||null,tUpdated:g.tUpdated||null,
+    guide:g.guide&&typeof g.guide==='object'?g.guide:null,groups:Array.isArray(g.groups)?g.groups.map(x=>({id:String(x.id),name:String(x.name||''),icon:String(x.icon||'')})):[],
+    cmiss:Array.isArray(g.cmiss)?g.cmiss.map(String):null,cmu:Array.isArray(g.cmu)?g.cmu.map(String):null,
+    rmap:cleanRmap(g.rmap),
+    tv:+g.tv||0,created:+g.created||Date.now(),updated:+g.updated||0};
+}
+
+/* ---------- salvataggio sul telefono (una lista per ogni profilo PSN) ---------- */
+const gkey=()=>psn&&psn.accountId?LS+':'+psn.accountId:LS;
+function readGames(k){const out={};try{const o=JSON.parse(localStorage.getItem(k)||'{}')||{};for(const id in o)out[id]=norm(o[id],id)}catch(e){}return out}
+function save(){try{localStorage.setItem(gkey(),JSON.stringify(games))}catch(e){setSync('Memoria del telefono piena: non riesco a salvare.',1)}}
+function upd(g){g.updated=Date.now();games[g.id]=g;save();markDirty(g.id)}
+function load(){
+  try{psn=JSON.parse(localStorage.getItem(LP)||'null')}catch(e){psn=null}
+  try{auth=JSON.parse(localStorage.getItem(LA)||'null')}catch(e){auth=null}
+  if(!auth&&psn){psn=null;try{localStorage.removeItem(LP)}catch(e){}}
+  if(auth&&auth.user.accountId&&(!psn||psn.accountId!==auth.user.accountId))psn={user:auth.user.onlineId,accountId:auth.user.accountId,avatar:auth.user.avatar,last:0};
+  games=readGames(gkey());ptLoad();
+  if(psn&&!Object.keys(games).length){const old=readGames(LS);if(Object.keys(old).length){games=old;save();try{localStorage.removeItem(LS)}catch(e){}}}
+}
+function switchProfile(next){
+  save();psn=next;
+  try{next?localStorage.setItem(LP,JSON.stringify(next)):localStorage.removeItem(LP)}catch(e){}
+  games=readGames(gkey());ptLoad();
+  for(const k in loading)delete loading[k];
+  open=null;filt='tutti';q='';const qi=$('#q');if(qi)qi.value='';
+  if(view==='det')view='giochi';
+}
+function autoStatus(g){
+  if(g.status==='desideri'&&!g.trophies.some(x=>x.done))return;
+  if(g.np&&g.earned&&+g.earned.platinum>0){g.status='plat';return}
+  if(stale(g)){if(g.earned&&+g.earned.platinum>0||g.progress>=100)g.status='plat';else if(g.status==='plat')g.status='corso';else if(g.progress>0&&g.status==='dafare')g.status='corso';return}
+  const [d,t]=cnt(g),plat=g.trophies.find(x=>x.type==='platino');
+  if(t&&(d===t||(plat&&plat.done)))g.status='plat';else if(g.status==='plat')g.status='corso';else if(d>0&&g.status==='dafare')g.status='corso';
+}
+
+/* ---------- chiamate al server ---------- */
+async function api(path,opts={}){
+  const h={};if(auth&&auth.token)h.Authorization='Bearer '+auth.token;
+  if(opts.body)h['Content-Type']='application/json';
+  let r;try{r=await fetch(path,{method:opts.method||(opts.body?'POST':'GET'),headers:h,body:opts.body?JSON.stringify(opts.body):undefined})}catch(e){throw new Error('Nessuna connessione a internet.')}
+  let j={};try{j=await r.json()}catch(e){}
+  if(r.status===401&&auth){logoutLocal();render()}
+  if(!r.ok)throw new Error(j.message||'Il server non ha risposto. Riprova tra poco.');
+  return j;
+}
+
+/* ---------- dati online (con l'accesso) ---------- */
+const dirty=new Set();let pushT=null;
+function markDirty(id){if(!auth)return;dirty.add(id);clearTimeout(pushT);pushT=setTimeout(pushCloud,1500)}
+function overlay(g){
+  if(!g.np)return {...g,trophies:g.trophies,guide:null};
+  return {np:g.np,title:g.title,status:g.status,statusSet:g.statusSet,diff:g.diff,diffSet:g.diffSet,hours:g.hours,played:g.played,prio:g.prio,online:g.online,notes:g.notes,links:g.links,rmap:g.rmap||null,
+    cmiss:g.trophies.length?g.trophies.filter(x=>x.miss).map(x=>x.id):(g.cmiss||[]),cmu:g.trophies.length?g.trophies.filter(x=>x.mu).map(x=>x.id):(g.cmu||[]),updated:g.updated};
+}
+async function pushCloud(){
+  if(!auth||!dirty.size)return;
+  const ids=[...dirty];dirty.clear();
+  const out={};ids.forEach(id=>{out[id]=games[id]?overlay(games[id]):null});
+  try{await api('/api/me',{body:{games:out}})}catch(e){ids.forEach(id=>dirty.add(id));setSync('Non riesco a salvare online: riprovo più tardi.',1)}
+}
+async function pullCloud(){
+  if(!auth)return;
+  try{
+    const d=await api('/api/me');
+    let n=0;
+    for(const [id,o] of Object.entries(d.games||{})){
+      const cur=games[id];
+      if(o.deleted){if(cur&&(+o.updated||0)>(cur.updated||0)){delete games[id];n++}continue}
+      if(cur&&(cur.updated||0)>=(+o.updated||0))continue;
+      if(id.startsWith('m:')){games[id]=norm(o,id);n++;continue}
+      const g=cur||norm({np:id.slice(3),title:o.title},id);
+      Object.assign(g,{title:o.title||g.title,status:ST[o.status]?o.status:g.status,statusSet:!!o.statusSet,diff:+o.diff||g.diff,diffSet:!!o.diffSet,hours:+o.hours||0,played:+o.played||0,prio:PR[o.prio]?+o.prio:2,online:!!o.online,notes:String(o.notes||''),links:Array.isArray(o.links)?o.links:[],rmap:cleanRmap(o.rmap),updated:+o.updated||0});
+      const ms=new Set((o.cmiss||[]).map(String)),mu=new Set((o.cmu||[]).map(String));
+      if(g.trophies.length)g.trophies.forEach(x=>{if(mu.has(x.id)){x.mu=true;x.miss=ms.has(x.id)}else if(ms.has(x.id))x.miss=true});
+      else{g.cmiss=[...ms];g.cmu=[...mu]}
+      games[id]=g;n++;
+    }
+    // invia ciò che c'è solo su questo telefono
+    for(const id in games)if((games[id].updated||0)>0&&(!d.games||!d.games[id]||(games[id].updated>(+d.games[id].updated||0))))dirty.add(id);
+    save();if(dirty.size)pushCloud();
+    if(n)render();
+  }catch(e){setSync(e.message,1)}
+}
+let statsAt=0;
+async function syncStats(force){
+  if(!auth||(!force&&Date.now()-statsAt<10*60*1000))return;
+  statsAt=Date.now();
+  try{const r=await api('/api/me?action=sync',{method:'POST'});auth.stats=r.stats;saveAuth();if(view==='classifica'){soc.board=null;renderClass()}}catch(e){}
+}
+function saveAuth(){try{auth?localStorage.setItem(LA,JSON.stringify(auth)):localStorage.removeItem(LA)}catch(e){}}
+function logoutLocal(){auth=null;saveAuth();if(psn)switchProfile(null);soc={seg:'tutti',board:null,boardErr:'',groups:null,group:null,gcode:null,err:'',leaveAsk:false}}
+
+/* ---------- difficoltà automatica ---------- */
+const DIFF_SCALE=[[50,1],[30,2],[20,3],[12,4],[8,5],[5,6],[3,7],[1.5,8],[0.5,9],[0,10]];
+function autoDiff(g){
+  const rates=g.trophies.map(x=>x.rate).filter(r=>typeof r==='number'&&!isNaN(r));
+  if(!rates.length)return;
+  const plat=g.trophies.find(x=>x.type==='platino'&&typeof x.rate==='number');
+  const rate=plat?plat.rate:Math.min(...base(g).map(x=>x.rate).filter(r=>typeof r==='number'),...rates);
+  g.diffRate=rate;
+  if(g.diffSet)return;
+  g.diff=(DIFF_SCALE.find(([min])=>rate>=min)||[0,10])[1];
+}
+let bgRunning=false;
+async function loadAllInBackground(){
+  if(bgRunning||!psn)return;bgRunning=true;
+  const todo=list().filter(g=>g.np&&(!g.trophies.length||g.tUpdated!==g.psnUpdated||g.tv!==3||guideOld(g)))
+    .sort((a,b)=>((a.status==='plat')-(b.status==='plat'))||String(b.psnUpdated||'').localeCompare(String(a.psnUpdated||''))).slice(0,80);
+  const acc=psn.accountId;
+  for(const g of todo){
+    if(!psn||psn.accountId!==acc||!games[g.id])break;
+    if(!g.trophies.length||g.tUpdated!==g.psnUpdated||g.tv!==3)await syncTrophies(g,false,true);else await syncGuide(g);
+    await new Promise(r=>setTimeout(r,1200));
+  }
+  bgRunning=false;
+}
+
+/* ---------- trofei mancabili dalla guida PowerPyx ---------- */
+const guideBusy=new Set(),GUIDE_V=2;
+const guideOld=g=>!g.guide||g.guide.v!==GUIDE_V;
+async function syncGuide(g){
+  if(!g.np||guideBusy.has(g.id))return;
+  guideBusy.add(g.id);
+  try{
+    const acc=psn&&psn.accountId;
+    const r=await api(`/api/guide?np=${encodeURIComponent(g.np)}&svc=${g.svc}`);
+    const g2=games[g.id];if(!g2||!psn||psn.accountId!==acc){guideBusy.delete(g.id);return}
+    g2.guide={found:!!r.found,title:String(r.title||''),url:/^https:\/\//.test(r.url||'')?r.url:null,count:typeof r.missableCount==='number'?r.missableCount:null,note:String(r.missableNote||''),hours:r.hours?String(r.hours):null,ids:(r.missable||[]).map(String),checked:Date.now(),v:GUIDE_V};
+    g2.trophies.forEach(x=>{if(!x.mu)x.miss=false});
+    if(r.found){
+      const ids=new Set(g2.guide.ids);
+      g2.trophies.forEach(x=>{if(!x.mu&&ids.has(String(x.id)))x.miss=true});
+      if(g2.guide.url&&!g2.links.some(l=>l.url===g2.guide.url))g2.links.push({id:nid(),name:'Guida ai trofei PowerPyx',url:g2.guide.url});
+    }
+    save();
+  }catch(e){}
+  guideBusy.delete(g.id);
+}
+
+/* ---------- ore di gioco dal PSN ---------- */
+const LT='platini-pt-v1';
+let ptMap=null,ptErr='';
+const ptKey=()=>psn&&psn.accountId?LT+':'+psn.accountId:null;
+function ptLoad(){ptMap=null;const k=ptKey();if(!k)return;try{ptMap=JSON.parse(localStorage.getItem(k)||'null')}catch(e){}}
+const ptClean=s=>fold(String(s||'').replace(/[™®©]/g,'').replace(/\b(ps4|ps5|playstation ?[45]|edition|remastered|digital deluxe|deluxe|standard|trophies|trofei)\b/gi,' '));
+function ptOf(g){
+  if(!ptMap||!ptMap.g)return null;
+  const a=ptClean(g.title);if(!a)return null;
+  if(ptMap.g[a])return ptMap.g[a];
+  let best=null;
+  for(const k in ptMap.g)if(k.length>3&&(k.startsWith(a)||a.startsWith(k))&&(!best||ptMap.g[k].s>best.s))best=ptMap.g[k];
+  return best;
+}
+function playedH(g){const p=ptOf(g);return p?Math.round(p.s/3600):(g.played||0)}
+function fmtDur(s){const h=Math.floor(s/3600),m=Math.round(s%3600/60);return h?`${h} h${m?` ${m} min`:''}`:`${m} min`}
+async function syncPlaytime(){
+  const k=ptKey();if(!auth||!k)return;
+  try{
+    const r=await api('/api/playtime');
+    if(ptKey()!==k)return;
+    const g={};
+    for(const x of r.games||[])for(const n of [x.name,x.lname,x.concept]){const c=ptClean(n);if(!c)continue;const o=g[c];if(!o||x.secs>o.s)g[c]={s:x.secs,n:x.plays,f:x.first,l:x.last}}
+    ptMap={at:Date.now(),g};ptErr='';try{localStorage.setItem(k,JSON.stringify(ptMap))}catch(e){}
+  }catch(e){ptErr=e.message}
+  render();
+}
+
+/* ---------- PSN ---------- */
+async function connect(user){
+  const p=await api('/api/profile?user='+encodeURIComponent(user));
+  const prev=psn&&psn.accountId===p.accountId?psn:null;
+  switchProfile({user:p.onlineId,accountId:p.accountId,avatar:p.avatar,last:prev?prev.last:0});
+  render();await syncTitles();
+}
+async function syncTitles(){
+  if(!psn||busy)return;
+  busy=true;setSync('Aggiorno giochi e trofei dal PSN…');renderHead();
+  try{
+    const acc=psn.accountId;
+    const {titles}=await api('/api/titles?accountId='+encodeURIComponent(acc));
+    if(!psn||psn.accountId!==acc){busy=false;return}
+    let nuovi=0,tolti=0;
+    const mine=new Set(titles.map(t=>'np:'+t.np));
+    for(const id in games)if(games[id].np&&!mine.has(id)){delete games[id];tolti++}
+    const byName={};list().forEach(g=>{if(!g.np)byName[fold(g.title)]=g});
+    for(const t of titles){
+      if(!/PS5|PS4/.test(t.platform||''))continue;
+      const id='np:'+t.np;
+      let g=games[id];
+      if(!g){
+        const m=byName[fold(t.name)];
+        if(m){delete games[m.id];g=m;g.id=id;dirty.add(m.id)}
+        else{g=norm({title:t.name,status:'dafare',prio:2},id);nuovi++}
+      }
+      Object.assign(g,{np:t.np,svc:t.svc,icon:t.icon||g.icon,platform:t.platform,progress:+t.progress||0,defined:t.defined,earned:t.earned,psnUpdated:t.updated});
+      if(!g.title||g.title==='Senza titolo')g.title=t.name;
+      autoStatus(g);games[id]=g;
+    }
+    psn.last=Date.now();try{localStorage.setItem(LP,JSON.stringify(psn))}catch(e){}
+    save();
+    setSync(`Aggiornato dal PSN alle ${new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}${nuovi?` · ${nuovi} giochi nuovi`:''}${tolti?` · tolti ${tolti} giochi di un altro profilo`:''}`);
+  }catch(e){setSync(e.message,1)}
+  busy=false;render();syncPlaytime();checkNewPlats();
+  loadAllInBackground();syncStats();
+}
+async function syncTrophies(g,force,quiet){
+  if(!g.np||!psn||loading[g.id])return;
+  if(!force&&g.trophies.length&&g.tUpdated&&g.tUpdated===g.psnUpdated&&g.tv===3)return;
+  loading[g.id]={state:'run',quiet:!!quiet};if(view==='det'&&open===g.id)renderDet();
+  try{
+    const acc=psn.accountId;
+    const r=await api(`/api/trophies?accountId=${encodeURIComponent(acc)}&np=${encodeURIComponent(g.np)}&svc=${g.svc}`);
+    const g2=games[g.id];if(!g2||!psn||psn.accountId!==acc){delete loading[g.id];return}
+    const miss=new Set(g2.trophies.length?g2.trophies.filter(x=>x.miss).map(x=>String(x.id)):(g2.cmiss||[]));
+    const mu=new Set(g2.trophies.length?g2.trophies.filter(x=>x.mu).map(x=>String(x.id)):(g2.cmu||[]));
+    g2.trophies=(r.trophies||[]).map(x=>({id:String(x.id),name:x.name,nameEn:x.nameEn||'',desc:x.desc,type:PT[x.type]||'bronzo',miss:miss.has(String(x.id)),mu:mu.has(String(x.id)),done:!!x.done,date:x.date,rate:x.rate,hidden:!!x.hidden,group:x.group,icon:x.icon}));
+    g2.cmiss=null;g2.cmu=null;
+    g2.groups=(r.groups||[]).map(x=>({id:String(x.id),name:String(x.name||''),icon:String(x.icon||'')}));
+    g2.tUpdated=g2.psnUpdated;g2.tv=3;
+    autoDiff(g2);autoStatus(g2);save();
+    delete loading[g.id];
+    if(guideOld(g2))await syncGuide(g2);
+  }catch(e){if(quiet){delete loading[g.id];return}loading[g.id]={state:'err',msg:e.message}}
+  if(view==='det'&&open===g.id)renderDet();else if(view==='giochi')renderList();
+}
+

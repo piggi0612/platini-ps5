@@ -129,6 +129,8 @@ export default async function handler(req, res) {
         g.members = g.members.filter((m) => m !== accountId);
         for (const c of (g.challenges || []).filter((c) => c.by === accountId || !g.members.length)) await cmd("DEL", "ccom:" + g.code + ":" + c.id);
         g.challenges = (g.challenges || []).filter((c) => c.by !== accountId);
+        if (!g.members.length) await cmd("ZREM", "pubgroups", g.code);
+        else if (g.public) await cmd("ZADD", "pubgroups", g.members.length, g.code);
         if (!g.members.length) await cmd("DEL", "group:" + g.code);
         else {
           if (g.owner === accountId) g.owner = g.members[0];

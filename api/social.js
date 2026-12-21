@@ -12,6 +12,7 @@ import { send, fail, PsnError } from "../lib/psn.js";
 import { cmd, pipe, getJSON, setJSON, mgetJSON } from "../lib/db.js";
 import { requireUser, refreshStats, publicStats } from "../lib/session.js";
 import { notifyMany } from "../lib/notify.js";
+import { challengeRows, pubIndex, METRICS } from "../lib/community.js";
 
 const STALE = 30 * 60 * 1000;
 const EMOJIS = ["👍", "🔥", "😂", "🏆", "😮", "💪"];
@@ -91,8 +92,19 @@ export default async function handler(req, res) {
       const codes = (await cmd("SMEMBERS", "ugroups:" + accountId)) || [];
       const groups = (await mgetJSON(codes.map((c) => "group:" + c))).filter(Boolean);
       return send(res, 200, {
-        groups: groups.map((g) => ({ code: g.code, name: g.name, members: g.members.length, challenges: (g.challenges || []).length, owner: g.owner === accountId })),
+        groups: groups.map((g) => ({ code: g.code, name: g.name, members: g.members.length, challenges: (g.challenges || []).length, owner: g.owner === accountId, public: !!g.public })),
       });
+    }
+
+    if (action === "public") {
+      const q = fold(String(req.query.q || "")).slice(0, 40);
+      const codes = (await cmd("ZREVRANGE", "pubgroups", 0, q ? 499 : 59)) || [];
+      const mine = new Set((await cmd("SMEMBERS", "ugroups:" + accountId)) || []);
+      const list = (await mgetJSON(codes.map((c) => "group:" + c)))
+        .filter((g) => g && g.public && (!q || fold(g.name).includes(q)))
+        .slice(0, 30)
+        .map((g) => ({ code: g.code, name: g.name, members: g.members.length, challenges: (g.challenges || []).length, mine: mine.has(g.code), full: g.members.length >= 50 }));
+      return send(res, 200, { groups: list });
     }
 
     if (action === "group") {
@@ -106,7 +118,24 @@ export default async function handler(req, res) {
       }
       const members = stats.map((s, i) => publicStats(s) || { accountId: g.members[i], onlineId: "?", plat: 0, total: 0, points: 0 });
       members.sort((a, b) => b.plat - a.plat || b.points - a.points);
+      // sfide a tempo: chi entra dopo parte da zero da adesso
+      let snap = false;
+      for (const c of g.challenges || []) {
+        if (c.type !== "tr" || (c.ends && Date.now() > c.ends)) continue;
+        c.base = c.base || {};
+        g.members.forEach((id, i) => {
+          if (!c.base[id] && stats[i]) {
+            c.base[id] = { points: stats[i].points || 0, gold: stats[i].gold || 0, total: stats[i].total || 0 };
+            snap = true;
+          }
+        });
+      }
+      if (snap) await setJSON("group:" + g.code, g);
       const challenges = (g.challenges || []).map((c) => {
+        if (c.type === "tr") {
+          const { base, ...rest } = c;
+          return { ...rest, rows: challengeRows(g.members, stats, c) };
+        }
         const rows = stats.map((s, i) => {
           const t = s ? findTitle(s.titles, c) : null;
           return {
@@ -143,7 +172,7 @@ export default async function handler(req, res) {
         .slice(0, 6);
       const counts = challenges.length ? await pipe(challenges.map((c) => ["HLEN", ckey(g.code, c.id)])) : [];
       challenges.forEach((c, i) => (c.comments = +counts[i] || 0));
-      return send(res, 200, { code: g.code, name: g.name, owner: g.owner === accountId, members, challenges, ideas });
+      return send(res, 200, { code: g.code, name: g.name, owner: g.owner === accountId, public: !!g.public, members, challenges, ideas });
     }
 
     if (action === "comments") {
@@ -232,8 +261,9 @@ export default async function handler(req, res) {
         code = groupCode();
         if (!(await cmd("EXISTS", "group:" + code))) break;
       }
-      const g = { code, name, owner: accountId, members: [accountId], challenges: [], created: Date.now() };
+      const g = { code, name, owner: accountId, members: [accountId], challenges: [], created: Date.now(), public: !!body.public };
       await setJSON("group:" + code, g);
+      await pubIndex(g);
       await cmd("SADD", "ugroups:" + accountId, code);
       return send(res, 200, { code, name });
     }
@@ -244,6 +274,7 @@ export default async function handler(req, res) {
         if (g.members.length >= 50) throw new PsnError("full", "Questo gruppo è pieno (massimo 50 persone).", 400);
         g.members.push(accountId);
         await setJSON("group:" + g.code, g);
+        await pubIndex(g);
       }
       await cmd("SADD", "ugroups:" + accountId, g.code);
       return send(res, 200, { code: g.code, name: g.name });
@@ -258,16 +289,47 @@ export default async function handler(req, res) {
         if (g.owner === accountId) g.owner = g.members[0];
         await setJSON("group:" + g.code, g);
       }
+      await pubIndex(g);
       return send(res, 200, { ok: true });
+    }
+
+    if (action === "setpublic") {
+      const g = await loadGroup(String(body.code || "").toUpperCase(), accountId);
+      if (g.owner !== accountId) throw new PsnError("forbidden", "Solo chi ha creato il gruppo può cambiarlo.", 403);
+      g.public = !!body.public;
+      await setJSON("group:" + g.code, g);
+      await pubIndex(g);
+      return send(res, 200, { ok: true, public: g.public });
     }
 
     if (action === "challenge") {
       const g = await loadGroup(String(body.code || "").toUpperCase(), accountId);
+      g.challenges = g.challenges || [];
+      if (g.challenges.length >= 20) throw new PsnError("too_many", "Ci sono già 20 sfide in questo gruppo.", 400);
+      if (body.type === "tr") {
+        // sfida a tempo: chi fa più trofei/punti in N giorni
+        const metric = METRICS[body.metric] ? body.metric : "points";
+        const tdays = Math.min(60, Math.max(1, Math.round(+body.days || 7)));
+        let stats = await mgetJSON(g.members.map((id) => "stats:" + id));
+        const old = g.members.filter((id, i) => !stats[i] || Date.now() - (stats[i].updated || 0) > STALE).slice(0, 6);
+        if (old.length) {
+          await Promise.all(old.map((id) => refreshStats(id, null).catch(() => null)));
+          stats = await mgetJSON(g.members.map((id) => "stats:" + id));
+        }
+        const base = {};
+        g.members.forEach((id, i) => {
+          if (stats[i]) base[id] = { points: stats[i].points || 0, gold: stats[i].gold || 0, total: stats[i].total || 0 };
+        });
+        const label = { points: "Più punti trofeo", gold: "Più trofei d'oro", total: "Più trofei" }[metric];
+        g.challenges.unshift({ id: crypto.randomBytes(5).toString("hex"), type: "tr", metric, name: `${label} in ${tdays} giorn${tdays === 1 ? "o" : "i"}`, icon: "", by: accountId, created: Date.now(), ends: Date.now() + tdays * 86400000, base });
+        await setJSON("group:" + g.code, g);
+        const who = (await getJSON("stats:" + accountId)) || {};
+        await notifyMany(g.members, accountId, "sfide", { title: "⏱️ Sfida a tempo in " + g.name, body: `${who.onlineId || "Qualcuno"} vi sfida: ${label.toLowerCase()} in ${tdays} giorni. Si parte adesso!`, url: "/?v=group&code=" + g.code, tag: "group-" + g.code });
+        return send(res, 200, { ok: true });
+      }
       const np = /^NPWR\d{5}_\d{2}$/.test(String(body.np || "")) ? String(body.np) : null;
       const gname = cleanName(body.name, 80);
       if (!np && !gname) throw new PsnError("bad_game", "Scrivi il nome del gioco.", 400);
-      g.challenges = g.challenges || [];
-      if (g.challenges.length >= 20) throw new PsnError("too_many", "Ci sono già 20 sfide in questo gruppo.", 400);
       const days = Math.min(365, Math.max(0, Math.round(+body.days || 0)));
       g.challenges.unshift({
         id: crypto.randomBytes(5).toString("hex"),

@@ -69,6 +69,31 @@ export default async function handler(req, res) {
       });
     }
 
+    if (action === "feed" || action === "board") {
+      const raw = (await cmd("HGETALL", "fr:" + me)) || [];
+      const fids = raw.filter((_, i) => i % 2 === 0);
+      if (action === "board") {
+        const st = await mgetJSON([me, ...fids].map((id) => "stats:" + id));
+        const list = st.filter(Boolean).map(publicStats).sort((a, b) => b.plat - a.plat || b.points - a.points);
+        return send(res, 200, { board: list });
+      }
+      const st = await mgetJSON(fids.map((id) => "stats:" + id));
+      const now = Date.now(),
+        items = [];
+      st.forEach((s) => {
+        if (!s || !s.titles) return;
+        for (const [np, t] of Object.entries(s.titles)) {
+          const at = Date.parse(t[3] || "");
+          if (!at) continue;
+          const icon = /^https:\/\//.test(t[4] || "") ? t[4] : "";
+          if (t[2] && now - at < 90 * 86400000) items.push({ type: "plat", who: s.accountId, onlineId: s.onlineId, avatar: s.avatar || "", verified: !!s.verified, name: t[0], icon, at });
+          else if (!t[2] && t[1] > 0 && now - at < 14 * 86400000) items.push({ type: "play", who: s.accountId, onlineId: s.onlineId, avatar: s.avatar || "", verified: !!s.verified, name: t[0], icon, progress: t[1], at });
+        }
+      });
+      items.sort((a, b) => b.at - a.at);
+      return send(res, 200, { items: items.slice(0, 60) });
+    }
+
     if (action === "user") {
       const id = String(req.query.id || "");
       if (!okId(id)) throw new PsnError("bad", "Utente non valido.", 400);

@@ -1,0 +1,223 @@
+// Platini PS5: notifiche, app installabile, tema, profilo e accesso
+/* ---------- notifiche push ---------- */
+const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const standalone=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const pushOk=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+let pushState={on:false,prefs:null,devices:0};
+function b64u(s){const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))}
+async function pushInfo(){
+  if(!auth)return;
+  try{const r=await api('/api/push?action=prefs');pushState.prefs=r.prefs;pushState.devices=r.devices}catch(e){}
+  try{if(pushOk()){const reg=await navigator.serviceWorker.getRegistration();const s=reg&&await reg.pushManager.getSubscription();pushState.on=!!s&&Notification.permission==='granted'}}catch(e){}
+  if(view==='profilo')renderProf();
+}
+async function enablePush(){
+  if(!pushOk()){alert(isIOS&&!standalone()?'Su iPhone le notifiche funzionano solo dall\'app sulla schermata Home. Segui i passi qui sotto.':'Questo browser non supporta le notifiche.');return}
+  try{
+    const perm=await Notification.requestPermission();
+    if(perm!=='granted'){alert('Notifiche non permesse. Puoi attivarle dalle impostazioni del telefono, alla voce di Platini PS5.');return}
+    const reg=await navigator.serviceWorker.ready;
+    const {publicKey}=await api('/api/push?action=key');
+    let s=await reg.pushManager.getSubscription();
+    if(!s)s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(publicKey)});
+    await api('/api/push?action=subscribe',{body:{sub:s.toJSON()}});
+    pushState.on=true;await pushInfo();
+  }catch(e){alert('Non sono riuscito ad attivare le notifiche: '+e.message)}
+}
+async function disablePush(){
+  try{const reg=await navigator.serviceWorker.getRegistration();const s=reg&&await reg.pushManager.getSubscription();if(s){await api('/api/push?action=unsubscribe',{body:{endpoint:s.endpoint}});await s.unsubscribe()}}catch(e){}
+  pushState.on=false;renderProf();
+}
+const NCATS={sfide:'Sfide: nuove sfide, sorpassi, vincitori, scadenze',commenti:'Messaggi nelle discussioni delle sfide',amici:'Amici: richieste e nuovi platini',chat:'Chat privata',forum:'Risposte ai tuoi post nel forum'};
+function notifBox(){
+  if(!auth)return '';
+  const P=pushState.prefs;
+  const how=isIOS&&!standalone()?`<div class="tip"><b>Su iPhone:</b><ol class="steps"><li>Apri il sito in <b>Safari</b></li><li>Tocca <b>Condividi</b> (il quadrato con la freccia)</li><li>Scegli <b>Aggiungi alla schermata Home</b></li><li>Apri Platini PS5 dall'icona e torna qui per attivare le notifiche</li></ol></div>`:'';
+  return `<div class="box"><h3>Notifiche</h3>
+  ${how||(pushState.on?`<p class="hint">✅ Attive su questo dispositivo.</p><div class="row"><button class="btn ghost sm" data-a="ptest">Manda una prova</button><button class="btn ghost sm" data-a="poff">Disattiva qui</button></div>`:`<p class="hint">Ricevi un avviso quando un amico ti supera, ti scrive o ti chiede l'amicizia.</p><button class="btn" data-a="pon">🔔 Attiva le notifiche</button>`)}
+  ${P?`<div class="opt">${Object.entries(NCATS).map(([k,v])=>`<label><input type="checkbox" data-np="${k}"${P[k]?' checked':''}><span>${v}</span></label>`).join('')}</div>`:''}</div>`;
+}
+
+/* ---------- installa l'app ---------- */
+let installEv=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;if(view==='profilo')renderProf()});
+function installBox(){
+  if(standalone())return '';
+  if(installEv)return `<div class="box"><h3>Installa l'app</h3><p class="hint">Icona sulla schermata Home, a schermo intero e anche senza internet.</p><button class="btn" data-a="install">📲 Installa Platini PS5</button></div>`;
+  if(isIOS)return `<div class="box"><h3>Installa l'app sull'iPhone</h3><p class="hint">Icona sulla Home, schermo intero, notifiche e funziona anche senza internet:</p><ol class="steps"><li>Apri il sito in <b>Safari</b></li><li>Tocca <b>Condividi</b> (il quadrato con la freccia in su)</li><li>Scegli <b>Aggiungi alla schermata Home</b> e poi <b>Aggiungi</b></li></ol></div>`;
+  return '';
+}
+
+/* ---------- tema chiaro / scuro ---------- */
+const LTH='platini-theme';
+function theme(){let t='scuro';try{t=localStorage.getItem(LTH)||'scuro'}catch(e){}return t}
+function applyTheme(){
+  const t=theme(),light=t==='chiaro'||(t==='auto'&&window.matchMedia('(prefers-color-scheme: light)').matches);
+  document.documentElement.dataset.theme=light?'light':'';
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=light?'#eef2fa':'#05070f';
+}
+window.matchMedia('(prefers-color-scheme: light)').addEventListener('change',applyTheme);
+function themeBox(){const t=theme();return `<div class="box"><h3>Aspetto</h3><div class="seg3">${[['scuro','🌙 Scuro'],['chiaro','☀️ Chiaro'],['auto','Automatico']].map(([k,v])=>`<button data-a="theme" data-v="${k}" aria-pressed="${t===k}">${v}</button>`).join('')}</div></div>`}
+
+/* ---------- link dalle notifiche ---------- */
+function openLink(u){
+  let p;try{p=new URL(u,location.origin).searchParams}catch(e){return}
+  const v=p.get('v'),id=p.get('id'),code=p.get('code');
+  if(!v||!auth)return;
+  if(v==='amici'){view='classifica';soc.seg='amici';soc.chat=null;soc.fr=null;render()}
+  else if(v==='chat'&&id)openChat(id);
+  else if(v==='forum'){if(id)openPost(id);else{view='classifica';soc.seg='forum';soc.fpost=null;render()}}
+  else if(v==='user'&&id)openUser(id);
+  else if((v==='group'||v==='thread')&&code){view='classifica';soc.seg='gruppi';soc.thread=null;render();loadGroup(code).then(()=>{if(v==='thread'&&id&&soc.group)openThread(id)})}
+}
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('/sw.js').catch(()=>null);
+  navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='open')openLink(e.data.url)});
+}
+
+/* ======================================================================
+   MIGLIORIE: prossimo trofeo, lista desideri, coppe, trofei nuovi
+   ====================================================================== */
+let newSeen=null;
+const CUPC={platino:['#ffffff','#9fb4d8'],oro:['#fff1b8','#d99a00'],argento:['#ffffff','#8d97a8'],bronzo:['#ffd3b0','#a75f2c']};
+function cup(t,cls){const [a,b]=CUPC[t]||CUPC.bronzo,id='cg'+t;
+  return `<svg class="${cls}" viewBox="0 0 100 100" aria-label="${TY[t]||''}" role="img"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><path fill="url(#${id})" d="M30 18h40v7h12c0 15-7 24-17 26-3 7-7 10-10 12v10h10v8H35v-8h10V63c-3-2-7-5-10-12-10-2-17-11-17-26h12zm0 14h-5c1 8 3 12 7 14-1-4-2-9-2-14zm40 0c0 5-1 10-2 14 4-2 6-6 7-14z"/></svg>`}
+
+/* suono breve quando segni un trofeo */
+function ding(type){
+  try{const A=new (window.AudioContext||window.webkitAudioContext)(),t=A.currentTime;
+    const notes={platino:[784,1047,1319],oro:[784,1175],argento:[659,988],bronzo:[523,784]}[type]||[523,784];
+    notes.forEach((f,i)=>{const o=A.createOscillator(),g=A.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t+i*.08);g.gain.linearRampToValueAtTime(.18,t+i*.08+.015);g.gain.exponentialRampToValueAtTime(.001,t+i*.08+.5);o.connect(g).connect(A.destination);o.start(t+i*.08);o.stop(t+i*.08+.55)});
+  }catch(e){}
+  if(navigator.vibrate)navigator.vibrate(30);
+}
+
+/* trofei presi dal PSN dall'ultima volta che hai aperto il gioco */
+const SEENK=()=>'platini-seen-v1:'+(psn&&psn.accountId||'local');
+const freshBy={};
+function seenNew(g){
+  if(!g.np||!g.trophies.length)return null;
+  const f=freshBy[g.id];if(f&&Date.now()-f.at<15*60*1000&&f.n===g.trophies.filter(x=>x.done).length)return f.set;
+  let m={};try{m=JSON.parse(localStorage.getItem(SEENK())||'{}')}catch(e){}
+  const done=g.trophies.filter(x=>x.done).map(x=>x.id);
+  const prev=m[g.id];
+  m[g.id]=done;try{localStorage.setItem(SEENK(),JSON.stringify(m))}catch(e){}
+  if(!prev)return null; // prima volta: niente "nuovo"
+  const s=new Set(prev),n=new Set(done.filter(id=>!s.has(id)));
+  freshBy[g.id]={at:Date.now(),n:done.length,set:n.size?n:null};
+  return n.size?n:null;
+}
+
+/* ---------- profilo e accesso ---------- */
+function renderProf(){
+  const el=$('#vProf');
+  let acc;
+  if(auth)acc=`<div class="box"><div style="display:flex;gap:14px;align-items:center">${img(auth.user.avatar)?`<img class="av" style="width:64px;height:64px" src="${img(auth.user.avatar)}" alt="">`:''}<div><h3>${esc(auth.user.onlineId)}</h3><p class="hint" style="color:var(--ok)">✓ Account attivo · dati salvati online</p></div></div>
+    ${auth.stats?`<p class="hint">${auth.stats.plat} platini · ${auth.stats.total.toLocaleString('it-IT')} trofei · ${auth.stats.points.toLocaleString('it-IT')} punti</p>`:''}
+    <p class="hint">Note, priorità, difficoltà, mancabili e giochi aggiunti a mano sono salvati online: li ritrovi su ogni dispositivo dove entri.</p>
+    <button class="btn ghost" data-a="logout">Esci</button></div>
+    ${auth.user.verified?`<div class="box"><h3>Account verificato <i class="vb">✓</i></h3><p class="hint">Hai dimostrato che il profilo PSN <b>${esc(auth.user.onlineId)}</b> è tuo: in classifica e nei gruppi hai il segno ✓. Puoi togliere il codice dalla descrizione del profilo PSN.</p></div>`
+      :`<div class="box"><h3>Verifica il tuo account</h3><p class="hint">Facoltativo: dimostra che il profilo PSN è davvero tuo e ottieni il segno <i class="vb">✓</i> in classifica e nei gruppi. Chi non verifica appare come "non verificato".</p><button class="btn" data-a="vstart">Verifica ora</button></div>`}
+    <div class="box"><h3>Il tuo account</h3><p class="hint">Puoi cancellare il tuo account e tutti i dati salvati sul sito quando vuoi.</p><button class="btn danger" data-a="delacc">Cancella account</button></div>`;
+  else acc=`<div class="box"><h3>Entra o registrati</h3><p class="hint">Con il tuo nome PSN e una password.</p><ol class="steps"><li>Salvi note e mancabili online, su tutti i tuoi dispositivi</li><li>Entri in classifica</li><li>Crei gruppi e sfide con gli amici</li></ol>
+    <div class="row"><button class="btn" data-a="login" data-v="login">Entra</button><button class="btn ghost" data-a="login" data-v="register">Registrati</button></div>
+    <p class="hint">Qualcuno ha registrato il tuo profilo? <button data-a="report" style="color:var(--blue2);font-weight:700;padding:0;text-decoration:underline">Segnala</button></p></div>`;
+  if(auth&&!pushState.asked){pushState.asked=true;pushInfo()}
+  el.innerHTML=acc+installBox()+notifBox()+themeBox()+`<div class="box"><h3>Backup</h3><p class="hint">Copia tutti i dati di questo profilo per conservarli, oppure incolla un backup per ripristinarlo (non cancella niente).</p>
+  <button class="btn ghost" data-a="copybk">Copia backup</button>
+  <textarea id="bk" rows="4" placeholder="Incolla qui un backup"></textarea>
+  <button class="btn ghost" data-a="restore">Ripristina backup</button><p class="hint" id="bmsg"></p></div>
+  <div class="box"><h3>Trofei non visibili?</h3><p class="hint">Sulla PS5 vai in Impostazioni › Utenti e account › Privacy e metti "Trofei" su "Chiunque", poi tocca Aggiorna.</p></div>
+  <p class="hint" style="text-align:center;margin:10px 0 20px">Platini PS5 · dati trofei dal PSN · mancabili dalle guide PowerPyx · <a href="/privacy.html" target="_blank" rel="noopener">Privacy</a><br>Sito non ufficiale, non collegato a Sony Interactive Entertainment.</p>`;
+}
+let login={mode:'login',msg:'',user:''};
+async function finishLogin(r){
+  auth={token:r.token,user:r.user,stats:r.stats};saveAuth();startSummary();
+  const u=auth.user;
+  switchProfile({user:u.onlineId,accountId:u.accountId,avatar:u.avatar,last:psn&&psn.accountId===u.accountId?psn.last:0});
+  login={mode:'done',msg:''};drawLogin();soc.board=null;soc.groups=null;
+  render();await pullCloud();syncTitles();
+}
+function openLogin(mode){login={mode:mode||'login',msg:'',user:psn?psn.user:''};drawLogin();$('#loginSheet').hidden=false}
+function drawLogin(){
+  const L=login,b=$('#loginBody');
+  if(L.mode==='done'){b.innerHTML=`<i class="grab"></i><h2>Fatto! 🏆</h2><p>Sei entrato come <b>${esc(auth.user.onlineId)}</b>. I tuoi dati ora sono salvati online e sei in classifica.</p><button class="btn" data-a="lclose">Inizia</button>`;return}
+  const reg=L.mode==='register';
+  b.innerHTML=`<i class="grab"></i>
+  <div class="seg"><button type="button" aria-pressed="${!reg}" data-a="lmode" data-v="login">Entra</button><button type="button" aria-pressed="${reg}" data-a="lmode" data-v="register">Registrati</button></div>
+  <form id="flog" style="display:grid;gap:12px">
+    <label>Il tuo nome PSN (ID online)<input id="lu" required value="${esc(L.user||'')}" placeholder="Es. Jacopo_Gamer" autocomplete="username" autocapitalize="off" spellcheck="false"></label>
+    <label>Password<input id="lp" type="password" required minlength="${reg?8:1}" autocomplete="${reg?'new-password':'current-password'}" placeholder="${reg?'Almeno 8 caratteri':''}"></label>
+    ${reg?`<label>Ripeti la password<input id="lp2" type="password" required minlength="8" autocomplete="new-password"></label>
+    <label class="cb"><input type="checkbox" id="lage" required> <span>Ho almeno <b>14 anni</b></span></label>
+    <label class="cb"><input type="checkbox" id="lpriv" required> <span>Ho letto l'<a href="/privacy.html" target="_blank" rel="noopener">informativa privacy</a></span></label>
+    <p class="hint" style="color:#ffd76b;font-weight:600">⚠ Non usare la password del tuo account PlayStation (PSN)! Inventane una nuova, solo per questo sito.</p>
+    <div class="norec"><b>⚠ LA PASSWORD NON SI PUÒ RECUPERARE</b><span>Se la dimentichi o la perdi, non c'è nessun modo per riaverla e perderai l'accesso all'account. Scrivila in un posto sicuro.</span></div>
+    <label class="cb"><input type="checkbox" id="lnorec" required> <span>Ho capito: se perdo la password <b>non potrò recuperarla</b>.</span></label>`:`<p class="hint">È la password che hai scelto registrandoti qui, <b>non</b> quella del tuo account PlayStation.</p>`}
+    <p class="hint" id="lmsg" style="color:${L.msg?'#ff8f9a':'inherit'}">${esc(L.msg)}</p>
+    <div class="row"><button type="button" class="btn ghost" data-a="lclose">Annulla</button><button class="btn" id="lgo">${reg?'Registrati':'Entra'}</button></div>
+  </form>`;
+}
+function openDelete(){
+  $('#miscBody').innerHTML=`<i class="grab"></i><h2>Cancella account</h2><p>Verranno cancellati per sempre: il tuo account, note, mancabili, priorità, giochi aggiunti a mano, la posizione in classifica e la partecipazione ai gruppi.</p><p class="hint">Non si può annullare. I dati PSN restano su PlayStation: qui sparisce solo quello che hai salvato in questo sito.</p>
+  <form id="fdel" style="display:grid;gap:12px"><label>Scrivi la tua password per confermare<input id="dp" type="password" required autocomplete="current-password"></label><p class="hint" id="dmsg"></p>
+  <div class="row"><button type="button" class="btn ghost" data-a="mclose">Annulla</button><button class="btn danger" id="dgo">Cancella per sempre</button></div></form>`;
+  $('#miscSheet').hidden=false;
+}
+async function openVerify(){
+  $('#miscBody').innerHTML='<i class="grab"></i><h2>Verifica il tuo account</h2><p class="hint">Genero il tuo codice…</p>';$('#miscSheet').hidden=false;
+  try{
+    const r=await api('/api/auth?action=vstart',{method:'POST'});
+    if(r.verified){auth.user.verified=true;saveAuth();$('#miscSheet').hidden=true;renderProf();return}
+    $('#miscBody').innerHTML=`<i class="grab"></i><h2>Verifica il tuo account</h2>
+    <p class="hint">Questo è il tuo codice personale, generato a caso solo per te:</p>
+    <div class="codebig">${esc(r.code)}</div><button class="btn ghost" data-a="copy" data-v="${esc(r.code)}">Copia il codice</button>
+    <ol class="steps"><li>Sulla <b>PS5</b>: nella Home seleziona la tua immagine del profilo in alto a destra › <b>Profilo</b> › <b>Modifica profilo</b>.</li><li>Apri <b>Informazioni</b> (la descrizione del profilo), scrivi il codice e conferma. Puoi lasciare anche il resto del testo.</li><li>Torna qui e tocca <b>Verifica</b>.</li></ol>
+    <p class="hint" id="vmsg"></p>
+    <div class="row"><button type="button" class="btn ghost" data-a="mclose">Più tardi</button><button class="btn" data-a="vcheck" id="vgo">Verifica</button></div>
+    <p class="hint">Il codice vale 30 minuti. Dopo la verifica puoi toglierlo dal profilo.</p>`;
+  }catch(e){$('#miscBody').innerHTML=`<i class="grab"></i><h2>Verifica il tuo account</h2><p class="hint">${esc(e.message)}</p><button class="btn ghost" data-a="mclose">Chiudi</button>`}
+}
+function openReport(){
+  $('#miscBody').innerHTML=`<i class="grab"></i><h2>Segnala un profilo</h2><p class="hint">Qualcuno ha registrato il tuo profilo PSN al posto tuo? Segnalalo: chi gestisce il sito controllerà.</p>
+  <form id="frep" style="display:grid;gap:12px"><label>Nome PSN registrato da altri<input id="ru" required autocomplete="off" autocapitalize="off" spellcheck="false"></label><label>Come possiamo ricontattarti o dimostrare che è tuo (facoltativo)<textarea id="rm" rows="3" maxlength="500"></textarea></label><p class="hint" id="rmsg"></p>
+  <div class="row"><button type="button" class="btn ghost" data-a="mclose">Annulla</button><button class="btn" id="rgo">Invia</button></div></form>`;
+  $('#miscSheet').hidden=false;
+}
+
+
+/* ---------- suggerimenti nomi ---------- */
+let cat=null,catP=null;
+function loadCat(){
+  if(catP)return catP;
+  catP=fetch('/games.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(a=>{cat=a.map(n=>[n,fold(n)]);if(!$('#sheet').hidden&&$('#nt').value)suggest()}).catch(()=>{catP=null});
+  return catP;
+}
+function chSuggest(){
+  const el=$('#chsug'),inp=$('#chq');if(!el||!inp)return;
+  const qq=fold(inp.value);
+  if(qq.length<2){el.hidden=true;el.innerHTML='';inp.setAttribute('aria-expanded','false');return}
+  const words=qq.split(' '),match=f=>words.every(w=>f.includes(w));
+  const own=list().filter(g=>g.np&&match(fold(g.title))).sort((a,b)=>a.title.length-b.title.length).slice(0,5).map(g=>g.title);
+  const seen=new Set(own.map(fold));
+  let more=[];
+  if(cat){for(const [n,f] of cat){if(seen.has(f)||!match(f))continue;more.push([f.startsWith(qq)?0:1,n.length,n])}more.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);more=more.slice(0,8-own.length).map(x=>x[2])}
+  else loadCat().then(()=>chSuggest());
+  if(!own.length&&!more.length){el.innerHTML='<p>Nessun gioco trovato: puoi lanciare la sfida con il nome scritto così.</p>';el.hidden=false;return}
+  el.innerHTML=own.map(n=>`<button type="button" role="option" data-a="chpick" data-v="${esc(n)}">${esc(n)} <small class="hint">· nella tua lista</small></button>`).join('')+more.map(n=>`<button type="button" role="option" data-a="chpick" data-v="${esc(n)}">${esc(n)}</button>`).join('');
+  el.hidden=false;inp.setAttribute('aria-expanded','true');
+}
+function hideSug(){const s=$('#sug');s.hidden=true;s.innerHTML='';$('#nt').setAttribute('aria-expanded','false')}
+function suggest(){
+  const qq=fold($('#nt').value),s=$('#sug');
+  if(qq.length<2){hideSug();return}
+  if(!cat){s.innerHTML='<p>Carico l\'elenco dei giochi…</p>';s.hidden=false;return}
+  const words=qq.split(' '),res=[];
+  for(const [n,f] of cat){if(!words.every(w=>f.includes(w)))continue;res.push([f===qq?0:f.startsWith(qq)?1:(' '+f).includes(' '+qq)?2:3,n.length,n])}
+  res.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  const top=res.slice(0,8);
+  if(!top.length){s.innerHTML='<p>Nessun gioco trovato con questo nome: puoi crearlo lo stesso.</p>';s.hidden=false;return}
+  s.innerHTML=top.map(([,,n])=>`<button type="button" role="option" data-a="pick" data-v="${esc(n)}">${esc(n)}</button>`).join('');
+  s.hidden=false;$('#nt').setAttribute('aria-expanded','true');
+}
+

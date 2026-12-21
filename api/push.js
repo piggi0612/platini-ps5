@@ -110,10 +110,39 @@ async function cron(req) {
     let changed = false;
     for (const c of g.challenges) {
       const now = Date.now();
-      if (c.ends && now > c.ends) continue;
       const rows = challengeRows(g.members, stats, c);
       const top = rows[0];
       const url = "/?v=group&code=" + g.code;
+      if (c.type === "tr") {
+        const unit = { points: "punti", gold: "ori", total: "trofei" }[c.metric] || "punti";
+        if (c.ends && now > c.ends) {
+          if (!c.crowned) {
+            c.crowned = true;
+            changed = true;
+            notes++;
+            await notifyMany(g.members, null, "sfide", { title: "🏁 Sfida finita!", body: top && top.value > 0 ? `${top.onlineId} vince "${c.name}" con ${top.value} ${unit}` : `"${c.name}" è finita senza vincitori`, url, tag: "ch-" + c.id });
+          }
+          continue;
+        }
+        if (top && top.value > 0) {
+          if (c.lead && c.lead !== top.accountId) {
+            notes++;
+            await notify(c.lead, "sfide", { title: "Sei stato superato! 😱", body: `${top.onlineId} ti ha superato in "${c.name}" (${top.value} ${unit})`, url, tag: "ch-" + c.id });
+          }
+          if (c.lead !== top.accountId) {
+            c.lead = top.accountId;
+            changed = true;
+          }
+        }
+        if (!c.warned && c.ends - now < 36 * 3600 * 1000) {
+          c.warned = true;
+          changed = true;
+          notes++;
+          await notifyMany(g.members, null, "sfide", { title: "⏰ La sfida sta per finire", body: `${c.name}: manca poco alla scadenza. In testa c'è ${top && top.value ? top.onlineId : "nessuno"}.`, url, tag: "ch-" + c.id });
+        }
+        continue;
+      }
+      if (c.ends && now > c.ends) continue;
       if (top && (top.plat || top.progress > 0)) {
         if (top.plat && !c.crowned) {
           c.crowned = true;
