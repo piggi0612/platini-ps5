@@ -5,7 +5,10 @@
 //  POST /api/auth?action=logout            (login)
 //  POST /api/auth?action=delete   { password } (login)              → cancella account e tutti i dati
 //  POST /api/auth?action=report   { user, message }                → segnala un profilo registrato da altri
+//  POST /api/auth?action=vstart           (login)                  → { code } da mettere nella descrizione PSN
+//  POST /api/auth?action=vcheck           (login)                  → { verified }
 import { getProfileFromUserName } from "psn-api";
+import crypto from "node:crypto";
 import { getAuth, send, fail, PsnError } from "../lib/psn.js";
 import { cmd, getJSON, setJSON, mgetJSON } from "../lib/db.js";
 import { createSession, requireUser, refreshStats, publicStats, hashPassword, checkPassword } from "../lib/session.js";
@@ -14,7 +17,14 @@ const pickAvatar = (p) => {
   const a = p.avatarUrls || [];
   return ((a.find((x) => x.size === "l") || a[a.length - 1] || {}).avatarUrl || "").replace(/^http:\/\//, "https://");
 };
-const publicUser = (u) => ({ accountId: u.accountId, onlineId: u.onlineId, avatar: u.avatar || "", since: u.since });
+const publicUser = (u) => ({ accountId: u.accountId, onlineId: u.onlineId, avatar: u.avatar || "", since: u.since, verified: !!u.verified });
+
+function makeCode() {
+  const abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let c = "";
+  for (const b of crypto.randomBytes(6)) c += abc[b % abc.length];
+  return "PLAT-" + c;
+}
 
 function checkName(name) {
   if (!/^[A-Za-z0-9_-]{3,16}$/.test(name)) throw new PsnError("bad_user", "Il nome PSN deve avere da 3 a 16 caratteri: lettere, numeri, - e _.", 400);
@@ -115,10 +125,38 @@ export default async function handler(req, res) {
       }
       const sessions = (await cmd("SMEMBERS", "usess:" + accountId)) || [];
       for (const t of sessions) await cmd("DEL", "sess:" + t);
-      await cmd("DEL", "pw:" + accountId, "puser:" + accountId, "data:" + accountId, "stats:" + accountId, "ugroups:" + accountId, "usess:" + accountId, "fail:" + accountId);
+      await cmd("DEL", "pw:" + accountId, "puser:" + accountId, "vpend:" + accountId, "data:" + accountId, "stats:" + accountId, "ugroups:" + accountId, "usess:" + accountId, "fail:" + accountId);
       if (user.onlineId) await cmd("DEL", "name:" + String(user.onlineId).toLowerCase());
       await cmd("ZREM", "board", accountId);
       return send(res, 200, { ok: true });
+    }
+
+    if (action === "vstart" && req.method === "POST") {
+      // verifica: genera un codice casuale da mettere nella descrizione ("Informazioni") del profilo PSN
+      const { accountId, user } = await requireUser(req);
+      if (user.verified) return send(res, 200, { verified: true });
+      const code = makeCode();
+      await setJSON("vpend:" + accountId, { code, tries: 0 }, 1800);
+      return send(res, 200, { code });
+    }
+
+    if (action === "vcheck" && req.method === "POST") {
+      const { accountId, user } = await requireUser(req);
+      const pend = await getJSON("vpend:" + accountId);
+      if (!pend) throw new PsnError("expired", "Il codice è scaduto: generane uno nuovo.", 410);
+      if (pend.tries >= 15) throw new PsnError("too_many", "Troppi tentativi: generane un codice nuovo tra un po'.", 429);
+      pend.tries++;
+      await setJSON("vpend:" + accountId, pend, 1800);
+      const profile = await findProfile(user.onlineId);
+      if (String(profile.accountId) !== accountId) throw new PsnError("mismatch", "Il profilo PSN non corrisponde a questo account.", 409);
+      if (!String(profile.aboutMe || "").toUpperCase().includes(pend.code))
+        return send(res, 200, { verified: false, message: `Non vedo ancora il codice ${pend.code} nella descrizione del tuo profilo PSN. Se l'hai appena salvato, aspetta qualche secondo e riprova.` });
+      await cmd("DEL", "vpend:" + accountId);
+      const updated = { ...user, verified: true, verifiedAt: Date.now() };
+      await setJSON("puser:" + accountId, updated);
+      const st = await getJSON("stats:" + accountId);
+      if (st) await setJSON("stats:" + accountId, { ...st, verified: true });
+      return send(res, 200, { verified: true, user: publicUser(updated) });
     }
 
     if (action === "report" && req.method === "POST") {

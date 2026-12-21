@@ -231,6 +231,11 @@ code{overflow-wrap:anywhere;background:var(--card2);padding:1px 6px;border-radiu
 .trh img{width:88px;height:88px;border-radius:18px;object-fit:cover;flex:none;box-shadow:0 0 0 2px #2f8cff55,0 10px 30px -10px #000}
 .trh div{display:grid;gap:4px}
 .trh h2{font-size:28px}
+.norec{display:grid;gap:6px;background:#3a1018;border:2px solid #ff4d5e;border-radius:16px;padding:14px;text-align:center}
+.norec b{font:700 22px/1.15 "Saira Condensed",sans-serif;color:#ff8f9a;letter-spacing:.3px}
+.norec span{color:#ffd0d5;font-size:15px}
+.vb{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#2f8cff;color:#fff;font-size:11px;font-weight:800;margin-left:6px;vertical-align:middle;box-shadow:0 0 10px #2f8cff88}
+.nv{font-size:11px;color:var(--mut);font-weight:600;margin-left:6px;border:1px solid var(--line);border-radius:6px;padding:0 5px}
 .steps{margin:0;padding-left:20px;color:#cfd8ee;font-size:15px;display:grid;gap:6px}
 </style>
 <nav class="nav" aria-label="Sezioni"><div>
@@ -663,7 +668,7 @@ function renderStats(){
 
 /* ---------- classifica, gruppi, sfide ---------- */
 function lrow(s,i,meAcc){
-  return `<div class="lr${s.accountId===meAcc?' me':''}"><span class="rk">${i+1}</span>${img(s.avatar)?`<img class="av" src="${img(s.avatar)}" alt="" loading="lazy">`:'<i class="av"></i>'}<span class="nm"><b>${esc(s.onlineId)}</b><small>${(s.total||0).toLocaleString('it-IT')} trofei · ${(s.points||0).toLocaleString('it-IT')} punti</small></span><span class="pt"><b>${s.plat||0}</b><small>platini</small></span></div>`;
+  return `<div class="lr${s.accountId===meAcc?' me':''}"><span class="rk">${i+1}</span>${img(s.avatar)?`<img class="av" src="${img(s.avatar)}" alt="" loading="lazy">`:'<i class="av"></i>'}<span class="nm"><b>${esc(s.onlineId)}${s.verified?'<i class="vb" title="Account verificato">✓</i>':'<span class="nv">non verificato</span>'}</b><small>${(s.total||0).toLocaleString('it-IT')} trofei · ${(s.points||0).toLocaleString('it-IT')} punti</small></span><span class="pt"><b>${s.plat||0}</b><small>platini</small></span></div>`;
 }
 async function loadBoard(){
   soc.boardErr='';
@@ -729,6 +734,8 @@ function renderProf(){
     ${auth.stats?`<p class="hint">${auth.stats.plat} platini · ${auth.stats.total.toLocaleString('it-IT')} trofei · ${auth.stats.points.toLocaleString('it-IT')} punti</p>`:''}
     <p class="hint">Note, priorità, difficoltà, mancabili e giochi aggiunti a mano sono salvati online: li ritrovi su ogni dispositivo dove entri.</p>
     <button class="btn ghost" data-a="logout">Esci</button></div>
+    ${auth.user.verified?`<div class="box"><h3>Account verificato <i class="vb">✓</i></h3><p class="hint">Hai dimostrato che il profilo PSN <b>${esc(auth.user.onlineId)}</b> è tuo: in classifica e nei gruppi hai il segno ✓. Puoi togliere il codice dalla descrizione del profilo PSN.</p></div>`
+      :`<div class="box"><h3>Verifica il tuo account</h3><p class="hint">Facoltativo: dimostra che il profilo PSN è davvero tuo e ottieni il segno <i class="vb">✓</i> in classifica e nei gruppi. Chi non verifica appare come "non verificato".</p><button class="btn" data-a="vstart">Verifica ora</button></div>`}
     <div class="box"><h3>Il tuo account</h3><p class="hint">Puoi cancellare il tuo account e tutti i dati salvati sul sito quando vuoi.</p><button class="btn danger" data-a="delacc">Cancella account</button></div>`;
   else acc=`<div class="box"><h3>Entra o registrati</h3><p class="hint">Con il tuo nome PSN e una password.</p><ol class="steps"><li>Salvi note e mancabili online, su tutti i tuoi dispositivi</li><li>Entri in classifica</li><li>Crei gruppi e sfide con gli amici</li></ol>
     <div class="row"><button class="btn" data-a="login" data-v="login">Entra</button><button class="btn ghost" data-a="login" data-v="register">Registrati</button></div>
@@ -762,7 +769,8 @@ function drawLogin(){
     ${reg?`<label>Ripeti la password<input id="lp2" type="password" required minlength="8" autocomplete="new-password"></label>
     <label class="cb"><input type="checkbox" id="lpriv" required> <span>Ho letto l'<a href="/privacy.html" target="_blank" rel="noopener">informativa privacy</a></span></label>
     <p class="hint" style="color:#ffd76b;font-weight:600">⚠ Non usare la password del tuo account PlayStation (PSN)! Inventane una nuova, solo per questo sito.</p>
-    <p class="hint">Non c'è il recupero password: segnatela.</p>`:`<p class="hint">È la password che hai scelto registrandoti qui, <b>non</b> quella del tuo account PlayStation.</p>`}
+    <div class="norec"><b>⚠ LA PASSWORD NON SI PUÒ RECUPERARE</b><span>Se la dimentichi o la perdi, non c'è nessun modo per riaverla e perderai l'accesso all'account. Scrivila in un posto sicuro.</span></div>
+    <label class="cb"><input type="checkbox" id="lnorec" required> <span>Ho capito: se perdo la password <b>non potrò recuperarla</b>.</span></label>`:`<p class="hint">È la password che hai scelto registrandoti qui, <b>non</b> quella del tuo account PlayStation.</p>`}
     <p class="hint" id="lmsg" style="color:${L.msg?'#ff8f9a':'inherit'}">${esc(L.msg)}</p>
     <div class="row"><button type="button" class="btn ghost" data-a="lclose">Annulla</button><button class="btn" id="lgo">${reg?'Registrati':'Entra'}</button></div>
   </form>`;
@@ -772,6 +780,20 @@ function openDelete(){
   <form id="fdel" style="display:grid;gap:12px"><label>Scrivi la tua password per confermare<input id="dp" type="password" required autocomplete="current-password"></label><p class="hint" id="dmsg"></p>
   <div class="row"><button type="button" class="btn ghost" data-a="mclose">Annulla</button><button class="btn danger" id="dgo">Cancella per sempre</button></div></form>`;
   $('#miscSheet').hidden=false;
+}
+async function openVerify(){
+  $('#miscBody').innerHTML='<i class="grab"></i><h2>Verifica il tuo account</h2><p class="hint">Genero il tuo codice…</p>';$('#miscSheet').hidden=false;
+  try{
+    const r=await api('/api/auth?action=vstart',{method:'POST'});
+    if(r.verified){auth.user.verified=true;saveAuth();$('#miscSheet').hidden=true;renderProf();return}
+    $('#miscBody').innerHTML=`<i class="grab"></i><h2>Verifica il tuo account</h2>
+    <p class="hint">Questo è il tuo codice personale, generato a caso solo per te:</p>
+    <div class="codebig">${esc(r.code)}</div><button class="btn ghost" data-a="copy" data-v="${esc(r.code)}">Copia il codice</button>
+    <ol class="steps"><li>Sulla <b>PS5</b>: nella Home seleziona la tua immagine del profilo in alto a destra › <b>Profilo</b> › <b>Modifica profilo</b>.</li><li>Apri <b>Informazioni</b> (la descrizione del profilo), scrivi il codice e conferma. Puoi lasciare anche il resto del testo.</li><li>Torna qui e tocca <b>Verifica</b>.</li></ol>
+    <p class="hint" id="vmsg"></p>
+    <div class="row"><button type="button" class="btn ghost" data-a="mclose">Più tardi</button><button class="btn" data-a="vcheck" id="vgo">Verifica</button></div>
+    <p class="hint">Il codice vale 30 minuti. Dopo la verifica puoi toglierlo dal profilo.</p>`;
+  }catch(e){$('#miscBody').innerHTML=`<i class="grab"></i><h2>Verifica il tuo account</h2><p class="hint">${esc(e.message)}</p><button class="btn ghost" data-a="mclose">Chiudi</button>`}
 }
 function openReport(){
   $('#miscBody').innerHTML=`<i class="grab"></i><h2>Segnala un profilo</h2><p class="hint">Qualcuno ha registrato il tuo profilo PSN al posto tuo? Segnalalo: chi gestisce il sito controllerà.</p>
@@ -823,6 +845,14 @@ document.addEventListener('click',async e=>{
   else if(a==='login')openLogin(v);
   else if(a==='lmode'){login.mode=v;login.msg='';login.user=$('#lu')?$('#lu').value:login.user;drawLogin()}
   else if(a==='delacc')openDelete();
+  else if(a==='vstart')openVerify();
+  else if(a==='vcheck'){
+    b.disabled=true;$('#vmsg').style.color='inherit';$('#vmsg').textContent='Controllo il tuo profilo PSN…';
+    try{const r=await api('/api/auth?action=vcheck',{method:'POST'});
+      if(r.verified){auth.user=r.user;saveAuth();soc.board=null;soc.group=null;$('#miscBody').innerHTML='<i class="grab"></i><h2>Account verificato ✓</h2><p>Ora in classifica e nei gruppi hai il segno di verifica. Puoi togliere il codice dalla descrizione del profilo PSN.</p><button class="btn" data-a="mclose">Fatto</button>';renderProf()}
+      else{$('#vmsg').style.color='#ff8f9a';$('#vmsg').textContent=r.message;b.disabled=false}}
+    catch(err){$('#vmsg').style.color='#ff8f9a';$('#vmsg').textContent=err.message;b.disabled=false}
+  }
   else if(a==='report')openReport();
   else if(a==='lclose'){$('#loginSheet').hidden=true;render()}
   else if(a==='guest')openGuest();
