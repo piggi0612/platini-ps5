@@ -213,6 +213,24 @@ code{overflow-wrap:anywhere;background:var(--card2);padding:1px 6px;border-radiu
 .cr{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
 .cr .bar{grid-column:2/4}
 .crown{color:#ffd76b}
+.thbtn{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin-top:4px;padding:0 14px;border-radius:12px;background:#0d2c5c;color:#cfe3ff;font-weight:700;font-size:15px}
+.thbtn span{margin-left:auto;background:#2f8cff;color:#fff;border-radius:999px;padding:1px 9px;font-size:13px}
+.cm{display:grid;gap:12px;margin:6px 0 14px}
+.cmi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;display:grid;gap:6px}
+.cmi.me{border-color:#2f8cff55;background:#0c1830}
+.cmh{display:flex;align-items:center;gap:8px}
+.cmh img,.cmh .av0{width:30px;height:30px;border-radius:50%;flex:none;background:#1a2440}
+.cmh b{font-size:15px}.cmh small{color:var(--mut);font-size:12px}
+.cmh button{margin-left:auto;color:var(--mut);font-size:13px;padding:4px 6px}
+.cmt{white-space:pre-wrap;word-break:break-word;font-size:15px;line-height:1.4}
+.rx{display:flex;flex-wrap:wrap;gap:6px}
+.rx button{min-height:32px;padding:0 10px;border-radius:999px;background:var(--bg2);border:1px solid var(--line);font-size:15px}
+.rx button.on{background:#0d2c5c;border-color:#2f8cff}
+.rx button small{font-size:13px;margin-left:3px;color:var(--ink)}
+.rx .add{color:var(--mut)}
+.rxp{display:flex;gap:4px;flex-wrap:wrap}
+.cbox{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));display:grid;gap:8px;background:var(--bg);padding:8px 0}
+.cbox textarea{min-height:60px;resize:vertical}
 </style>
 <section class="wrap" id="vClass" hidden></section>
 
@@ -718,6 +736,44 @@ function openRmPrefs(){
   $('#miscSheet').hidden=false;
 }
 
+/* ---------- discussione di una sfida (stile forum) ---------- */
+const EMO=['👍','🔥','😂','🏆','😮','💪'];
+let thPoll=null;
+function ago(t){const m=Math.round((Date.now()-t)/60000);if(m<1)return 'adesso';if(m<60)return m+' min fa';const h=Math.round(m/60);if(h<24)return h+(h===1?' ora fa':' ore fa');const d=Math.round(h/24);return d<7?d+(d===1?' giorno fa':' giorni fa'):fmtDate(t)}
+function commentsHtml(){
+  const T=soc.th;
+  if(!T)return '<p class="empty">Carico la discussione…</p>';
+  if(!T.comments.length)return '<p class="hint" style="text-align:center;padding:18px 0">Ancora nessun messaggio. Scrivi il primo: una provocazione è sempre ben accetta 😏</p>';
+  return T.comments.map(c=>{
+    const rs=Object.entries(c.reactions||{});
+    return `<div class="cmi${c.mine?' me':''}"><div class="cmh">${img(c.avatar)?`<img src="${img(c.avatar)}" alt="">`:'<i class="av0"></i>'}<div><b>${esc(c.onlineId)}</b><br><small>${ago(c.at)}</small></div>${c.mine||T.owner?`<button data-a="delc" data-v="${esc(c.id)}" aria-label="Cancella il commento">${soc.delc===c.id?'Tocca per cancellare':'🗑'}</button>`:''}</div>
+    <div class="cmt">${esc(c.text)}</div>
+    <div class="rx">${rs.map(([e,r])=>`<button class="${r.me?'on':''}" data-a="react" data-v="${esc(c.id)}" data-e="${e}" aria-pressed="${r.me}">${e}<small>${r.n}</small></button>`).join('')}
+    ${soc.rxOpen===c.id?`<span class="rxp">${EMO.map(e=>`<button data-a="react" data-v="${esc(c.id)}" data-e="${e}" aria-label="Reagisci con ${e}">${e}</button>`).join('')}</span>`:`<button class="add" data-a="rxopen" data-v="${esc(c.id)}" aria-label="Aggiungi una reazione">＋😊</button>`}</div></div>`}).join('');
+}
+function threadView(){
+  const G=soc.group,c=G&&G.challenges.find(x=>x.id===soc.thread);
+  if(!c){soc.thread=null;return ''}
+  const lead=c.rows[0];
+  return `<button class="back" data-a="thback">‹ Torna al gruppo</button>
+  <div class="box ch"><div class="chh">${img(c.icon)?`<img src="${img(c.icon)}" alt="">`:''}<div><b>${esc(c.name)}</b><small>Discussione della sfida · ${esc(G.name)}</small></div></div>
+  ${c.rows.slice(0,3).map((r,i)=>`<div class="cr"><span class="${r.plat?'crown':''}">${r.plat?(i===0?'👑':'🏆'):i+1}</span><span>${esc(r.onlineId)}</span><b>${r.plat?'Platinato':r.progress+'%'}</b><span class="bar${r.plat?' goldbar':''}"><i style="width:${r.plat?100:r.progress}%"></i></span></div>`).join('')}
+  ${c.rows.length>3?`<p class="hint">e altri ${c.rows.length-3}</p>`:''}</div>
+  <div class="cm" id="clist">${commentsHtml()}</div>
+  <form id="fcom" class="cbox"><textarea id="ctext" maxlength="1000" placeholder="Scrivi ai tuoi avversari…" aria-label="Il tuo messaggio" required></textarea><button class="btn">Invia</button></form>
+  <p class="hint">Lo vedono solo i membri del gruppo. Niente insulti né dati personali: chi ha creato il gruppo può cancellare i messaggi.</p>`;
+}
+async function loadThread(quiet){
+  const id=soc.thread,code=soc.gcode;if(!id)return;
+  try{const r=await api('/api/social?action=comments&code='+encodeURIComponent(code)+'&id='+encodeURIComponent(id));if(soc.thread!==id)return;soc.th=r}
+  catch(e){if(!quiet)alert(e.message);return}
+  const l=$('#clist');if(l&&view==='classifica')l.innerHTML=commentsHtml();
+}
+function openThread(id){
+  soc.thread=id;soc.th=null;soc.rxOpen=null;soc.delc=null;renderClass();window.scrollTo(0,0);loadThread();
+  clearInterval(thPoll);thPoll=setInterval(()=>{if(!soc.thread||view!=='classifica'){clearInterval(thPoll);return}if(!document.hidden)loadThread(true)},15000);
+}
+
 /* ---------- scheda del trofeo ---------- */
 let trOpen=null;
 function openTrophy(id){
@@ -794,6 +850,7 @@ function renderClass(){
     return;
   }
   if(!auth){el.innerHTML=seg+`<div class="box"><h3>Gruppi e sfide con gli amici</h3><p class="hint">Crea un gruppo, manda il codice agli amici e fate a gara a chi platina prima. Per usarli entra con il tuo nome PSN e una password.</p><button class="btn" data-a="login">Entra o registrati</button></div>`;return}
+  if(soc.gcode&&soc.thread){el.innerHTML=seg+threadView();return}
   if(soc.gcode){
     const G=soc.group;
     if(!G){el.innerHTML=seg+'<p class="empty">Carico il gruppo…</p>';return}
@@ -807,6 +864,7 @@ function renderClass(){
       const ended=c.ends&&Date.now()>c.ends,win=c.rows.find(r=>r.plat);
       return `<div class="box ch"><div class="chh">${img(c.icon)?`<img src="${img(c.icon)}" alt="">`:''}<div><b>${esc(c.name)}</b><small>${c.ends?(ended?'Finita il ':'Scade il ')+fmtDate(c.ends):'Senza scadenza'}${win?` · 👑 ${esc(win.onlineId)} ha platinato per primo`:''}</small></div></div>
       ${c.rows.map((r,i)=>`<div class="cr"><span class="${r.plat?'crown':''}">${r.plat?(i===0?'👑':'🏆'):i+1}</span><span>${esc(r.onlineId)}${r.started?'':' <span class="hint">· non ancora iniziato</span>'}</span><b>${r.plat?'Platinato':r.progress+'%'}</b><span class="bar${r.plat?' goldbar':''}"><i style="width:${r.plat?100:r.progress}%"></i></span></div>`).join('')}
+      <button class="thbtn" data-a="thread" data-v="${esc(c.id)}">💬 Discussione della sfida${c.comments?`<span>${c.comments}</span>`:''}</button>
       ${c.by===meAcc||G.owner?`<button class="btn ghost" data-a="endch" data-v="${esc(c.id)}" style="min-height:38px;font-size:14px">Togli la sfida</button>`:''}</div>`}).join(''):'<p class="hint" style="margin-bottom:12px">Nessuna sfida ancora: creane una qui sotto.</p>'}
     ${ideasBox(G)}
     <form id="fch" class="box"><h3>Nuova sfida</h3>
@@ -1006,11 +1064,25 @@ document.addEventListener('click',async e=>{
   }
   else if(a==='seg'){soc.seg=v;renderClass()}
   else if(a==='group')loadGroup(v);
-  else if(a==='gback'){soc.gcode=null;soc.group=null;soc.groups=null;renderClass()}
+  else if(a==='gback'){soc.thread=null;soc.gcode=null;soc.group=null;soc.groups=null;renderClass()}
   else if(a==='leave'){
     if(!soc.leaveAsk){soc.leaveAsk=true;renderClass();return}
     try{await api('/api/social?action=leave',{body:{code:soc.gcode}})}catch(err){soc.err=err.message}
     soc.gcode=null;soc.group=null;soc.groups=null;soc.leaveAsk=false;renderClass();
+  }
+  else if(a==='thread')openThread(v);
+  else if(a==='thback'){soc.thread=null;soc.th=null;clearInterval(thPoll);loadGroup(soc.gcode)}
+  else if(a==='rxopen'){soc.rxOpen=soc.rxOpen===v?null:v;$('#clist').innerHTML=commentsHtml()}
+  else if(a==='react'){
+    const e=b.dataset.e,c=soc.th&&soc.th.comments.find(x=>x.id===v);
+    if(c){const r=c.reactions[e]||{n:0,me:false};r.me=!r.me;r.n+=r.me?1:-1;if(r.n>0)c.reactions[e]=r;else delete c.reactions[e];soc.rxOpen=null;$('#clist').innerHTML=commentsHtml()}
+    try{await api('/api/social?action=react',{body:{code:soc.gcode,id:soc.thread,cid:v,emoji:e}})}catch(err){alert(err.message)}
+    loadThread(true);
+  }
+  else if(a==='delc'){
+    if(soc.delc!==v){soc.delc=v;$('#clist').innerHTML=commentsHtml();return}
+    soc.delc=null;try{await api('/api/social?action=delcomment',{body:{code:soc.gcode,id:soc.thread,cid:v}})}catch(err){alert(err.message)}
+    loadThread();
   }
   else if(a==='endch'){try{await api('/api/social?action=endchallenge',{body:{code:soc.gcode,id:v}});loadGroup(soc.gcode)}catch(err){alert(err.message)}}
   else if(a==='trclose')$('#trSheet').hidden=true;
@@ -1073,6 +1145,12 @@ document.addEventListener('submit',async e=>{
   }else if(f.id==='fgj'){
     const c=$('#gjc').value.trim().toUpperCase();if(!c)return;
     try{const r=await api('/api/social?action=join',{body:{code:c}});loadGroup(r.code)}catch(err){soc.err=err.message;soc.groups=soc.groups||[];renderClass()}
+  }else if(f.id==='fcom'){
+    const ta=$('#ctext'),text=ta.value.trim();if(!text)return;
+    const b=f.querySelector('.btn');b.disabled=true;
+    try{await api('/api/social?action=comment',{body:{code:soc.gcode,id:soc.thread,text}});ta.value='';await loadThread();const l=$('#clist');if(l&&l.lastElementChild)l.lastElementChild.scrollIntoView({block:'center'})}
+    catch(err){alert(err.message)}
+    b.disabled=false;
   }else if(f.id==='fch'){
     const name=$('#chq').value.trim();if(!name)return;
     const mine=list().find(g=>g.np&&fold(g.title)===fold(name));

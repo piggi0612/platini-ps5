@@ -9,10 +9,19 @@
 //  POST /api/social?action=endchallenge {code,id}      (login) → toglie una sfida (solo chi l'ha creata)
 import crypto from "node:crypto";
 import { send, fail, PsnError } from "../lib/psn.js";
-import { cmd, getJSON, setJSON, mgetJSON } from "../lib/db.js";
+import { cmd, pipe, getJSON, setJSON, mgetJSON } from "../lib/db.js";
 import { requireUser, refreshStats, publicStats } from "../lib/session.js";
 
-const STALE = 30 * 60 * 1000; // aggiorna i membri se i dati hanno più di 30 minuti
+const STALE = 30 * 60 * 1000;
+const EMOJIS = ["👍", "🔥", "😂", "🏆", "😮", "💪"];
+const ckey = (code, id) => "ccom:" + code + ":" + id; // commenti di una sfida (hash: id commento → JSON)
+const parse = (v) => {
+  try {
+    return JSON.parse(v);
+  } catch {
+    return null;
+  }
+}; // aggiorna i membri se i dati hanno più di 30 minuti
 
 function groupCode() {
   const abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -131,10 +140,86 @@ export default async function handler(req, res) {
         .map((e) => ({ np: e.np, name: e.name, icon: /^https:\/\//.test(e.icon) ? e.icon : "", players: e.players, avg: Math.round(e.avg / e.players) }))
         .sort((a, b) => b.players - a.players || b.avg - a.avg)
         .slice(0, 6);
+      const counts = challenges.length ? await pipe(challenges.map((c) => ["HLEN", ckey(g.code, c.id)])) : [];
+      challenges.forEach((c, i) => (c.comments = +counts[i] || 0));
       return send(res, 200, { code: g.code, name: g.name, owner: g.owner === accountId, members, challenges, ideas });
     }
 
+    if (action === "comments") {
+      const g = await loadGroup(String(req.query.code || "").toUpperCase(), accountId);
+      const c = (g.challenges || []).find((x) => x.id === String(req.query.id || ""));
+      if (!c) throw new PsnError("not_found", "Sfida non trovata.", 404);
+      const raw = (await cmd("HGETALL", ckey(g.code, c.id))) || [];
+      const list = [];
+      for (let i = 1; i < raw.length; i += 2) {
+        const x = parse(raw[i]);
+        if (x) list.push(x);
+      }
+      list.sort((a, b) => a.at - b.at);
+      const stats = await mgetJSON(g.members.map((id) => "stats:" + id));
+      const who = Object.fromEntries(stats.filter(Boolean).map((s) => [s.accountId, { onlineId: s.onlineId, avatar: s.avatar }]));
+      return send(res, 200, {
+        challenge: { id: c.id, name: c.name, icon: c.icon, by: c.by },
+        owner: g.owner === accountId,
+        comments: list.map((x) => ({
+          id: x.id,
+          by: x.by,
+          onlineId: (who[x.by] || {}).onlineId || x.onlineId || "?",
+          avatar: (who[x.by] || {}).avatar || "",
+          text: x.text,
+          at: x.at,
+          reactions: Object.fromEntries(Object.entries(x.r || {}).map(([e, ids]) => [e, { n: ids.length, me: ids.includes(accountId) }])),
+          mine: x.by === accountId,
+        })),
+      });
+    }
+
     if (req.method !== "POST") throw new PsnError("method", "Richiesta non valida.", 405);
+
+    if (action === "comment") {
+      const g = await loadGroup(String(body.code || "").toUpperCase(), accountId);
+      const c = (g.challenges || []).find((x) => x.id === String(body.id || ""));
+      if (!c) throw new PsnError("not_found", "Sfida non trovata.", 404);
+      const text = String(body.text || "").replace(/\r/g, "").replace(/[\u0000-\u0008\u000b-\u001f]/g, "").trim().slice(0, 1000);
+      if (!text) throw new PsnError("empty", "Scrivi qualcosa.", 400);
+      if ((+(await cmd("HLEN", ckey(g.code, c.id))) || 0) >= 1000) throw new PsnError("full", "Questa discussione è piena.", 400);
+      const n = +(await cmd("INCR", "crate:" + accountId)) || 0;
+      if (n === 1) await cmd("EXPIRE", "crate:" + accountId, 60);
+      if (n > 10) throw new PsnError("too_fast", "Stai scrivendo troppo in fretta: aspetta un minuto.", 429);
+      const me = (await getJSON("stats:" + accountId)) || {};
+      const id = crypto.randomBytes(6).toString("hex");
+      await cmd("HSET", ckey(g.code, c.id), id, JSON.stringify({ id, by: accountId, onlineId: me.onlineId || "", text, at: Date.now(), r: {} }));
+      return send(res, 200, { ok: true, id });
+    }
+
+    if (action === "react") {
+      const g = await loadGroup(String(body.code || "").toUpperCase(), accountId);
+      const c = (g.challenges || []).find((x) => x.id === String(body.id || ""));
+      if (!c) throw new PsnError("not_found", "Sfida non trovata.", 404);
+      const emoji = String(body.emoji || "");
+      if (!EMOJIS.includes(emoji)) throw new PsnError("bad_emoji", "Reazione non valida.", 400);
+      const k = ckey(g.code, c.id), cid = String(body.cid || "");
+      const x = parse(await cmd("HGET", k, cid));
+      if (!x) throw new PsnError("not_found", "Commento non trovato.", 404);
+      x.r = x.r || {};
+      const ids = x.r[emoji] || [];
+      x.r[emoji] = ids.includes(accountId) ? ids.filter((i) => i !== accountId) : [...ids, accountId];
+      if (!x.r[emoji].length) delete x.r[emoji];
+      await cmd("HSET", k, cid, JSON.stringify(x));
+      return send(res, 200, { ok: true });
+    }
+
+    if (action === "delcomment") {
+      const g = await loadGroup(String(body.code || "").toUpperCase(), accountId);
+      const c = (g.challenges || []).find((x) => x.id === String(body.id || ""));
+      if (!c) throw new PsnError("not_found", "Sfida non trovata.", 404);
+      const k = ckey(g.code, c.id), cid = String(body.cid || "");
+      const x = parse(await cmd("HGET", k, cid));
+      if (!x) return send(res, 200, { ok: true });
+      if (x.by !== accountId && g.owner !== accountId) throw new PsnError("forbidden", "Puoi cancellare solo i tuoi commenti.", 403);
+      await cmd("HDEL", k, cid);
+      return send(res, 200, { ok: true });
+    }
 
     if (action === "create") {
       const name = cleanName(body.name) || "Il mio gruppo";
@@ -202,6 +287,7 @@ export default async function handler(req, res) {
       if (c.by !== accountId && g.owner !== accountId) throw new PsnError("forbidden", "Solo chi ha creato la sfida può toglierla.", 403);
       g.challenges = g.challenges.filter((x) => x !== c);
       await setJSON("group:" + g.code, g);
+      await cmd("DEL", ckey(g.code, c.id));
       return send(res, 200, { ok: true });
     }
 

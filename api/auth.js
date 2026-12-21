@@ -116,7 +116,17 @@ export default async function handler(req, res) {
       const groups = await mgetJSON(codes.map((c) => "group:" + c));
       for (const g of groups) {
         if (!g) continue;
+        for (const c of g.challenges || []) {
+          const k = "ccom:" + g.code + ":" + c.id;
+          const raw = (await cmd("HGETALL", k)) || [];
+          for (let i = 1; i < raw.length; i += 2) {
+            try {
+              if (JSON.parse(raw[i]).by === accountId) await cmd("HDEL", k, raw[i - 1]);
+            } catch {}
+          }
+        }
         g.members = g.members.filter((m) => m !== accountId);
+        for (const c of (g.challenges || []).filter((c) => c.by === accountId || !g.members.length)) await cmd("DEL", "ccom:" + g.code + ":" + c.id);
         g.challenges = (g.challenges || []).filter((c) => c.by !== accountId);
         if (!g.members.length) await cmd("DEL", "group:" + g.code);
         else {
