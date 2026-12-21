@@ -278,6 +278,9 @@ code{overflow-wrap:anywhere;background:var(--card2);padding:1px 6px;border-radiu
 .rsi .dot{width:12px;height:12px}
 .rsi span{flex:1;font-size:15px}.rsi em{font-style:normal;font-size:12px;color:var(--mut)}
 .rsi.ok span{text-decoration:line-through;color:var(--mut)}
+.mv{width:36px;height:36px;flex:none;border-radius:10px;background:var(--bg2);border:1px solid var(--line);font-weight:800;color:#8cc0ff}
+.rmsaved{border-color:#f2c14e66;background:linear-gradient(180deg,#1d1a0e,#0c1222)}
+html[data-theme=light] .rmsaved{background:#fff8e6}
 .opt{display:grid;gap:8px}
 .opt label{display:flex!important;gap:10px;align-items:flex-start;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:12px;font-weight:600}
 .opt input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--blue2);margin-top:1px}
@@ -422,6 +425,12 @@ const setSync=(t,err)=>{const e=$('#sync');e.textContent=t||'';e.className=err?'
 const fmtRate=r=>r.toLocaleString('it-IT',{maximumFractionDigits:r<1?2:1});
 const fmtDate=d=>new Date(d).toLocaleDateString('it-IT',{day:'numeric',month:'short',year:'numeric'});
 
+function cleanRmap(r){
+  if(!r||typeof r!=='object'||!Array.isArray(r.steps))return null;
+  const P=r.prefs||{};
+  return {saved:+r.saved||Date.now(),prefs:{style:String(P.style||'story'),miss:String(P.miss||'first'),online:String(P.online||'first'),dlc:!!P.dlc},
+    steps:r.steps.slice(0,20).map(x=>({key:String(x&&x.key||'other').slice(0,12),ids:(Array.isArray(x&&x.ids)?x.ids:[]).slice(0,400).map(String)}))};
+}
 function norm(g,id){
   return {id,title:String(g.title||'Senza titolo'),status:ST[g.status]?g.status:'dafare',statusSet:!!g.statusSet,diffSet:!!g.diffSet,diffRate:g.diffRate==null?null:+g.diffRate,diff:Math.min(10,Math.max(0,Math.round(+g.diff||0))),hours:Math.max(0,+g.hours||0),played:Math.max(0,+g.played||0),prio:PR[g.prio]?+g.prio:2,online:!!g.online,notes:String(g.notes||''),
     links:(Array.isArray(g.links)?g.links:[]).filter(l=>/^https:\/\//i.test(l&&l.url||'')).map(l=>({id:String(l.id||nid()),name:String(l.name||''),url:String(l.url)})),
@@ -429,6 +438,7 @@ function norm(g,id){
     np:g.np||null,svc:g.svc==='trophy'?'trophy':'trophy2',icon:String(g.icon||''),platform:String(g.platform||''),progress:+g.progress||0,defined:g.defined||null,earned:g.earned||null,psnUpdated:g.psnUpdated||null,tUpdated:g.tUpdated||null,
     guide:g.guide&&typeof g.guide==='object'?g.guide:null,groups:Array.isArray(g.groups)?g.groups.map(x=>({id:String(x.id),name:String(x.name||''),icon:String(x.icon||'')})):[],
     cmiss:Array.isArray(g.cmiss)?g.cmiss.map(String):null,cmu:Array.isArray(g.cmu)?g.cmu.map(String):null,
+    rmap:cleanRmap(g.rmap),
     tv:+g.tv||0,created:+g.created||Date.now(),updated:+g.updated||0};
 }
 
@@ -476,7 +486,7 @@ const dirty=new Set();let pushT=null;
 function markDirty(id){if(!auth)return;dirty.add(id);clearTimeout(pushT);pushT=setTimeout(pushCloud,1500)}
 function overlay(g){
   if(!g.np)return {...g,trophies:g.trophies,guide:null};
-  return {np:g.np,title:g.title,status:g.status,statusSet:g.statusSet,diff:g.diff,diffSet:g.diffSet,hours:g.hours,played:g.played,prio:g.prio,online:g.online,notes:g.notes,links:g.links,
+  return {np:g.np,title:g.title,status:g.status,statusSet:g.statusSet,diff:g.diff,diffSet:g.diffSet,hours:g.hours,played:g.played,prio:g.prio,online:g.online,notes:g.notes,links:g.links,rmap:g.rmap||null,
     cmiss:g.trophies.length?g.trophies.filter(x=>x.miss).map(x=>x.id):(g.cmiss||[]),cmu:g.trophies.length?g.trophies.filter(x=>x.mu).map(x=>x.id):(g.cmu||[]),updated:g.updated};
 }
 async function pushCloud(){
@@ -496,7 +506,7 @@ async function pullCloud(){
       if(cur&&(cur.updated||0)>=(+o.updated||0))continue;
       if(id.startsWith('m:')){games[id]=norm(o,id);n++;continue}
       const g=cur||norm({np:id.slice(3),title:o.title},id);
-      Object.assign(g,{title:o.title||g.title,status:ST[o.status]?o.status:g.status,statusSet:!!o.statusSet,diff:+o.diff||g.diff,diffSet:!!o.diffSet,hours:+o.hours||0,played:+o.played||0,prio:PR[o.prio]?+o.prio:2,online:!!o.online,notes:String(o.notes||''),links:Array.isArray(o.links)?o.links:[],updated:+o.updated||0});
+      Object.assign(g,{title:o.title||g.title,status:ST[o.status]?o.status:g.status,statusSet:!!o.statusSet,diff:+o.diff||g.diff,diffSet:!!o.diffSet,hours:+o.hours||0,played:+o.played||0,prio:PR[o.prio]?+o.prio:2,online:!!o.online,notes:String(o.notes||''),links:Array.isArray(o.links)?o.links:[],rmap:cleanRmap(o.rmap),updated:+o.updated||0});
       const ms=new Set((o.cmiss||[]).map(String)),mu=new Set((o.cmu||[]).map(String));
       if(g.trophies.length)g.trophies.forEach(x=>{if(mu.has(x.id)){x.mu=true;x.miss=ms.has(x.id)}else if(ms.has(x.id))x.miss=true});
       else{g.cmiss=[...ms];g.cmu=[...mu]}
@@ -804,6 +814,7 @@ const STEP_INFO={
   collect:['Collezionabili e completamento','Le cose lunghe: oggetti, attività, 100%.'],
   hard:['Sfide difficili','I trofei più tosti e rari.'],
   other:['Tutto il resto','Trofei vari da sistemare.'],
+  nuovi:['Trofei nuovi','Arrivati dopo che hai salvato la roadmap.'],
   easy:['Dal più facile al più difficile','In ordine di quanti giocatori li hanno ottenuti.'],
   plat:['Il platino','Arriva da solo quando hai tutti gli altri.']
 };
@@ -826,17 +837,58 @@ function buildRoadmap(g,P){
   take('plat',of('plat'));
   return steps;
 }
+let rmEdit=null,rmAsk=null;
+function savedSteps(g){
+  const R=g.rmap,byId=Object.fromEntries(g.trophies.map(x=>[x.id,x])),used=new Set();
+  const steps=R.steps.map(st=>({key:st.key,items:st.ids.map(id=>{const x=byId[id];if(x)used.add(id);return x}).filter(Boolean)}));
+  const fresh=g.trophies.filter(x=>!used.has(x.id)&&(R.prefs.dlc||isBase(x))&&x.type!=='platino');
+  if(fresh.length){const pi=steps.findIndex(st=>st.key==='plat');steps.splice(pi<0?steps.length:pi,0,{key:'nuovi',items:fresh})}
+  return steps.filter(st=>st.items.length);
+}
+function prefLabel(P){
+  const lbl={story:'seguendo la storia',easy:'dal più facile',long:'prima le cose lunghe',hard:'prima le più difficili'}[P.style]||'';
+  return `<b>${lbl}</b>${P.miss==='first'?', mancabili subito':''}${P.online==='first'?', online per primi':P.online==='last'?', online alla fine':''}${P.dlc?', DLC inclusi':''}`;
+}
 function roadmapView(g){
   if(!g.trophies.length)return `<div class="box"><p class="hint">${g.np?'Sto caricando i trofei: la roadmap arriva appena sono pronti.':'Aggiungi i trofei di questo gioco per avere la roadmap.'}</p></div>`;
-  if(!rmPrefs)return `<div class="box"><h3>La tua roadmap</h3><p class="hint">Prima di creare l'ordine dei trofei rispondi a qualche domanda su come ti piace platinare: la roadmap si adatta a te.</p><button class="btn" data-a="rmprefs">Rispondi (30 secondi)</button></div>`;
-  const P=rmPrefs,steps=buildRoadmap(g,P);
-  const lbl={story:'seguendo la storia',easy:'dal più facile',long:'prima le cose lunghe',hard:'prima le più difficili'}[P.style];
+  const saved=!!g.rmap;
+  if(!saved&&!rmPrefs)return `<div class="box"><h3>La tua roadmap</h3><p class="hint">Prima di creare l'ordine dei trofei rispondi a qualche domanda su come ti piace platinare: la roadmap si adatta a te.</p><button class="btn" data-a="rmprefs">Rispondi (30 secondi)</button></div>`;
+  const P=saved?g.rmap.prefs:rmPrefs,steps=saved?savedSteps(g):buildRoadmap(g,P),edit=saved&&rmEdit===g.id;
+  const all=steps.reduce((a,st)=>a+st.items.length,0),done=steps.reduce((a,st)=>a+st.items.filter(x=>x.done).length,0);
+  const head=saved
+    ?`<div class="box rmsaved"><h3>📌 Roadmap salvata</h3><p class="hint">Salvata il ${fmtDate(g.rmap.saved)} · ordine ${prefLabel(P)}. ${done}/${all} trofei fatti.${auth?' La ritrovi su tutti i tuoi dispositivi.':''}</p>
+      <div class="row"><button class="btn ${edit?'':'ghost '}sm" data-a="rmedit">${edit?'✓ Fine modifiche':'✏️ Cambia l\'ordine'}</button><button class="btn ghost sm" data-a="rmcopy">📋 Copia come testo</button></div>
+      <div class="row"><button class="btn ghost sm" data-a="rmredo">${rmAsk==='redo'?'Tocca di nuovo: rifaccio l\'ordine':'🔄 Rifai con le preferenze attuali'}</button><button class="btn ghost sm" data-a="rmdel">${rmAsk==='del'?'Tocca di nuovo per eliminarla':'Elimina il salvataggio'}</button></div></div>`
+    :`<p class="hint">Ordine pensato ${prefLabel(P)}. <button data-a="rmprefs" style="color:var(--blue2);font-weight:700;padding:0;text-decoration:underline">Cambia preferenze</button></p>
+      <button class="btn gold" data-a="rmsave" style="width:100%;margin-bottom:12px">💾 Salva questa roadmap</button>`;
   let n=0;
-  return `<p class="hint">Ordine pensato <b>${lbl}</b>${P.miss==='first'?', mancabili subito':''}${P.online==='first'?', online per primi':P.online==='last'?', online alla fine':''}${P.dlc?', DLC inclusi':''}. <button data-a="rmprefs" style="color:var(--blue2);font-weight:700;padding:0;text-decoration:underline">Cambia preferenze</button></p>
-  <div class="rm">${steps.map(st=>{n++;const [t,d]=STEP_INFO[st.key];const done=st.items.filter(x=>x.done).length,all=st.items.length,ok=done===all;
-    return `<div class="rs${ok?' done':''}"><div class="rsh"><span class="rsn">${ok?'✓':n}</span><div><b>${t}</b><small>${d} · ${done}/${all}</small></div></div>
-    ${st.items.map(x=>`<div class="rsi${x.done?' ok':''}" data-a="tr" data-t="${esc(x.id)}" role="button" tabindex="0"><i class="dot t-${x.type}"></i><span>${esc(x.name)}</span>${x.miss?'<em style="color:#ff8f9a">mancabile</em>':''}${x.rate!=null?`<em>${fmtRate(x.rate)}%</em>`:''}</div>`).join('')}</div>`}).join('')}</div>
+  return head+`<div class="rm">${steps.map((st,si)=>{n++;const [t,d]=STEP_INFO[st.key]||STEP_INFO.other;const dn=st.items.filter(x=>x.done).length,al=st.items.length,ok=dn===al;
+    return `<div class="rs${ok&&!edit?' done':''}"><div class="rsh"><span class="rsn">${ok?'✓':n}</span><div><b>${t}</b><small>${d} · ${dn}/${al}</small></div></div>
+    ${st.items.map(x=>edit
+      ?`<div class="rsi${x.done?' ok':''}"><i class="dot t-${x.type}"></i><span>${esc(x.name)}</span><button class="mv" data-a="rmmv" data-t="${esc(x.id)}" data-v="-1" aria-label="Sposta su">↑</button><button class="mv" data-a="rmmv" data-t="${esc(x.id)}" data-v="1" aria-label="Sposta giù">↓</button></div>`
+      :`<div class="rsi${x.done?' ok':''}" data-a="tr" data-t="${esc(x.id)}" role="button" tabindex="0"><i class="dot t-${x.type}"></i><span>${esc(x.name)}</span>${x.miss?'<em style="color:#ff8f9a">mancabile</em>':''}${x.rate!=null?`<em>${fmtRate(x.rate)}%</em>`:''}</div>`).join('')}</div>`}).join('')}</div>
+  ${edit?'<p class="hint">Usa ↑ e ↓ per spostare i trofei, anche da una tappa all\'altra. Le modifiche si salvano da sole.</p>':''}
   <p class="hint">La roadmap è calcolata dai dati dei trofei (rarità, mancabili, descrizioni): è un aiuto, non una regola.${g.guide&&g.guide.url?` Per l'ordine scritto da un esperto guarda la <a href="${esc(g.guide.url)}" target="_blank" rel="noopener">roadmap di PowerPyx</a>.`:''}</p>`;
+}
+function saveRoadmap(g,P){
+  const steps=buildRoadmap(g,P).map(st=>({key:st.key,ids:st.items.map(x=>x.id)}));
+  g.rmap={saved:Date.now(),prefs:{...P},steps};upd(g);
+}
+function moveRm(g,id,dir){
+  const S=g.rmap.steps;
+  // tiene allineati i passi salvati con quelli mostrati (trofei nuovi compresi)
+  const shown=savedSteps(g);S.length=0;shown.forEach(st=>S.push({key:st.key,ids:st.items.map(x=>x.id)}));
+  const si=S.findIndex(st=>st.ids.includes(id));if(si<0)return;
+  const ids=S[si].ids,ii=ids.indexOf(id),j=ii+dir;
+  if(j>=0&&j<ids.length){[ids[ii],ids[j]]=[ids[j],ids[ii]]}
+  else if(dir<0&&si>0){ids.splice(ii,1);S[si-1].ids.push(id)}
+  else if(dir>0&&si<S.length-1){ids.splice(ii,1);S[si+1].ids.unshift(id)}
+  else return;
+  g.rmap.steps=S.filter(st=>st.ids.length);upd(g);
+}
+function roadmapText(g){
+  const steps=savedSteps(g);let n=0;
+  return `Roadmap platino: ${g.title}\n`+steps.map(st=>{n++;const [t]=STEP_INFO[st.key]||STEP_INFO.other;return `\n${n}. ${t}\n`+st.items.map(x=>`  ${x.done?'✅':'⬜'} ${x.name}${x.miss?' (mancabile)':''}`).join('\n')}).join('\n')+'\n\nCreata con Platini PS5 · https://platini-ps5.vercel.app';
 }
 function openRmPrefs(){
   const P=rmPrefs||{style:'story',miss:'first',online:'first',dlc:false};
@@ -1537,6 +1589,7 @@ document.addEventListener('click',async e=>{
   const a=b.dataset.a,v=b.dataset.v,g=games[open];
   if(a!=='delg'&&delAsk)delAsk=false;
   if(a!=='leave'&&soc.leaveAsk)soc.leaveAsk=false;
+  if(a!=='rmredo'&&a!=='rmdel')rmAsk=null;
   if(a==='filt'){filt=v;renderList()}
   else if(a==='open'){open=b.dataset.id;tab='trofei';tf='tutti';go('det')}
   else if(a==='back')go('giochi');
@@ -1547,6 +1600,12 @@ document.addEventListener('click',async e=>{
   else if(a==='lmode'){login.mode=v;login.msg='';login.user=$('#lu')?$('#lu').value:login.user;drawLogin()}
   else if(a==='delacc')openDelete();
   else if(a==='rmprefs')openRmPrefs();
+  else if(a==='rmsave'&&g){saveRoadmap(g,rmPrefs);rmEdit=null;renderDet()}
+  else if(a==='rmedit'&&g){rmEdit=rmEdit===g.id?null:g.id;renderDet()}
+  else if(a==='rmmv'&&g&&g.rmap){moveRm(g,b.dataset.t,+v);renderDet()}
+  else if(a==='rmcopy'&&g&&g.rmap)copyText(roadmapText(g),b);
+  else if(a==='rmredo'&&g){if(rmAsk!=='redo'){rmAsk='redo';renderDet();return}rmAsk=null;if(!rmPrefs){openRmPrefs();return}saveRoadmap(g,rmPrefs);renderDet()}
+  else if(a==='rmdel'&&g){if(rmAsk!=='del'){rmAsk='del';renderDet();return}rmAsk=null;rmEdit=null;g.rmap=null;upd(g);renderDet()}
   else if(a==='vstart')openVerify();
   else if(a==='vcheck'){
     b.disabled=true;$('#vmsg').style.color='inherit';$('#vmsg').textContent='Controllo il tuo profilo PSN…';
