@@ -7,6 +7,7 @@
 //  POST /api/auth?action=report   { user, message }                → segnala un profilo registrato da altri
 //  POST /api/auth?action=vstart           (login)                  → { code } da mettere nella descrizione PSN
 //  POST /api/auth?action=vcheck           (login)                  → { verified }
+import { deleteCommunity } from "../lib/community.js";
 import { getProfileFromUserName } from "psn-api";
 import crypto from "node:crypto";
 import { getAuth, send, fail, PsnError } from "../lib/psn.js";
@@ -134,6 +135,7 @@ export default async function handler(req, res) {
           await setJSON("group:" + g.code, g);
         }
       }
+      await deleteCommunity(accountId);
       const sessions = (await cmd("SMEMBERS", "usess:" + accountId)) || [];
       for (const t of sessions) await cmd("DEL", "sess:" + t);
       await cmd("DEL", "pw:" + accountId, "puser:" + accountId, "vpend:" + accountId, "data:" + accountId, "stats:" + accountId, "ugroups:" + accountId, "usess:" + accountId, "fail:" + accountId);

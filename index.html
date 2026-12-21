@@ -10,7 +10,8 @@
 <title>Platini PS5</title>
 <meta name="description" content="Tieni traccia dei trofei dei tuoi giochi PS5 e arriva al platino: trofei dal PSN, mancabili, guide, classifica e sfide con gli amici.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%2305070f'/%3E%3Cpath fill='%23c9d8f0' d='M30 18h40v7h12c0 15-7 24-17 26-3 7-7 10-10 12v10h10v8H35v-8h10V63c-3-2-7-5-10-12-10-2-17-11-17-26h12zm0 14h-5c1 8 3 12 7 14-1-4-2-9-2-14zm40 0c0 5-1 10-2 14 4-2 6-6 7-14z'/%3E%3C/svg%3E">
-<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%2305070f'/%3E%3Cpath fill='%23c9d8f0' d='M30 18h40v7h12c0 15-7 24-17 26-3 7-7 10-10 12v10h10v8H35v-8h10V63c-3-2-7-5-10-12-10-2-17-11-17-26h12zm0 14h-5c1 8 3 12 7 14-1-4-2-9-2-14zm40 0c0 5-1 10-2 14 4-2 6-6 7-14z'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
 <style>
 /* caratteri serviti dal sito stesso (nessuna richiesta a Google Fonts) */
 @font-face{font-family:"Saira Condensed";font-weight:500;font-display:swap;src:url(/fonts/saira-condensed-latin-500-normal.woff2) format("woff2")}
@@ -22,7 +23,7 @@
 @font-face{font-family:Figtree;font-weight:700;font-display:swap;src:url(/fonts/figtree-latin-700-normal.woff2) format("woff2")}
 </style>
 <style>
-:root{color-scheme:dark;--bg:#05070f;--bg2:#0a1020;--card:#0f1628;--card2:#141d33;--line:#1f2a45;--ink:#eef3ff;--mut:#8f9bbb;--blue:#0070d1;--blue2:#2f8cff;--glow:#3d7bff;--acc:#f2c14e;--pl:#c9d8f0;--au:#e8b440;--ag:#b8c0cc;--br:#c58149;--red:#ff4d5e;--ok:#3ddc97;--safe-b:env(safe-area-inset-bottom);--safe-t:env(safe-area-inset-top)}
+:root{color-scheme:dark;--bg:#05070f;--bg2:#0a1020;--card:#0f1628;--card2:#141d33;--line:#1f2a45;--ink:#eef3ff;--mut:#8f9bbb;--blue:#0070d1;--blue2:#2f8cff;--glow:#3d7bff;--acc:#f2c14e;--pl:#dfe9ff;--au:#ffc940;--ag:#d3dae6;--br:#e3925a;--red:#ff4d5e;--ok:#3ddc97;--safe-b:env(safe-area-inset-bottom);--safe-t:env(safe-area-inset-top)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{background:var(--bg)}
 body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,#0b2a6b55,transparent 60%),radial-gradient(900px 500px at -10% 10%,#16205a44,transparent 60%),var(--bg);background-attachment:fixed;color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(96px + var(--safe-b));min-height:100vh}
@@ -53,7 +54,7 @@ input::placeholder,textarea::placeholder{color:#5d6886}
 .chip{flex:none;min-height:38px;padding:0 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-weight:600;font-size:14px;color:var(--mut)}
 .chip[aria-pressed=true]{background:#fff;border-color:#fff;color:#05070f}
 .dot{width:14px;height:14px;border-radius:50%;flex:none;display:inline-block;box-shadow:inset 0 -2px 0 rgba(0,0,0,.25),0 0 10px currentColor}
-.t-platino{background:var(--pl);color:#c9d8f066}.t-oro{background:var(--au);color:#e8b44066}.t-argento{background:var(--ag);color:#b8c0cc55}.t-bronzo{background:var(--br);color:#c5814955}
+.t-platino{background:radial-gradient(circle at 35% 30%,#fff,var(--pl) 55%,#9fb4d8);color:#cfe0ff99}.t-oro{background:radial-gradient(circle at 35% 30%,#fff3c4,var(--au) 55%,#c98a12);color:#ffc94099}.t-argento{background:radial-gradient(circle at 35% 30%,#fff,var(--ag) 55%,#8d97a8);color:#d3dae677}.t-bronzo{background:radial-gradient(circle at 35% 30%,#ffd3b0,var(--br) 55%,#9b5a2a);color:#e3925a77}
 .row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.row>*{flex:1 1 140px}
 .av{width:40px;height:40px;border-radius:50%;object-fit:cover;background:var(--card2);flex:none;border:2px solid #ffffff22}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -95,7 +96,7 @@ input::placeholder,textarea::placeholder{color:#5d6886}
 #cards{display:grid;gap:12px;padding:8px 0 20px}
 .gc{display:flex;gap:14px;text-align:left;width:100%;background:linear-gradient(180deg,var(--card),#0c1222);border:1px solid var(--line);border-radius:20px;padding:12px;transition:transform .15s,border-color .15s}
 .gc:active{transform:scale(.985)}
-.gc img,.gi{width:72px;height:72px;border-radius:14px;flex:none;object-fit:cover;background:var(--card2)}
+.gc img,.gi{width:84px;height:84px;border-radius:16px;box-shadow:0 8px 22px -10px #000;flex:none;object-fit:cover;background:var(--card2)}
 .gc>span{flex:1;display:grid;gap:8px;align-content:center}
 .gt{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
 .gt b{font:700 21px/1.1 "Saira Condensed",sans-serif}
@@ -117,11 +118,12 @@ input::placeholder,textarea::placeholder{color:#5d6886}
 
 <style>
 .dh{position:relative;margin:0 -16px;padding:calc(10px + var(--safe-t)) 16px 18px;overflow:hidden;border-bottom:1px solid var(--line)}
-.dh .bgimg{position:absolute;inset:-40px;background-size:cover;background-position:center;filter:blur(40px) saturate(1.4);opacity:.45;z-index:-1}
+.dh .bgimg{position:absolute;inset:-40px;background-size:cover;background-position:center;filter:blur(36px) saturate(1.5);opacity:.6;z-index:-1}
+.dh:after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,transparent 40%,var(--bg))}
 .dh::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#05070f33,#05070f);z-index:-1}
 .back{color:#cfe0ff;font-weight:700;min-height:44px;padding:0;font-size:16px}
 .dtop{display:flex;gap:14px;align-items:center;margin:4px 0 12px}
-.dtop img{width:84px;height:84px;border-radius:18px;object-fit:cover;flex:none;box-shadow:0 10px 30px -10px #000}
+.dtop img{width:120px;height:120px;border-radius:22px;border:1px solid #ffffff22;object-fit:cover;flex:none;box-shadow:0 10px 30px -10px #000}
 .dh h2{font-size:32px}
 .dh small{color:var(--mut)}
 .big{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}
@@ -236,6 +238,8 @@ code{overflow-wrap:anywhere;background:var(--card2);padding:1px 6px;border-radiu
 <section class="wrap" id="vClass" hidden></section>
 
 <section class="wrap" id="vProf" hidden></section>
+<section class="wrap" id="vUser" hidden></section>
+<div id="cel" class="cel" hidden></div>
 
 <style>
 .nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:#070b17e6;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line);padding:6px 8px calc(6px + var(--safe-b))}
@@ -280,9 +284,88 @@ code{overflow-wrap:anywhere;background:var(--card2);padding:1px 6px;border-radiu
 .opt small{display:block;color:var(--mut);font-weight:500;font-size:13px}
 .steps{margin:0;padding-left:20px;color:#cfd8ee;font-size:15px;display:grid;gap:6px}
 </style>
+
+<style>
+/* ---------- community ---------- */
+.seg{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+.seg button{position:relative;font-size:14px}
+.sb,.nb{position:absolute;top:4px;right:6px;min-width:18px;height:18px;border-radius:9px;background:var(--red);color:#fff;font:700 11px/18px Figtree,sans-serif;font-style:normal;padding:0 5px;box-shadow:0 0 10px #ff4d5e88}
+.nav button{position:relative}.nb{top:2px;right:14px}
+.lr{cursor:pointer}
+.btn.sm{min-height:38px;padding:0 14px;font-size:14px}
+.srow{display:flex;gap:8px}.srow input{flex:1}
+.fl{display:grid;gap:8px;margin-bottom:14px}
+.fr{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:linear-gradient(180deg,var(--card),#0c1222);border:1px solid var(--line);border-radius:16px;padding:10px 12px}
+.frn{flex:1;display:grid;text-align:left;padding:0;min-height:40px;align-content:center}.frn b{font-weight:700}.frn small{color:var(--mut);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fr .x{color:var(--mut);font-size:24px;padding:0 6px;min-height:40px}
+.ub{background:var(--blue2);color:#fff;border-radius:999px;min-width:24px;height:24px;display:grid;place-items:center;font-size:13px;font-weight:800;padding:0 7px;box-shadow:0 0 12px #2f8cff99}
+.psn{font-size:10px;font-weight:800;color:#8cc0ff;border:1px solid #2f8cff66;border-radius:6px;padding:0 4px;vertical-align:middle}
+.av.sm{width:26px;height:26px;border-width:1px}
+.chathead{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.msgs{display:grid;gap:6px;margin-bottom:8px;min-height:40vh;align-content:end}
+.msg{max-width:82%;justify-self:start;background:var(--card2);border:1px solid var(--line);border-radius:18px 18px 18px 6px;padding:8px 12px;display:grid;gap:2px}
+.msg span{white-space:pre-wrap;word-break:break-word;font-size:15px;line-height:1.35}.msg small{font-size:11px;color:var(--mut);justify-self:end}
+.msg.mine{justify-self:end;background:linear-gradient(180deg,#2f8cff,#0a62c4);border-color:transparent;border-radius:18px 18px 6px 18px;color:#fff}.msg.mine small{color:#d6e7ff}
+.msg a{color:inherit;text-decoration:underline}
+.day{justify-self:center;font-size:12px;color:var(--mut);background:var(--card);border-radius:999px;padding:2px 10px;margin:8px 0 2px;text-transform:capitalize}
+.post{display:grid;gap:6px;width:100%;text-align:left;background:linear-gradient(180deg,var(--card),#0c1222);border:1px solid var(--line);border-radius:18px;padding:14px}
+.post b{font:700 21px/1.15 "Saira Condensed",sans-serif}
+.pmeta{display:flex;justify-content:space-between;align-items:center;gap:8px}.pmeta small{color:var(--mut);font-size:12px}
+.pex{color:#b9c4dd;font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pft{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);font-weight:600}.pft .pr{margin-left:auto}
+.tip{background:#0c1830;border:1px solid #2f8cff44;border-radius:14px;padding:12px;display:grid;gap:6px}
+.seg3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.seg3 button{min-height:42px;border-radius:12px;background:var(--bg2);border:1px solid var(--line);font-weight:700;font-size:14px;color:var(--mut)}.seg3 button[aria-pressed=true]{background:#fff;color:#05070f;border-color:#fff}
+/* profilo pubblico */
+.uh{position:relative;overflow:hidden;display:grid;justify-items:center;gap:6px;text-align:center;margin:0 -16px 14px;padding:10px 16px 18px;isolation:isolate}
+.uh .bgimg{position:absolute;inset:-40px;background-size:cover;background-position:center;filter:blur(40px) saturate(1.5);opacity:.5;z-index:-1}
+.uav{width:108px;height:108px;border-radius:50%;object-fit:cover;background:var(--card2);border:3px solid #ffffff33;box-shadow:0 0 0 4px #2f8cff44,0 12px 40px -10px #2f8cff;display:block}
+.uh h2{font-size:34px}
+.bdg{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.bd{display:grid;justify-items:center;text-align:center;gap:2px;background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:10px 6px;opacity:.38;filter:grayscale(1)}
+.bd.on{opacity:1;filter:none;border-color:#2f8cff55;background:linear-gradient(180deg,#0f1f40,#0a1226);box-shadow:0 0 18px -8px #2f8cff}
+.bd i{font-style:normal;font-size:30px;line-height:1.2}.bd b{font-size:13px}.bd small{font-size:11px;color:var(--mut);line-height:1.25}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.pc{display:grid;gap:4px;font-size:12px}.pc img,.pc .gi{width:100%;height:auto;aspect-ratio:1;border-radius:14px;object-fit:cover;box-shadow:0 0 0 2px #dfe9ff55}.pc b{font-size:12px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.pc small{color:var(--mut);font-size:11px}
+/* calendario */
+.cal{display:grid;gap:10px}
+.yr{font:700 26px/1 "Saira Condensed",sans-serif;color:var(--pl);margin-top:6px}.yr small{font:600 13px Figtree,sans-serif;color:var(--mut);margin-left:6px}
+.mo{display:grid;grid-template-columns:5.6em minmax(0,1fr);gap:10px;align-items:start;border-left:2px solid #2f8cff55;padding-left:10px}
+.mo>span{font-weight:700;font-size:14px;color:#cfe0ff;padding-top:4px}
+.mo>div{display:flex;flex-wrap:wrap;gap:8px}
+.mi{display:grid;gap:2px;width:64px;padding:0;text-align:center}.mi img,.mi .gi{width:64px;height:64px;border-radius:12px;object-fit:cover;box-shadow:0 0 0 2px #dfe9ff66}.mi small{font-size:10px;line-height:1.15;color:var(--mut);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* festa del platino */
+.cel{position:fixed;inset:0;z-index:20;background:radial-gradient(circle at 50% 40%,#123a86f7,#02040afa 70%);display:grid;place-items:center;overflow:hidden;animation:fin .3s}
+.celc{position:relative;display:grid;justify-items:center;gap:10px;text-align:center;padding:24px;max-width:420px}
+.ctr{width:150px;height:150px;animation:pop .9s cubic-bezier(.2,1.6,.4,1) both;filter:drop-shadow(0 0 30px #9fc4ff) drop-shadow(0 0 60px #2f8cff)}
+.ctr svg{width:100%;height:100%}
+.celc>b{font:700 64px/1 "Saira Condensed",sans-serif;letter-spacing:3px;background:linear-gradient(180deg,#fff,#a9c3ee);-webkit-background-clip:text;background-clip:text;color:transparent;animation:pop .9s .15s both}
+.celc img{width:110px;height:110px;border-radius:20px;object-fit:cover;box-shadow:0 0 0 3px #dfe9ff88,0 0 40px #2f8cff}
+.celc span{font:700 26px/1.1 "Saira Condensed",sans-serif}.celc small{color:var(--mut)}
+.conf i{position:absolute;top:-20px;width:9px;height:14px;border-radius:2px;animation:fall 2.8s linear infinite;opacity:.9}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@keyframes pop{0%{transform:scale(.2);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes fin{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.conf{display:none}.ctr,.celc>b{animation:none}}
+/* ---------- tema chiaro ---------- */
+html[data-theme=light]{color-scheme:light;--bg:#eef2fa;--bg2:#ffffff;--card:#ffffff;--card2:#e8edf7;--line:#d3dbea;--ink:#0d1426;--mut:#5b6785;--pl:#7d93bd;--au:#d99a00;--ag:#8a95a8;--br:#b8652c}
+html[data-theme=light] body{background:radial-gradient(1200px 600px at 80% -10%,#bcd4ff88,transparent 60%),var(--bg)}
+html[data-theme=light] .box,html[data-theme=light] .gc,html[data-theme=light] .lr,html[data-theme=light] .gbtn,html[data-theme=light] .kp div,html[data-theme=light] .rs,html[data-theme=light] .fr,html[data-theme=light] .post,html[data-theme=light] .cmi{background:#fff;box-shadow:0 2px 10px -6px #1b2b5a33}
+html[data-theme=light] .next{background:linear-gradient(135deg,#dbe7ff,#f4f7ff)}html[data-theme=light] .next p{color:#334}
+html[data-theme=light] .nav{background:#ffffffe6}html[data-theme=light] .nav button[aria-current=page]{color:#0070d1}
+html[data-theme=light] .sh{background:linear-gradient(180deg,#fff,#f3f6fc)}
+html[data-theme=light] .seg button[aria-pressed=true],html[data-theme=light] .chip[aria-pressed=true],html[data-theme=light] .seg3 button[aria-pressed=true]{background:#0d1426;color:#fff;border-color:#0d1426}
+html[data-theme=light] .hero b{color:#3b5fa8;text-shadow:none}html[data-theme=light] .lr .pt b,html[data-theme=light] .yr{color:#3b5fa8}
+html[data-theme=light] .back{color:#0a4fa0}html[data-theme=light] .mo>span,html[data-theme=light] .steps{color:#334}
+html[data-theme=light] .pex{color:#445}html[data-theme=light] .ptbox,html[data-theme=light] .tip,html[data-theme=light] .cmi.me{background:#eaf2ff}
+html[data-theme=light] .bd.on{background:linear-gradient(180deg,#eaf2ff,#fff)}html[data-theme=light] .thbtn{background:#dbe7ff;color:#0a3a80}
+html[data-theme=light] .codebig{background:#eaf2ff;color:#0d1426}html[data-theme=light] .msg{background:#fff}
+html[data-theme=light] .s-corso{background:#dbe7ff;color:#0a4fa0}html[data-theme=light] .pill{background:#e8edf7}
+html[data-theme=light] .dh h2,html[data-theme=light] .uh h2{color:var(--ink)}
+html[data-theme=light] #hs div{background:#fff;box-shadow:0 2px 10px -6px #1b2b5a33}html[data-theme=light] #hs div:first-child b{color:#3b5fa8;text-shadow:none}html[data-theme=light] .me{background:#fff}html[data-theme=light] .lr:nth-child(1) .rk{color:#d99a00}html[data-theme=light] .lr:nth-child(2) .rk{color:#7d8aa3}
+</style>
 <nav class="nav" aria-label="Sezioni"><div>
   <button data-a="nav" data-v="giochi" id="nG"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="11" rx="5"/><path d="M8 11v3M6.5 12.5h3M15 12h.01M17 14h.01"/></svg>Giochi</button>
-  <button data-a="nav" data-v="classifica" id="nC"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>Classifica</button>
+  <button data-a="nav" data-v="classifica" id="nC"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>Community<i class="nb" id="nCb" hidden></i></button>
   <button class="add" data-a="new" aria-label="Aggiungi gioco">+</button>
   <button data-a="nav" data-v="stat" id="nS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Statistiche</button>
   <button data-a="nav" data-v="profilo" id="nP"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Profilo</button>
@@ -544,7 +627,7 @@ async function syncTitles(){
     save();
     setSync(`Aggiornato dal PSN alle ${new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}${nuovi?` · ${nuovi} giochi nuovi`:''}${tolti?` · tolti ${tolti} giochi di un altro profilo`:''}`);
   }catch(e){setSync(e.message,1)}
-  busy=false;render();syncPlaytime();
+  busy=false;render();syncPlaytime();checkNewPlats();
   loadAllInBackground();syncStats();
 }
 async function syncTrophies(g,force,quiet){
@@ -571,22 +654,23 @@ async function syncTrophies(g,force,quiet){
 /* ---------- disegno ---------- */
 function render(){
   renderHead();
-  const V={giochi:'#vGiochi',stat:'#vStat',det:'#vDet',classifica:'#vClass',profilo:'#vProf'};
+  const V={giochi:'#vGiochi',stat:'#vStat',det:'#vDet',classifica:'#vClass',profilo:'#vProf',utente:'#vUser'};
   for(const [k,s] of Object.entries(V))$(s).hidden=view!==k;
-  $('#top').hidden=view==='det';
-  const cur={giochi:'nG',det:'nG',classifica:'nC',stat:'nS',profilo:'nP'}[view];
+  $('#top').hidden=view==='det'||view==='utente';
+  const cur={giochi:'nG',det:'nG',classifica:'nC',utente:'nC',stat:'nS',profilo:'nP'}[view];
   for(const id of ['nG','nC','nS','nP'])$('#'+id).setAttribute('aria-current',id===cur?'page':'false');
-  if(view==='giochi')renderList();else if(view==='stat')renderStats();else if(view==='det')renderDet();else if(view==='classifica')renderClass();else renderProf();
+  if(view==='giochi')renderList();else if(view==='stat')renderStats();else if(view==='det')renderDet();else if(view==='classifica')renderClass();else if(view==='utente')renderUser();else renderProf();
 }
 function renderHead(){
   const L=list();
   const pl=L.filter(g=>g.status==='plat').length,co=L.filter(g=>g.status==='corso').length,tr=L.reduce((a,g)=>a+psnEarned(g),0);
   $('#hs').innerHTML=[[pl,pl===1?'Platino':'Platini'],[co,'In corso'],[tr,'Trofei presi']].map(([n,l])=>`<div><b>${n}</b><span>${l}</span></div>`).join('');
-  const t={giochi:'Platini <span>PS5</span>',stat:'Statistiche',classifica:'Classifica',profilo:'Profilo'}[view]||'Platini <span>PS5</span>';
+  const t={giochi:'Platini <span>PS5</span>',stat:'Statistiche',classifica:'Community',profilo:'Profilo'}[view]||'Platini <span>PS5</span>';
   $('#ht').innerHTML=t;
   const me=$('#mebtn');
   if(psn)me.innerHTML=`${img(psn.avatar)?`<img class="av" src="${img(psn.avatar)}" alt="">`:'<i class="av"></i>'}<span>${esc(psn.user)}${auth?' <span class="v">✓</span>':''}</span>`;
   else me.innerHTML='<i class="av"></i><span>Collega il PSN</span>';
+  badges2();
   $('#syncbtn').innerHTML=psn?`<button class="btn ghost" data-a="sync"${busy?' disabled':''}>${busy?'Aggiorno…':'Aggiorna'}</button>`:'';
 }
 function renderList(){
@@ -805,6 +889,394 @@ function openThread(id){
   clearInterval(thPoll);thPoll=setInterval(()=>{if(!soc.thread||view!=='classifica'){clearInterval(thPoll);return}if(!document.hidden)loadThread(true)},15000);
 }
 
+/* ======================================================================
+   COMMUNITY: amici, chat privata, forum, profili pubblici
+   ====================================================================== */
+const EMO2=['👍','🔥','😂','🏆','😮','💪'];
+const FCATS={generale:'Generale',amici:'Cerco amici',aiuto:'Aiuto trofei',sfide:'Sfide e platini',offtopic:'Off-topic'};
+let frPoll=null,chPoll=null,sumPoll=null;
+function startSummary(){if(!auth)return;loadSummary();if(!sumPoll)sumPoll=setInterval(()=>{if(auth&&!document.hidden)loadSummary()},60000)}
+const avatar=(u,cls='av')=>img(u)?`<img class="${cls}" src="${img(u)}" alt="" loading="lazy">`:`<i class="${cls}"></i>`;
+const vmark=v=>v?'<i class="vb" title="Account verificato">✓</i>':'';
+const loginBox=t=>`<div class="box"><h3>${t}</h3><p class="hint">Entra con il tuo nome PSN e una password.</p><button class="btn" data-a="login">Entra o registrati</button></div>`;
+function linkify(t){return esc(t).replace(/https:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener nofollow ugc">${u}</a>`)}
+function rxBar(kind,obj,cid){
+  const rs=Object.entries(obj.reactions||{}),key=kind+':'+(cid||'p');
+  return `<div class="rx">${rs.map(([e,r])=>`<button class="${r.me?'on':''}" data-a="${kind}react" data-v="${esc(cid||'')}" data-e="${e}" aria-pressed="${r.me}">${e}<small>${r.n}</small></button>`).join('')}
+  ${soc.rx2===key?`<span class="rxp">${EMO2.map(e=>`<button data-a="${kind}react" data-v="${esc(cid||'')}" data-e="${e}" aria-label="Reagisci con ${e}">${e}</button>`).join('')}</span>`:`<button class="add" data-a="rx2" data-v="${esc(key)}" aria-label="Aggiungi una reazione">＋😊</button>`}</div>`;
+}
+
+/* ---------- pallini rossi: richieste e messaggi non letti ---------- */
+async function loadSummary(){
+  if(!auth)return;
+  try{soc.sum=await api('/api/friends?action=summary')}catch(e){return}
+  badges2();
+}
+function badges2(){
+  const n=auth&&soc.sum?(soc.sum.requests||0)+(soc.sum.unread||0):0;
+  const b=$('#nCb');if(b){b.hidden=!n;b.textContent=n>9?'9+':n}
+  if(navigator.setAppBadge){try{n?navigator.setAppBadge(n):navigator.clearAppBadge()}catch(e){}}
+}
+
+/* ---------- profilo pubblico ---------- */
+let uprof=null,prevView='classifica';
+async function openUser(id){
+  if(!auth){openLogin();return}
+  if(view!=='utente')prevView=view;
+  uprof={id,data:null,err:''};view='utente';render();window.scrollTo(0,0);
+  try{uprof.data=await api('/api/friends?action=user&id='+encodeURIComponent(id))}catch(e){uprof.err=e.message}
+  if(view==='utente'&&uprof&&uprof.id===id)renderUser();
+}
+function renderUser(){
+  const el=$('#vUser');
+  if(!uprof){view='classifica';render();return}
+  const back=`<button class="back" data-a="uback">‹ Indietro</button>`;
+  if(uprof.err){el.innerHTML=back+`<div class="box"><p class="hint">${esc(uprof.err)}</p></div>`;return}
+  const D=uprof.data;if(!D){el.innerHTML=back+'<p class="empty">Carico il profilo…</p>';return}
+  const u=D.user,rel=D.rel;
+  const btns={me:'<p class="hint">Questo sei tu. Così ti vedono gli altri.</p>',
+    friend:`<div class="row"><button class="btn" data-a="chat" data-v="${esc(u.accountId)}">💬 Scrivi</button><button class="btn ghost" data-a="unfriend" data-v="${esc(u.accountId)}">${soc.unfAsk===u.accountId?'Tocca per confermare':'Rimuovi amico'}</button></div>`,
+    in:`<div class="row"><button class="btn" data-a="facc" data-v="${esc(u.accountId)}">Accetta l'amicizia</button><button class="btn ghost" data-a="fdec" data-v="${esc(u.accountId)}">Rifiuta</button></div>`,
+    out:`<button class="btn ghost" data-a="fcan" data-v="${esc(u.accountId)}">Richiesta inviata · Annulla</button>`,
+    none:`<button class="btn" data-a="freq" data-v="${esc(u.accountId)}">👋 Chiedi l'amicizia</button>`}[rel];
+  const bd=(D.badges||[]).map(id=>BADGES.find(b=>b.id===id)).filter(Boolean);
+  el.innerHTML=back+`<div class="uh">${img(u.avatar)?`<div class="bgimg" style="background-image:url('${img(u.avatar)}')"></div>`:''}${avatar(u.avatar,'uav')}<h2>${esc(u.onlineId)}${vmark(u.verified)}</h2>${u.verified?'':'<span class="nv">non verificato</span>'}
+  <div class="kp" style="width:100%;margin:6px 0 0"><div><b>${u.plat||0}</b><span>platini</span></div><div><b>${(u.total||0).toLocaleString('it-IT')}</b><span>trofei</span></div><div><b>${D.friends}</b><span>amici</span></div></div></div>
+  <div class="box">${btns}</div>
+  ${bd.length?`<div class="box"><h3>Traguardi</h3><div class="bdg">${bd.map(b=>`<div class="bd on"><i>${b.icon}</i><b>${b.name}</b><small>${b.desc}</small></div>`).join('')}</div></div>`:''}
+  ${D.plats.length?`<div class="box"><h3>Platini <small class="hint">${D.platCount}</small></h3><div class="pgrid">${D.plats.map(p=>`<div class="pc">${img(p.icon)?`<img src="${img(p.icon)}" alt="" loading="lazy">`:'<i class="gi"></i>'}<b>${esc(p.name)}</b>${p.date?`<small>${fmtDate(p.date)}</small>`:''}</div>`).join('')}</div></div>`:''}
+  ${D.inProgress.length?`<div class="box"><h3>Ci sta giocando</h3>${D.inProgress.map(t=>`<div class="br"><span class="t">${esc(t.name)}</span><span class="bar"><i style="width:${t.progress}%"></i></span><em>${t.progress}%</em></div>`).join('')}</div>`:''}`;
+}
+async function relAction(action,id){
+  try{const r=await api('/api/friends?action='+action,{body:{id}});
+    if(uprof&&uprof.data&&uprof.id===id){uprof.data.rel=r.rel;}
+    soc.fr=null;loadSummary();
+    if(view==='utente')renderUser();else renderClass();
+  }catch(e){alert(e.message)}
+}
+
+/* ---------- amici ---------- */
+async function loadFriends(){
+  try{soc.fr=await api('/api/friends?action=list');soc.frErr=''}catch(e){soc.fr={friends:[],incoming:[],outgoing:[]};soc.frErr=e.message}
+  if(view==='classifica'&&soc.seg==='amici'&&!soc.chat)renderClass();
+  if(!soc.psnTried){soc.psnTried=true;psnSync(false)}
+}
+async function psnSync(force){
+  try{const r=await api('/api/friends?action=psnsync',{body:{force}});
+    if(r.skipped&&!force)return;
+    soc.psnMsg=r.hidden?'La tua lista amici PSN è nascosta: sulla PS5 vai in Impostazioni › Utenti e account › Privacy › "Chi può vedere la tua lista amici" e scegli "Chiunque". Poi tocca di nuovo Sincronizza.':r.added.length?`Aggiunti ${r.added.length} amici dal PSN: ${r.added.map(esc).join(', ')}.`:'Nessun nuovo amico PSN registrato sul sito. Invita i tuoi amici!';
+    if(r.added.length)soc.fr=null;
+    if(view==='classifica'&&soc.seg==='amici'&&!soc.chat){if(!soc.fr)loadFriends();else renderClass()}
+  }catch(e){soc.psnMsg=e.message;if(view==='classifica'&&soc.seg==='amici')renderClass()}
+}
+function frRow(s,extra){return `<div class="fr">${avatar(s.avatar)}<button class="frn" data-a="user" data-v="${esc(s.accountId)}"><b>${esc(s.onlineId)}${vmark(s.verified)}</b><small>${s.plat||0} platini · ${(s.total||0).toLocaleString('it-IT')} trofei</small></button>${extra||''}</div>`}
+function amiciView(){
+  if(!auth)return loginBox('Amici e chat');
+  if(soc.chat)return chatView();
+  if(!soc.fr){loadFriends();return '<p class="empty">Carico i tuoi amici…</p>'}
+  const F=soc.fr,share=`Ti aspetto su Platini PS5! Registrati con il tuo nome PSN su https://platini-ps5.vercel.app e aggiungimi: ${auth.user.onlineId}`;
+  return `${soc.frErr?`<div class="box"><p class="hint">${esc(soc.frErr)}</p></div>`:''}
+  <form id="ffs" class="box"><h3>Trova amici</h3><div class="srow"><input id="fq" placeholder="Nome PSN esatto, es. Jacopo_Gamer" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Nome PSN da cercare"><button class="btn">Cerca</button></div>
+  ${soc.fs?(soc.fs.length?soc.fs.map(s=>frRow(s,`<button class="btn sm" data-a="user" data-v="${esc(s.accountId)}">Vedi</button>`)).join(''):'<p class="hint">Nessun utente registrato con questo nome.</p>'):''}
+  <p class="hint">Gli amici si chiedono solo qui sul sito. I tuoi amici PSN già registrati si aggiungono da soli.</p>
+  <div class="row"><button type="button" class="btn ghost sm" data-a="psnsync">🔄 Sincronizza amici PSN</button><button type="button" class="btn ghost sm" data-a="copy" data-v="${esc(share)}">Invita un amico</button></div>
+  ${soc.psnMsg?`<p class="hint">${soc.psnMsg}</p>`:''}</form>
+  ${F.incoming.length?`<h3 class="sec">Richieste ricevute <small>${F.incoming.length}</small></h3><div class="fl">${F.incoming.map(s=>frRow(s,`<button class="btn sm" data-a="facc" data-v="${esc(s.accountId)}">Accetta</button><button class="x" data-a="fdec" data-v="${esc(s.accountId)}" aria-label="Rifiuta">×</button>`)).join('')}</div>`:''}
+  <h3 class="sec">I tuoi amici <small>${F.friends.length}</small></h3>
+  <div class="fl">${F.friends.length?F.friends.map(s=>`<button class="fr frb" data-a="chat" data-v="${esc(s.accountId)}">${avatar(s.avatar)}<span class="frn"><b>${esc(s.onlineId)}${vmark(s.verified)}${s.psn?' <span class="psn">PSN</span>':''}</b><small>${s.last?`${s.last.mine?'Tu: ':''}${esc(s.last.text)}`:`${s.plat||0} platini · tocca per scrivere`}</small></span>${s.unread?`<span class="ub">${s.unread}</span>`:s.last?`<small class="hint">${ago(s.last.at)}</small>`:''}</button>`).join(''):'<p class="hint">Ancora nessun amico. Cerca un nome qui sopra, sfoglia il Forum o la Classifica e tocca un utente per chiedergli l\'amicizia.</p>'}</div>
+  ${F.outgoing.length?`<h3 class="sec">Richieste inviate</h3><div class="fl">${F.outgoing.map(s=>frRow(s,`<button class="btn ghost sm" data-a="fcan" data-v="${esc(s.accountId)}">Annulla</button>`)).join('')}</div>`:''}`;
+}
+
+/* ---------- chat privata ---------- */
+function chatView(){
+  const C=soc.chatData;
+  const f=C&&C.friend;
+  return `<button class="back" data-a="chback">‹ Amici</button>
+  <div class="chathead">${f?avatar(f.avatar):'<i class="av"></i>'}<button class="frn" data-a="user" data-v="${esc(soc.chat)}"><b>${f?esc(f.onlineId)+vmark(f.verified):'…'}</b><small>${f?`${f.plat||0} platini · vedi il profilo`:''}</small></button></div>
+  <div class="msgs" id="msgs">${msgsHtml()}</div>
+  <form id="fmsg" class="cbox"><textarea id="mtext" maxlength="1000" placeholder="Scrivi un messaggio…" aria-label="Il tuo messaggio" required rows="2"></textarea><button class="btn">Invia</button></form>
+  <p class="hint">Messaggi privati: li vedete solo voi due.</p>`;
+}
+function msgsHtml(){
+  const C=soc.chatData;
+  if(!C)return '<p class="empty">Carico i messaggi…</p>';
+  if(!C.messages.length)return '<p class="hint" style="text-align:center;padding:20px 0">Nessun messaggio. Rompi il ghiaccio: chiedigli a che platino sta lavorando 🎮</p>';
+  let lastDay='';
+  return C.messages.map(m=>{const d=new Date(m.at).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'});const sep=d!==lastDay?`<div class="day">${d}</div>`:'';lastDay=d;
+    return sep+`<div class="msg${m.mine?' mine':''}"><span>${linkify(m.text)}</span><small>${new Date(m.at).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</small></div>`}).join('');
+}
+async function openChat(id){
+  if(!auth){openLogin();return}
+  view='classifica';soc.seg='amici';soc.chat=id;soc.chatData=null;render();window.scrollTo(0,0);
+  await loadChat(true);
+  clearInterval(chPoll);chPoll=setInterval(()=>{if(!soc.chat||view!=='classifica'||soc.seg!=='amici'){clearInterval(chPoll);return}if(!document.hidden)loadChat(false)},5000);
+}
+async function loadChat(scroll){
+  const id=soc.chat;if(!id)return;
+  let r;try{r=await api('/api/friends?action=chat&id='+encodeURIComponent(id))}catch(e){if(scroll){alert(e.message);soc.chat=null;renderClass()}return}
+  if(soc.chat!==id)return;
+  const before=soc.chatData?soc.chatData.messages.length:-1;
+  soc.chatData=r;
+  if(view!=='classifica'||soc.seg!=='amici')return;
+  const box=$('#msgs');
+  if(!box){renderClass();}
+  else if(before!==r.messages.length){box.innerHTML=msgsHtml();scroll=true}
+  const head=document.querySelector('.chathead');if(head&&scroll===true&&before<0)renderClass();
+  if(scroll){const l=$('#msgs');if(l&&l.lastElementChild)l.lastElementChild.scrollIntoView({block:'end'})}
+  if(before<0)loadSummary();
+}
+
+/* ---------- forum ---------- */
+function forumView(){
+  if(!auth)return loginBox('Forum della community');
+  if(!auth.user.verified)return `<div class="box"><h3>Forum della community</h3><p class="hint">Il forum è aperto solo agli account <b>verificati</b>: così sappiamo che dietro ogni nome c'è davvero quel giocatore PSN. La verifica richiede un minuto.</p><button class="btn" data-a="vstart">Verifica il mio account</button></div>`;
+  if(soc.fpost)return postView();
+  const F=soc.forum;
+  if(!F){loadForum(false);return '<p class="empty">Carico il forum…</p>'}
+  return `<div class="chips">${[['','Tutti'],...Object.entries(FCATS)].map(([k,v])=>`<button class="chip" data-a="fcat" data-v="${k}" aria-pressed="${(soc.fcat||'')===k}">${v}</button>`).join('')}</div>
+  <button class="btn" data-a="fnew" style="width:100%;margin-bottom:12px">✏️ Nuovo post</button>
+  ${F.err?`<div class="box"><p class="hint">${esc(F.err)}</p></div>`:''}
+  <div class="fl">${F.posts.length?F.posts.map(p=>`<button class="post" data-a="fopen" data-v="${esc(p.id)}"><span class="pmeta"><span class="pill">${esc(FCATS[p.cat]||'')}</span><small>${ago(p.active)}</small></span><b>${esc(p.title)}</b><span class="pex">${esc(p.excerpt)}</span><span class="pft">${avatar(p.avatar,'av sm')}<span>${esc(p.onlineId)}${vmark(p.verified)}</span><span class="pr">${Object.entries(p.reactions||{}).map(([e,r])=>`${e}${r.n}`).join(' ')} 💬 ${p.comments}</span></span>${p.hidden?'<span class="warn">Nascosto dopo alcune segnalazioni (lo vedi solo tu)</span>':''}</button>`).join(''):'<p class="hint">Ancora nessun post qui. Scrivi il primo!</p>'}</div>
+  ${F.more?'<button class="btn ghost" data-a="fmore" style="width:100%;margin-top:10px">Carica altri</button>':''}
+  <p class="hint" style="margin-top:12px">Regole: rispetto per tutti, niente insulti, spam o dati personali. I contenuti segnalati da 3 persone vengono nascosti.</p>`;
+}
+async function loadForum(more){
+  const off=more&&soc.forum?soc.forum.posts.length:0;
+  try{const r=await api(`/api/forum?action=list&cat=${encodeURIComponent(soc.fcat||'')}&offset=${off}`);
+    soc.forum={posts:(more&&soc.forum?soc.forum.posts:[]).concat(r.posts),more:r.more,err:''};
+  }catch(e){soc.forum={posts:[],more:false,err:e.message}}
+  if(view==='classifica'&&soc.seg==='forum'&&!soc.fpost)renderClass();
+}
+function postView(){
+  const D=soc.fpd;
+  const back='<button class="back" data-a="fback">‹ Forum</button>';
+  if(!D)return back+'<p class="empty">Carico il post…</p>';
+  if(D.err)return back+`<div class="box"><p class="hint">${esc(D.err)}</p></div>`;
+  const p=D.post;
+  return back+`<article class="box"><span class="pmeta"><span class="pill">${esc(FCATS[p.cat]||'')}</span><small>${ago(p.at)}</small></span><h2 style="font-size:28px">${esc(p.title)}</h2>
+  <div class="cmh">${avatar(p.avatar)}<button class="frn" data-a="user" data-v="${esc(p.by)}"><b>${esc(p.onlineId)}${vmark(p.verified)}</b><small>vedi il profilo · chiedi l'amicizia</small></button></div>
+  <div class="cmt">${linkify(p.text)}</div>${rxBar('fp',p,'')}
+  <div class="row">${p.mine?`<button class="btn danger" data-a="fdelp">${soc.fdelAsk?'Tocca di nuovo per cancellare':'Cancella il post'}</button>`:`<button class="btn ghost sm" data-a="frep" data-v="">⚑ Segnala</button>`}</div></article>
+  <h3 class="sec">Risposte <small>${D.comments.length}</small></h3>
+  <div class="cm">${D.comments.length?D.comments.map(c=>`<div class="cmi${c.mine?' me':''}"><div class="cmh">${avatar(c.avatar)}<button class="frn" data-a="user" data-v="${esc(c.by)}"><b>${esc(c.onlineId)}${vmark(c.verified)}</b><small>${ago(c.at)}</small></button>${c.canDelete?`<button data-a="fdelc" data-v="${esc(c.id)}" aria-label="Cancella">${soc.fdelc===c.id?'Tocca per cancellare':'🗑'}</button>`:`<button data-a="frep" data-v="${esc(c.id)}" aria-label="Segnala">⚑</button>`}</div><div class="cmt">${linkify(c.text)}</div>${rxBar('fp',c,c.id)}</div>`).join(''):'<p class="hint">Ancora nessuna risposta.</p>'}</div>
+  <form id="fpc" class="cbox"><textarea id="pctext" maxlength="1500" placeholder="Rispondi…" aria-label="La tua risposta" required></textarea><button class="btn">Rispondi</button></form>`;
+}
+async function openPost(id){
+  view='classifica';soc.seg='forum';soc.fpost=id;soc.fpd=null;soc.rx2=null;soc.fdelAsk=false;soc.fdelc=null;render();window.scrollTo(0,0);
+  await loadPost();
+}
+async function loadPost(){
+  const id=soc.fpost;if(!id)return;
+  try{const r=await api('/api/forum?action=post&id='+encodeURIComponent(id));if(soc.fpost===id)soc.fpd=r}catch(e){soc.fpd={err:e.message}}
+  if(view==='classifica'&&soc.seg==='forum'&&soc.fpost===id)renderClass();
+}
+function openNewPost(){
+  $('#miscBody').innerHTML=`<i class="grab"></i><h2>Nuovo post</h2><form id="fnp" style="display:grid;gap:12px">
+  <label>Titolo<input id="npt" required maxlength="100" placeholder="Es. Cerco compagno per i trofei online di…"></label>
+  <label>Sezione<select id="npc">${Object.entries(FCATS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label>
+  <label>Testo<textarea id="npx" required maxlength="3000" rows="7" placeholder="Scrivi qui…"></textarea></label>
+  <p class="hint">Lo vedono tutti gli utenti verificati. Niente dati personali (telefono, indirizzo…).</p><p class="hint" id="npm"></p>
+  <div class="row"><button type="button" class="btn ghost" data-a="mclose">Annulla</button><button class="btn" id="npgo">Pubblica</button></div></form>`;
+  $('#miscSheet').hidden=false;$('#npt').focus();
+}
+function openFReport(cid){
+  $('#miscBody').innerHTML=`<i class="grab"></i><h2>Segnala</h2><form id="frp" style="display:grid;gap:12px" data-cid="${esc(cid||'')}">
+  <label>Perché lo segnali?<select id="frr"><option>Insulti o molestie</option><option>Spam o pubblicità</option><option>Dati personali di qualcuno</option><option>Contenuto inappropriato</option><option>Altro</option></select></label>
+  <div class="row"><button type="button" class="btn ghost" data-a="mclose">Annulla</button><button class="btn">Invia segnalazione</button></div></form>`;
+  $('#miscSheet').hidden=false;
+}
+
+/* ---------- notifiche push ---------- */
+const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const standalone=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const pushOk=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+let pushState={on:false,prefs:null,devices:0};
+function b64u(s){const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))}
+async function pushInfo(){
+  if(!auth)return;
+  try{const r=await api('/api/push?action=prefs');pushState.prefs=r.prefs;pushState.devices=r.devices}catch(e){}
+  try{if(pushOk()){const reg=await navigator.serviceWorker.getRegistration();const s=reg&&await reg.pushManager.getSubscription();pushState.on=!!s&&Notification.permission==='granted'}}catch(e){}
+  if(view==='profilo')renderProf();
+}
+async function enablePush(){
+  if(!pushOk()){alert(isIOS&&!standalone()?'Su iPhone le notifiche funzionano solo dall\'app sulla schermata Home. Segui i passi qui sotto.':'Questo browser non supporta le notifiche.');return}
+  try{
+    const perm=await Notification.requestPermission();
+    if(perm!=='granted'){alert('Notifiche non permesse. Puoi attivarle dalle impostazioni del telefono, alla voce di Platini PS5.');return}
+    const reg=await navigator.serviceWorker.ready;
+    const {publicKey}=await api('/api/push?action=key');
+    let s=await reg.pushManager.getSubscription();
+    if(!s)s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(publicKey)});
+    await api('/api/push?action=subscribe',{body:{sub:s.toJSON()}});
+    pushState.on=true;await pushInfo();
+  }catch(e){alert('Non sono riuscito ad attivare le notifiche: '+e.message)}
+}
+async function disablePush(){
+  try{const reg=await navigator.serviceWorker.getRegistration();const s=reg&&await reg.pushManager.getSubscription();if(s){await api('/api/push?action=unsubscribe',{body:{endpoint:s.endpoint}});await s.unsubscribe()}}catch(e){}
+  pushState.on=false;renderProf();
+}
+const NCATS={sfide:'Sfide: nuove sfide, sorpassi, vincitori, scadenze',commenti:'Messaggi nelle discussioni delle sfide',amici:'Amici: richieste e nuovi platini',chat:'Chat privata',forum:'Risposte ai tuoi post nel forum'};
+function notifBox(){
+  if(!auth)return '';
+  const P=pushState.prefs;
+  const how=isIOS&&!standalone()?`<div class="tip"><b>Su iPhone:</b><ol class="steps"><li>Apri il sito in <b>Safari</b></li><li>Tocca <b>Condividi</b> (il quadrato con la freccia)</li><li>Scegli <b>Aggiungi alla schermata Home</b></li><li>Apri Platini PS5 dall'icona e torna qui per attivare le notifiche</li></ol></div>`:'';
+  return `<div class="box"><h3>Notifiche</h3>
+  ${how||(pushState.on?`<p class="hint">✅ Attive su questo dispositivo.</p><div class="row"><button class="btn ghost sm" data-a="ptest">Manda una prova</button><button class="btn ghost sm" data-a="poff">Disattiva qui</button></div>`:`<p class="hint">Ricevi un avviso quando un amico ti supera, ti scrive o ti chiede l'amicizia.</p><button class="btn" data-a="pon">🔔 Attiva le notifiche</button>`)}
+  ${P?`<div class="opt">${Object.entries(NCATS).map(([k,v])=>`<label><input type="checkbox" data-np="${k}"${P[k]?' checked':''}><span>${v}</span></label>`).join('')}</div>`:''}</div>`;
+}
+
+/* ---------- installa l'app ---------- */
+let installEv=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;if(view==='profilo')renderProf()});
+function installBox(){
+  if(standalone())return '';
+  if(installEv)return `<div class="box"><h3>Installa l'app</h3><p class="hint">Icona sulla schermata Home, a schermo intero e anche senza internet.</p><button class="btn" data-a="install">📲 Installa Platini PS5</button></div>`;
+  if(isIOS)return `<div class="box"><h3>Installa l'app sull'iPhone</h3><p class="hint">Icona sulla Home, schermo intero, notifiche e funziona anche senza internet:</p><ol class="steps"><li>Apri il sito in <b>Safari</b></li><li>Tocca <b>Condividi</b> (il quadrato con la freccia in su)</li><li>Scegli <b>Aggiungi alla schermata Home</b> e poi <b>Aggiungi</b></li></ol></div>`;
+  return '';
+}
+
+/* ---------- tema chiaro / scuro ---------- */
+const LTH='platini-theme';
+function theme(){let t='scuro';try{t=localStorage.getItem(LTH)||'scuro'}catch(e){}return t}
+function applyTheme(){
+  const t=theme(),light=t==='chiaro'||(t==='auto'&&window.matchMedia('(prefers-color-scheme: light)').matches);
+  document.documentElement.dataset.theme=light?'light':'';
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=light?'#eef2fa':'#05070f';
+}
+window.matchMedia('(prefers-color-scheme: light)').addEventListener('change',applyTheme);
+function themeBox(){const t=theme();return `<div class="box"><h3>Aspetto</h3><div class="seg3">${[['scuro','🌙 Scuro'],['chiaro','☀️ Chiaro'],['auto','Automatico']].map(([k,v])=>`<button data-a="theme" data-v="${k}" aria-pressed="${t===k}">${v}</button>`).join('')}</div></div>`}
+
+/* ---------- traguardi ---------- */
+const BADGES=[
+  {id:'plat1',icon:'🏆',name:'Primo platino',desc:'Il primo non si scorda mai',t:c=>c.plat>=1},
+  {id:'plat10',icon:'🥉',name:'Cacciatore',desc:'10 platini',t:c=>c.plat>=10},
+  {id:'plat25',icon:'🥈',name:'Veterano',desc:'25 platini',t:c=>c.plat>=25},
+  {id:'plat50',icon:'🥇',name:'Leggenda',desc:'50 platini',t:c=>c.plat>=50},
+  {id:'plat100',icon:'👑',name:'Mito',desc:'100 platini',t:c=>c.plat>=100},
+  {id:'tr1000',icon:'🎯',name:'Mille trofei',desc:'1.000 trofei presi',t:c=>c.total>=1000},
+  {id:'tr5000',icon:'💠',name:'Collezionista',desc:'5.000 trofei presi',t:c=>c.total>=5000},
+  {id:'rare',icon:'💎',name:'Ultra raro',desc:'Un platino che ha meno del 5% dei giocatori',t:c=>c.rarest!=null&&c.rarest<5},
+  {id:'rare1',icon:'🔮',name:'Élite',desc:'Un platino che ha meno dell\'1% dei giocatori',t:c=>c.rarest!=null&&c.rarest<1},
+  {id:'fast',icon:'⚡',name:'Lampo',desc:'Un platino in meno di 7 giorni',t:c=>c.fastest!=null&&c.fastest<7},
+  {id:'h100',icon:'⏱️',name:'Maratoneta',desc:'100 ore su un solo gioco',t:c=>c.maxH>=100},
+  {id:'h1000',icon:'🕹️',name:'Mille ore',desc:'1.000 ore di gioco in tutto',t:c=>c.totH>=1000},
+  {id:'verified',icon:'✅',name:'Verificato',desc:'Account PSN verificato',t:c=>c.verified},
+];
+function platDate(g){const p=g.trophies.find(x=>x.type==='platino'&&x.done&&x.date);return p?Date.parse(p.date):(g.status==='plat'&&g.psnUpdated?Date.parse(g.psnUpdated):null)}
+function badgeCtx(){
+  const L=list(),pl=L.filter(g=>g.status==='plat'),s=auth&&auth.stats;
+  let rarest=null,fastest=null;
+  for(const g of pl){
+    const p=g.trophies.find(x=>x.type==='platino');
+    if(p&&p.rate!=null&&(rarest==null||p.rate<rarest))rarest=p.rate;
+    const ds=g.trophies.filter(x=>x.done&&x.date).map(x=>Date.parse(x.date)).filter(Boolean);
+    if(p&&p.date&&ds.length){const d=(Date.parse(p.date)-Math.min(...ds))/86400000;if(fastest==null||d<fastest)fastest=d}
+  }
+  const hs=L.map(g=>{const p=ptOf(g);return p?p.s/3600:0});
+  return {plat:s?s.plat:pl.length,total:s?s.total:L.reduce((a,g)=>a+psnEarned(g),0),rarest,fastest,maxH:Math.max(0,...hs),totH:hs.reduce((a,b)=>a+b,0),verified:!!(auth&&auth.user.verified),platGames:pl};
+}
+function myBadges(){const c=badgeCtx();return BADGES.map(b=>({...b,on:!!b.t(c)}))}
+let badgeSent='';
+async function syncBadges(){
+  if(!auth)return;
+  const ids=myBadges().filter(b=>b.on).map(b=>b.id),k=JSON.stringify(ids);
+  try{badgeSent=badgeSent||localStorage.getItem('platini-bdg:'+auth.user.accountId)||''}catch(e){}
+  if(k===badgeSent)return;
+  try{await api('/api/me?action=badges',{body:{badges:ids}});badgeSent=k;localStorage.setItem('platini-bdg:'+auth.user.accountId,k)}catch(e){}
+}
+
+/* ---------- statistiche in più: traguardi, calendario, immagine ---------- */
+const MESI=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
+function statsExtra(L){
+  const B=myBadges(),on=B.filter(b=>b.on).length;
+  const pl=L.filter(g=>g.status==='plat').map(g=>[g,platDate(g)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
+  const by={};for(const [g,d] of pl){const x=new Date(d),k=x.getFullYear()+'-'+String(x.getMonth()).padStart(2,'0');(by[k]=by[k]||[]).push(g)}
+  let lastY='';
+  const cal=Object.keys(by).sort().reverse().map(k=>{const [y,m]=k.split('-');const head=y!==lastY?`<div class="yr">${y} <small>${pl.filter(x=>new Date(x[1]).getFullYear()===+y).length} platini</small></div>`:'';lastY=y;
+    return head+`<div class="mo"><span>${MESI[+m]}</span><div>${by[k].map(g=>`<button class="mi" data-a="open" data-id="${esc(g.id)}" title="${esc(g.title)}">${img(g.icon)?`<img src="${img(g.icon)}" alt="${esc(g.title)}" loading="lazy">`:`<i class="gi"></i>`}<small>${esc(g.title)}</small></button>`).join('')}</div></div>`}).join('');
+  return `<div class="box"><h3>Traguardi <small class="hint">${on}/${B.length}</small></h3><div class="bdg">${B.map(b=>`<div class="bd${b.on?' on':''}"><i>${b.icon}</i><b>${b.name}</b><small>${b.desc}</small></div>`).join('')}</div></div>
+  ${cal?`<div class="box"><h3>I tuoi platini nel tempo</h3><div class="cal">${cal}</div></div>`:''}
+  <button class="btn gold" data-a="wrapped" style="width:100%;margin-bottom:14px">📸 Crea l'immagine da condividere</button>`;
+}
+async function makeWrapped(){
+  $('#miscBody').innerHTML='<i class="grab"></i><h2>Preparo l\'immagine…</h2><span class="bar"><i class="run"></i></span>';$('#miscSheet').hidden=false;
+  const L=list(),c=badgeCtx(),s=auth&&auth.stats;
+  const W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+  try{await document.fonts.load('700 80px "Saira Condensed"');await document.fonts.load('600 40px Figtree')}catch(e){}
+  const bg=x.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#0b2a6b');bg.addColorStop(.55,'#070d22');bg.addColorStop(1,'#05070f');x.fillStyle=bg;x.fillRect(0,0,W,H);
+  const gl=x.createRadialGradient(W*.8,120,10,W*.8,120,700);gl.addColorStop(0,'#2f8cff55');gl.addColorStop(1,'#2f8cff00');x.fillStyle=gl;x.fillRect(0,0,W,H);
+  for(let i=0;i<90;i++){x.fillStyle=`rgba(200,220,255,${Math.random()*.5})`;x.beginPath();x.arc(Math.random()*W,Math.random()*H,Math.random()*2.2,0,7);x.fill()}
+  const T=(t,px,y,col,w='700',f='"Saira Condensed"',al='left',xx=80)=>{x.font=`${w} ${px}px ${f},sans-serif`;x.fillStyle=col;x.textAlign=al;x.fillText(t,xx,y)};
+  const fit=(t,max,px)=>{x.font=`700 ${px}px "Saira Condensed",sans-serif`;while(x.measureText(t).width>max&&px>30){px-=2;x.font=`700 ${px}px "Saira Condensed",sans-serif`}return px};
+  T('PLATINI PS5',40,110,'#8cc0ff','700');
+  T((psn&&psn.user)||'Il mio profilo',fit((psn&&psn.user)||'Il mio profilo',920,96),200,'#ffffff');
+  T('Il mio bottino di trofei · '+new Date().getFullYear(),38,256,'#b9c7e6','600','Figtree');
+  const pl=c.plat;
+  T(String(pl),300,560,'#e9f0ff');
+  x.shadowColor='#c9d8f0';x.shadowBlur=40;T(String(pl),300,560,'#e9f0ff');x.shadowBlur=0;
+  T(pl===1?'PLATINO':'PLATINI',64,640,'#c9d8f0');
+  const tiles=[[(c.total||0).toLocaleString('it-IT'),'trofei presi'],[Math.round(c.totH).toLocaleString('it-IT'),'ore di gioco'],[String(L.length),'giochi']];
+  tiles.forEach(([n,l],i)=>{const tx=80+i*320;x.fillStyle='#ffffff10';x.strokeStyle='#ffffff22';x.lineWidth=2;x.beginPath();x.roundRect(tx,700,290,170,28);x.fill();x.stroke();T(n,fit(n,250,80),800,'#ffffff','700','"Saira Condensed"','left',tx+24);T(l,32,846,'#9fb0d6','600','Figtree','left',tx+24)});
+  const most=L.map(g=>[g,ptOf(g)]).filter(z=>z[1]).sort((a,b)=>b[1].s-a[1].s)[0];
+  const rare=c.platGames.map(g=>[g,(g.trophies.find(t=>t.type==='platino')||{}).rate]).filter(z=>z[1]!=null).sort((a,b)=>a[1]-b[1])[0];
+  let y=960;
+  const line=(label,val)=>{T(label,30,y,'#8cc0ff','700','Figtree');T(val,fit(val,920,58),y+62,'#ffffff');y+=150};
+  if(rare)line('IL PLATINO PIÙ RARO',`${rare[0].title} · ${fmtRate(rare[1])}%`);
+  if(most)line('IL GIOCO PIÙ GIOCATO',`${most[0].title} · ${Math.round(most[1].s/3600)} ore`);
+  if(!rare&&!most)line('IL PROSSIMO OBIETTIVO','Il prossimo platino 🏆');
+  T('platini-ps5.vercel.app',30,H-60,'#7f8db0','600','Figtree');
+  const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+  const file=new File([blob],'platini-ps5.png',{type:'image/png'});
+  const url=URL.createObjectURL(blob);
+  $('#miscBody').innerHTML=`<i class="grab"></i><h2>La tua immagine</h2><img src="${url}" alt="Riepilogo dei tuoi trofei" style="width:100%;border-radius:16px">
+  <p class="hint">${navigator.canShare&&navigator.canShare({files:[file]})?'Tocca Condividi per mandarla su Instagram, WhatsApp e dove vuoi.':'Tieni premuto sull\'immagine per salvarla, oppure scaricala.'}</p>
+  <div class="row">${navigator.canShare&&navigator.canShare({files:[file]})?'<button class="btn" data-a="wshare">Condividi</button>':''}<a class="btn ghost" href="${url}" download="platini-ps5.png" style="display:grid;place-items:center;text-decoration:none">Scarica</a></div><button class="btn ghost" data-a="mclose">Chiudi</button>`;
+  $('#miscSheet').hidden=false;
+  window.__wfile=file;
+}
+
+/* ---------- festa del platino ---------- */
+function celKey(){return auth?'platini-cel-v1:'+auth.user.accountId:null}
+function checkNewPlats(){
+  const k=celKey();if(!k)return;
+  const plats=list().filter(g=>g.status==='plat').map(g=>g.id);
+  let seen=null;try{seen=JSON.parse(localStorage.getItem(k)||'null')}catch(e){}
+  if(!seen){try{localStorage.setItem(k,JSON.stringify(plats))}catch(e){}return}
+  const fresh=plats.filter(id=>!seen.includes(id));
+  try{localStorage.setItem(k,JSON.stringify(plats))}catch(e){}
+  if(fresh.length)celebrate(games[fresh[0]],fresh.length);
+}
+function chime(){
+  try{const A=new (window.AudioContext||window.webkitAudioContext)(),t=A.currentTime;
+    [523.25,659.25,783.99,1046.5,1318.5].forEach((f,i)=>{const o=A.createOscillator(),g=A.createGain();o.type=i<4?'triangle':'sine';o.frequency.value=f;g.gain.setValueAtTime(0,t+i*.11);g.gain.linearRampToValueAtTime(.22,t+i*.11+.02);g.gain.exponentialRampToValueAtTime(.001,t+i*.11+1.4);o.connect(g).connect(A.destination);o.start(t+i*.11);o.stop(t+i*.11+1.5)});
+  }catch(e){}
+}
+function celebrate(g,n){
+  if(!g)return;
+  const el=$('#cel');
+  el.innerHTML=`<div class="conf">${Array.from({length:40},(_,i)=>`<i style="left:${Math.random()*100}%;animation-delay:${Math.random()*1.2}s;background:${['#c9d8f0','#ffd76b','#2f8cff','#ffffff','#8cc0ff'][i%5]}"></i>`).join('')}</div>
+  <div class="celc"><div class="ctr"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#9fb4d8"/></linearGradient></defs><path fill="url(#cg)" d="M30 18h40v7h12c0 15-7 24-17 26-3 7-7 10-10 12v10h10v8H35v-8h10V63c-3-2-7-5-10-12-10-2-17-11-17-26h12zm0 14h-5c1 8 3 12 7 14-1-4-2-9-2-14zm40 0c0 5-1 10-2 14 4-2 6-6 7-14z"/></svg></div>
+  <b>PLATINO!</b>${img(g.icon)?`<img src="${img(g.icon)}" alt="">`:''}<span>${esc(g.title)}</span>${n>1?`<small>e altri ${n-1} nuovi platini</small>`:''}
+  <div class="row"><button class="btn gold" data-a="celshare">📸 Condividi</button><button class="btn ghost" data-a="celclose">Chiudi</button></div></div>`;
+  el.hidden=false;chime();if(navigator.vibrate)navigator.vibrate([60,40,120]);
+}
+
+/* ---------- link dalle notifiche ---------- */
+function openLink(u){
+  let p;try{p=new URL(u,location.origin).searchParams}catch(e){return}
+  const v=p.get('v'),id=p.get('id'),code=p.get('code');
+  if(!v||!auth)return;
+  if(v==='amici'){view='classifica';soc.seg='amici';soc.chat=null;soc.fr=null;render()}
+  else if(v==='chat'&&id)openChat(id);
+  else if(v==='forum'){if(id)openPost(id);else{view='classifica';soc.seg='forum';soc.fpost=null;render()}}
+  else if(v==='user'&&id)openUser(id);
+  else if((v==='group'||v==='thread')&&code){view='classifica';soc.seg='gruppi';soc.thread=null;render();loadGroup(code).then(()=>{if(v==='thread'&&id&&soc.group)openThread(id)})}
+}
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('/sw.js').catch(()=>null);
+  navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='open')openLink(e.data.url)});
+}
+
 /* ---------- scheda del trofeo ---------- */
 let trOpen=null;
 function openTrophy(id){
@@ -851,12 +1323,13 @@ function renderStats(){
   ${nx}
   <div class="box"><h3>Trofei per tipo</h3>${byT}</div>
   ${ptTot?`<div class="box"><h3>Ore di gioco</h3><div class="kp" style="margin:0 0 10px"><div><b>${Math.round(ptTot/3600).toLocaleString('it-IT')}</b><span>ore in totale</span></div><div><b>${avgPlat||'–'}</b><span>ore medie per platino</span></div><div><b>${ptL.length}</b><span>giochi con ore</span></div></div>${topP}</div>`:''}
-  ${byG?`<div class="box"><h3>Platini in corso</h3>${byG}</div>`:''}`;
+  ${byG?`<div class="box"><h3>Platini in corso</h3>${byG}</div>`:''}`+statsExtra(L);
+  syncBadges();
 }
 
 /* ---------- classifica, gruppi, sfide ---------- */
 function lrow(s,i,meAcc){
-  return `<div class="lr${s.accountId===meAcc?' me':''}"><span class="rk">${i+1}</span>${img(s.avatar)?`<img class="av" src="${img(s.avatar)}" alt="" loading="lazy">`:'<i class="av"></i>'}<span class="nm"><b>${esc(s.onlineId)}${s.verified?'<i class="vb" title="Account verificato">✓</i>':'<span class="nv">non verificato</span>'}</b><small>${(s.total||0).toLocaleString('it-IT')} trofei · ${(s.points||0).toLocaleString('it-IT')} punti</small></span><span class="pt"><b>${s.plat||0}</b><small>platini</small></span></div>`;
+  return `<div class="lr${s.accountId===meAcc?' me':''}" data-a="user" data-v="${esc(s.accountId)}" role="button" tabindex="0"><span class="rk">${i+1}</span>${img(s.avatar)?`<img class="av" src="${img(s.avatar)}" alt="" loading="lazy">`:'<i class="av"></i>'}<span class="nm"><b>${esc(s.onlineId)}${s.verified?'<i class="vb" title="Account verificato">✓</i>':'<span class="nv">non verificato</span>'}</b><small>${(s.total||0).toLocaleString('it-IT')} trofei · ${(s.points||0).toLocaleString('it-IT')} punti</small></span><span class="pt"><b>${s.plat||0}</b><small>platini</small></span></div>`;
 }
 async function loadBoard(){
   soc.boardErr='';
@@ -874,8 +1347,11 @@ async function loadGroup(code){
 }
 function renderClass(){
   const el=$('#vClass');
-  const seg=`<div class="seg"><button aria-pressed="${soc.seg==='tutti'}" data-a="seg" data-v="tutti">Tutti</button><button aria-pressed="${soc.seg==='gruppi'}" data-a="seg" data-v="gruppi">Amici e sfide</button></div>`;
+  const sb=auth&&soc.sum?(soc.sum.requests||0)+(soc.sum.unread||0):0;
+  const seg=`<div class="seg">${[['tutti','Classifica'],['gruppi','Sfide'],['amici','Amici'],['forum','Forum']].map(([k,v])=>`<button aria-pressed="${soc.seg===k}" data-a="seg" data-v="${k}">${v}${k==='amici'&&sb?`<i class="sb">${sb>9?'9+':sb}</i>`:''}</button>`).join('')}</div>`;
   const meAcc=auth&&auth.user.accountId;
+  if(soc.seg==='amici'){el.innerHTML=seg+amiciView();if(soc.chat){const l=$('#msgs');if(l&&l.lastElementChild)l.lastElementChild.scrollIntoView({block:'end'})}return}
+  if(soc.seg==='forum'){el.innerHTML=seg+forumView();return}
   if(soc.seg==='tutti'){
     if(!soc.board){el.innerHTML=seg+'<p class="empty">Carico la classifica…</p>';loadBoard();return}
     const b=soc.board.board||[];
@@ -889,7 +1365,7 @@ function renderClass(){
   if(soc.gcode){
     const G=soc.group;
     if(!G){el.innerHTML=seg+'<p class="empty">Carico il gruppo…</p>';return}
-    const share=`Entra nel mio gruppo "${G.name}" su Platini PS5! Vai su https://platini-ps5.vercel.app › Classifica › Amici e sfide › Entra in un gruppo, codice: ${G.code}`;
+    const share=`Entra nel mio gruppo "${G.name}" su Platini PS5! Vai su https://platini-ps5.vercel.app › Community › Sfide › Entra in un gruppo, codice: ${G.code}`;
     const myNp=list().filter(g=>g.np).sort((a,b)=>a.title.localeCompare(b.title,'it'));
     el.innerHTML=seg+`<button class="back" data-a="gback">‹ I miei gruppi</button>
     <div class="box"><h3>${esc(G.name)}</h3><p class="hint">Codice invito</p><div class="codebig">${esc(G.code)}</div><button class="btn" data-a="copy" data-v="${esc(share)}">Copia l'invito da mandare agli amici</button></div>
@@ -953,7 +1429,8 @@ function renderProf(){
   else acc=`<div class="box"><h3>Entra o registrati</h3><p class="hint">Con il tuo nome PSN e una password.</p><ol class="steps"><li>Salvi note e mancabili online, su tutti i tuoi dispositivi</li><li>Entri in classifica</li><li>Crei gruppi e sfide con gli amici</li></ol>
     <div class="row"><button class="btn" data-a="login" data-v="login">Entra</button><button class="btn ghost" data-a="login" data-v="register">Registrati</button></div>
     <p class="hint">Qualcuno ha registrato il tuo profilo? <button data-a="report" style="color:var(--blue2);font-weight:700;padding:0;text-decoration:underline">Segnala</button></p></div>`;
-  el.innerHTML=acc+`<div class="box"><h3>Backup</h3><p class="hint">Copia tutti i dati di questo profilo per conservarli, oppure incolla un backup per ripristinarlo (non cancella niente).</p>
+  if(auth&&!pushState.asked){pushState.asked=true;pushInfo()}
+  el.innerHTML=acc+installBox()+notifBox()+themeBox()+`<div class="box"><h3>Backup</h3><p class="hint">Copia tutti i dati di questo profilo per conservarli, oppure incolla un backup per ripristinarlo (non cancella niente).</p>
   <button class="btn ghost" data-a="copybk">Copia backup</button>
   <textarea id="bk" rows="4" placeholder="Incolla qui un backup"></textarea>
   <button class="btn ghost" data-a="restore">Ripristina backup</button><p class="hint" id="bmsg"></p></div>
@@ -962,7 +1439,7 @@ function renderProf(){
 }
 let login={mode:'login',msg:'',user:''};
 async function finishLogin(r){
-  auth={token:r.token,user:r.user,stats:r.stats};saveAuth();
+  auth={token:r.token,user:r.user,stats:r.stats};saveAuth();startSummary();
   const u=auth.user;
   switchProfile({user:u.onlineId,accountId:u.accountId,avatar:u.avatar,last:psn&&psn.accountId===u.accountId?psn.last:0});
   login={mode:'done',msg:''};drawLogin();soc.board=null;soc.groups=null;
@@ -1063,7 +1540,7 @@ document.addEventListener('click',async e=>{
   if(a==='filt'){filt=v;renderList()}
   else if(a==='open'){open=b.dataset.id;tab='trofei';tf='tutti';go('det')}
   else if(a==='back')go('giochi');
-  else if(a==='nav')go(v);
+  else if(a==='nav'){go(v);if(v==='classifica'&&auth)loadSummary()}
   else if(a==='new')openSheet();
   else if(a==='close')$('#sheet').hidden=true;
   else if(a==='login')openLogin(v);
@@ -1074,7 +1551,7 @@ document.addEventListener('click',async e=>{
   else if(a==='vcheck'){
     b.disabled=true;$('#vmsg').style.color='inherit';$('#vmsg').textContent='Controllo il tuo profilo PSN…';
     try{const r=await api('/api/auth?action=vcheck',{method:'POST'});
-      if(r.verified){auth.user=r.user;saveAuth();soc.board=null;soc.group=null;$('#miscBody').innerHTML='<i class="grab"></i><h2>Account verificato ✓</h2><p>Ora in classifica e nei gruppi hai il segno di verifica. Puoi togliere il codice dalla descrizione del profilo PSN.</p><button class="btn" data-a="mclose">Fatto</button>';renderProf()}
+      if(r.verified){auth.user=r.user;saveAuth();soc.board=null;soc.group=null;soc.forum=null;$('#miscBody').innerHTML='<i class="grab"></i><h2>Account verificato ✓</h2><p>Ora in classifica e nei gruppi hai il segno di verifica. Puoi togliere il codice dalla descrizione del profilo PSN.</p><button class="btn" data-a="mclose">Fatto</button>';renderProf()}
       else{$('#vmsg').style.color='#ff8f9a';$('#vmsg').textContent=r.message;b.disabled=false}}
     catch(err){$('#vmsg').style.color='#ff8f9a';$('#vmsg').textContent=err.message;b.disabled=false}
   }
@@ -1092,7 +1569,36 @@ document.addEventListener('click',async e=>{
     try{const o=JSON.parse($('#bk').value);let n=0;for(const k in o){if(o[k]&&o[k].title){const id=String(o[k].id||k);games[id]=norm(o[k],id);markDirty(id);n++}}save();$('#bmsg').textContent=n?`Ripristinati ${n} giochi.`:'Nessun gioco trovato nel backup.';renderHead()}
     catch(err){$('#bmsg').textContent='Il testo incollato non è un backup valido.'}
   }
-  else if(a==='seg'){soc.seg=v;renderClass()}
+  else if(a==='seg'){if(v==='amici'){soc.chat=null;soc.fr=null}if(v==='forum'){soc.fpost=null;soc.forum=null}soc.seg=v;renderClass();if(auth)loadSummary()}
+  else if(a==='user'){if(v)openUser(v)}
+  else if(a==='uback'){uprof=null;view=prevView==='utente'?'classifica':prevView;render()}
+  else if(a==='freq')relAction('request',v);
+  else if(a==='facc')relAction('accept',v);
+  else if(a==='fdec')relAction('decline',v);
+  else if(a==='fcan')relAction('cancel',v);
+  else if(a==='unfriend'){if(soc.unfAsk!==v){soc.unfAsk=v;renderUser();return}soc.unfAsk=null;relAction('remove',v)}
+  else if(a==='psnsync'){soc.psnMsg='Controllo i tuoi amici PSN…';renderClass();psnSync(true)}
+  else if(a==='chat')openChat(v);
+  else if(a==='chback'){soc.chat=null;soc.chatData=null;soc.fr=null;clearInterval(chPoll);renderClass();loadSummary()}
+  else if(a==='fcat'){soc.fcat=v;soc.forum=null;renderClass()}
+  else if(a==='fnew')openNewPost();
+  else if(a==='fopen')openPost(v);
+  else if(a==='fback'){soc.fpost=null;soc.fpd=null;soc.forum=null;renderClass()}
+  else if(a==='fmore')loadForum(true);
+  else if(a==='rx2'){soc.rx2=soc.rx2===v?null:v;renderClass()}
+  else if(a==='fpreact'){soc.rx2=null;try{await api('/api/forum?action=react',{body:{id:soc.fpost,cid:v||undefined,emoji:b.dataset.e}})}catch(err){alert(err.message)}loadPost()}
+  else if(a==='fdelp'){if(!soc.fdelAsk){soc.fdelAsk=true;renderClass();return}try{await api('/api/forum?action=delete',{body:{id:soc.fpost}});soc.fpost=null;soc.forum=null;renderClass()}catch(err){alert(err.message)}}
+  else if(a==='fdelc'){if(soc.fdelc!==v){soc.fdelc=v;renderClass();return}soc.fdelc=null;try{await api('/api/forum?action=delcomment',{body:{id:soc.fpost,cid:v}})}catch(err){alert(err.message)}loadPost()}
+  else if(a==='frep')openFReport(v);
+  else if(a==='pon')enablePush();
+  else if(a==='poff')disablePush();
+  else if(a==='ptest'){try{await api('/api/push?action=test',{method:'POST'});b.textContent='Inviata ✓'}catch(err){alert(err.message)}}
+  else if(a==='install'){if(installEv){installEv.prompt();installEv=null;renderProf()}}
+  else if(a==='theme'){try{localStorage.setItem(LTH,v)}catch(err){}applyTheme();renderProf()}
+  else if(a==='wrapped')makeWrapped();
+  else if(a==='wshare'){try{await navigator.share({files:[window.__wfile],title:'I miei platini',text:'I miei trofei su Platini PS5 🏆'})}catch(err){}}
+  else if(a==='celclose'){$('#cel').hidden=true}
+  else if(a==='celshare'){$('#cel').hidden=true;makeWrapped()}
   else if(a==='group')loadGroup(v);
   else if(a==='gback'){soc.thread=null;soc.gcode=null;soc.group=null;soc.groups=null;renderClass()}
   else if(a==='leave'){
@@ -1138,9 +1644,19 @@ document.addEventListener('click',async e=>{
 });
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){for(const s of ['#sheet','#loginSheet','#trSheet','#miscSheet'])$(s).hidden=true}
-  if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.tr,.rsi')){e.preventDefault();openTrophy(e.target.dataset.t)}
+  if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.tr,.rsi,.lr')){e.preventDefault();openTrophy(e.target.dataset.t)}
 });
 document.addEventListener('submit',async e=>{
+  {const f=e.target;
+  if(f.id==='ffs'){e.preventDefault();const q=$('#fq').value.trim();if(!q)return;try{soc.fs=(await api('/api/friends?action=search&q='+encodeURIComponent(q))).results}catch(err){soc.fs=[]}renderClass();return}
+  if(f.id==='fmsg'){e.preventDefault();const ta=$('#mtext'),text=ta.value.trim();if(!text||!soc.chat)return;const bt=f.querySelector('.btn');bt.disabled=true;
+    try{const r=await api('/api/friends?action=send',{body:{id:soc.chat,text}});ta.value='';if(soc.chatData){soc.chatData.messages.push(r.message);$('#msgs').innerHTML=msgsHtml();$('#msgs').lastElementChild.scrollIntoView({block:'end'})}}catch(err){alert(err.message)}bt.disabled=false;ta.focus();return}
+  if(f.id==='fnp'){e.preventDefault();$('#npgo').disabled=true;
+    try{const r=await api('/api/forum?action=create',{body:{title:$('#npt').value,cat:$('#npc').value,text:$('#npx').value}});$('#miscSheet').hidden=true;soc.forum=null;openPost(r.id)}catch(err){$('#npm').textContent=err.message;$('#npgo').disabled=false}return}
+  if(f.id==='fpc'){e.preventDefault();const ta=$('#pctext'),text=ta.value.trim();if(!text)return;const bt=f.querySelector('.btn');bt.disabled=true;
+    try{await api('/api/forum?action=comment',{body:{id:soc.fpost,text}});await loadPost();const l=document.querySelector('.cm');if(l&&l.lastElementChild)l.lastElementChild.scrollIntoView({block:'center'})}catch(err){alert(err.message);bt.disabled=false}return}
+  if(f.id==='frp'){e.preventDefault();try{await api('/api/forum?action=report',{body:{id:soc.fpost,cid:f.dataset.cid||undefined,reason:$('#frr').value}});$('#miscBody').innerHTML='<i class="grab"></i><h2>Grazie</h2><p>Segnalazione inviata. Se più persone la segnalano, viene nascosta.</p><button class="btn" data-a="mclose">Chiudi</button>'}catch(err){alert(err.message)}return}
+  }
   e.preventDefault();const f=e.target,g=games[open];
   if(f.id==='fnew'){
     const title=$('#nt').value.trim();if(!title)return;
@@ -1201,6 +1717,7 @@ document.addEventListener('input',e=>{
   else if(f==='diff')$('#dv').textContent=e.target.value;
 });
 document.addEventListener('change',e=>{
+  if(e.target.dataset&&e.target.dataset.np&&pushState.prefs){pushState.prefs[e.target.dataset.np]=e.target.checked;api('/api/push?action=prefs',{body:{prefs:pushState.prefs}}).catch(err=>alert(err.message));return}
   if(e.target.id==='sort'){sort=e.target.value;renderList();return}
   const f=e.target.dataset&&e.target.dataset.f,g=games[open];if(!f||!g)return;
   if(f==='online')g.online=e.target.checked;
@@ -1216,7 +1733,10 @@ for(const id of ['#sheet','#loginSheet','#trSheet','#miscSheet'])$(id).addEventL
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')pushCloud()});
 
 /* ---------- avvio ---------- */
-load();render();
+applyTheme();load();render();
+startSummary();
+if(/[?&]v=/.test(location.search)){const u=location.href;history.replaceState(null,'','/');setTimeout(()=>openLink(u),50)}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&auth){loadSummary();if(psn&&Date.now()-(psn.last||0)>30*60*1000)syncTitles()}});
 if(auth)pullCloud();
 if(psn&&Date.now()-(psn.last||0)>10*60*1000)syncTitles();else{loadAllInBackground();syncStats()}
 }

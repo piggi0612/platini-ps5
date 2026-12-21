@@ -1,0 +1,194 @@
+// Amici, richieste di amicizia, profili degli utenti e chat privata tra amici. Tutto richiede l'accesso.
+//  GET  ?action=summary                → richieste ricevute e messaggi non letti (per i pallini rossi)
+//  GET  ?action=list                   → amici, richieste ricevute e inviate
+//  GET  ?action=user&id=ACCOUNT        → profilo pubblico di un utente registrato
+//  GET  ?action=search&q=NOME          → cerca un utente registrato per nome PSN
+//  GET  ?action=chat&id=ACCOUNT        → messaggi con un amico (e li segna come letti)
+//  POST ?action=request|accept|decline|cancel|remove {id}
+//  POST ?action=send {id,text}         → manda un messaggio a un amico
+//  POST ?action=psnsync                → collega in automatico gli amici PSN già registrati
+import crypto from "node:crypto";
+import { send, fail, PsnError } from "../lib/psn.js";
+import { cmd, pipe, getJSON, mgetJSON } from "../lib/db.js";
+import { requireUser, publicStats } from "../lib/session.js";
+import { notify } from "../lib/notify.js";
+import { parse, cleanText, rateLimit, areFriends, makeFriends, unfriend, chatKey, psnFriendSync } from "../lib/community.js";
+
+const okId = (id) => /^\d{5,25}$/.test(String(id || ""));
+const hashObj = (raw) => {
+  const o = {};
+  for (let i = 0; i < (raw || []).length; i += 2) o[raw[i]] = raw[i + 1];
+  return o;
+};
+
+async function statsList(ids) {
+  const st = await mgetJSON(ids.map((id) => "stats:" + id));
+  return ids.map((id, i) => publicStats(st[i]) || { accountId: id, onlineId: "?", plat: 0, total: 0, points: 0 });
+}
+
+export default async function handler(req, res) {
+  const action = String(req.query.action || "");
+  const body = (req.body && typeof req.body === "object" ? req.body : {}) || {};
+  try {
+    const { accountId: me } = await requireUser(req);
+
+    if (action === "summary") {
+      const [nreq, unread] = await pipe([
+        ["HLEN", "freq:" + me],
+        ["HGETALL", "unread:" + me],
+      ]);
+      const u = hashObj(unread);
+      return send(res, 200, { requests: +nreq || 0, unread: Object.values(u).reduce((a, n) => a + (+n || 0), 0) });
+    }
+
+    if (action === "list") {
+      const [fr, rin, rout, unread, lastSync] = await pipe([
+        ["HGETALL", "fr:" + me],
+        ["HGETALL", "freq:" + me],
+        ["HGETALL", "fout:" + me],
+        ["HGETALL", "unread:" + me],
+        ["GET", "psnfsync:" + me],
+      ]);
+      const F = hashObj(fr),
+        I = hashObj(rin),
+        O = hashObj(rout),
+        U = hashObj(unread);
+      const fids = Object.keys(F);
+      const lasts = fids.length ? await pipe(fids.map((id) => ["LRANGE", chatKey(me, id), -1, -1])) : [];
+      const friends = (await statsList(fids)).map((s, i) => {
+        const meta = parse(F[fids[i]]) || {};
+        const last = parse((lasts[i] || [])[0]);
+        return { ...s, since: meta.since, psn: !!meta.psn, unread: +U[fids[i]] || 0, last: last ? { text: last.text.slice(0, 80), at: last.at, mine: last.by === me } : null };
+      });
+      friends.sort((a, b) => (b.last ? b.last.at : 0) - (a.last ? a.last.at : 0) || b.plat - a.plat);
+      return send(res, 200, {
+        friends,
+        incoming: await statsList(Object.keys(I)),
+        outgoing: await statsList(Object.keys(O)),
+        psnSync: lastSync ? +lastSync : null,
+      });
+    }
+
+    if (action === "user") {
+      const id = String(req.query.id || "");
+      if (!okId(id)) throw new PsnError("bad", "Utente non valido.", 400);
+      const [st, pw, fr, rin, rout] = await Promise.all([getJSON("stats:" + id), cmd("EXISTS", "pw:" + id), cmd("HGET", "fr:" + me, id), cmd("HGET", "freq:" + me, id), cmd("HGET", "fout:" + me, id)]);
+      if (!st || !+pw) throw new PsnError("not_found", "Questo utente non è registrato sul sito.", 404);
+      const plats = Object.entries(st.titles || {})
+        .filter(([, t]) => t[2])
+        .map(([np, t]) => ({ np, name: t[0], date: t[3], icon: /^https:\/\//.test(t[4] || "") ? t[4] : "" }))
+        .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+      const inProgress = Object.values(st.titles || {})
+        .filter((t) => !t[2] && t[1] > 0)
+        .sort((a, b) => String(b[3]).localeCompare(String(a[3])))
+        .slice(0, 6)
+        .map((t) => ({ name: t[0], progress: t[1], icon: /^https:\/\//.test(t[4] || "") ? t[4] : "" }));
+      const rel = id === me ? "me" : fr ? "friend" : rin ? "in" : rout ? "out" : "none";
+      const nfr = await cmd("HLEN", "fr:" + id);
+      return send(res, 200, { user: publicStats(st), badges: st.badges || [], plats: plats.slice(0, 60), platCount: plats.length, inProgress, friends: +nfr || 0, rel });
+    }
+
+    if (action === "search") {
+      const q = String(req.query.q || "").trim().toLowerCase();
+      if (!/^[a-z0-9_-]{3,16}$/.test(q)) return send(res, 200, { results: [] });
+      const id = await cmd("GET", "name:" + q);
+      if (!id || !+(await cmd("EXISTS", "pw:" + id))) return send(res, 200, { results: [] });
+      return send(res, 200, { results: await statsList([String(id)]) });
+    }
+
+    if (action === "chat") {
+      const id = String(req.query.id || "");
+      if (!okId(id) || !(await areFriends(me, id))) throw new PsnError("not_friend", "Potete scrivervi solo se siete amici.", 403);
+      const raw = (await cmd("LRANGE", chatKey(me, id), -150, -1)) || [];
+      await cmd("HDEL", "unread:" + me, id);
+      const [other] = await statsList([id]);
+      return send(res, 200, {
+        friend: other,
+        messages: raw.map(parse).filter(Boolean).map((m) => ({ id: m.id, text: m.text, at: m.at, mine: m.by === me })),
+      });
+    }
+
+    if (req.method !== "POST") throw new PsnError("method", "Richiesta non valida.", 405);
+    const id = String(body.id || "");
+
+    if (action === "psnsync") {
+      const last = +(await cmd("GET", "psnfsync:" + me)) || 0;
+      if (Date.now() - last < 5 * 60 * 1000 && !body.force) return send(res, 200, { added: [], hidden: false, skipped: true });
+      return send(res, 200, await psnFriendSync(me));
+    }
+
+    if (!okId(id) || id === me) throw new PsnError("bad", "Utente non valido.", 400);
+
+    if (action === "request") {
+      if (!+(await cmd("EXISTS", "pw:" + id))) throw new PsnError("not_found", "Questo utente non è registrato sul sito.", 404);
+      if (await areFriends(me, id)) return send(res, 200, { ok: true, rel: "friend" });
+      // se mi aveva già chiesto l'amicizia, diventiamo amici subito
+      if (await cmd("HGET", "freq:" + me, id)) {
+        await makeFriends(me, id);
+        const st = (await getJSON("stats:" + me)) || {};
+        await notify(id, "amici", { title: "Amicizia accettata 🤝", body: `${st.onlineId || "Un utente"} ha accettato la tua richiesta.`, url: "/?v=amici", tag: "amici" });
+        return send(res, 200, { ok: true, rel: "friend" });
+      }
+      await rateLimit("freq:" + me, 30, 3600, "Hai mandato troppe richieste: riprova tra un'ora.");
+      if ((+(await cmd("HLEN", "fout:" + me)) || 0) >= 100) throw new PsnError("too_many", "Hai troppe richieste in attesa: annullane qualcuna.", 400);
+      const now = String(Date.now());
+      await pipe([
+        ["HSET", "freq:" + id, me, now],
+        ["HSET", "fout:" + me, id, now],
+      ]);
+      const st = (await getJSON("stats:" + me)) || {};
+      await notify(id, "amici", { title: "Richiesta di amicizia 👋", body: `${st.onlineId || "Un utente"} vuole essere tuo amico su Platini PS5.`, url: "/?v=amici", tag: "amici" });
+      return send(res, 200, { ok: true, rel: "out" });
+    }
+
+    if (action === "accept") {
+      if (!(await cmd("HGET", "freq:" + me, id))) throw new PsnError("not_found", "Questa richiesta non c'è più.", 404);
+      await makeFriends(me, id);
+      const st = (await getJSON("stats:" + me)) || {};
+      await notify(id, "amici", { title: "Amicizia accettata 🤝", body: `${st.onlineId || "Un utente"} ha accettato la tua richiesta.`, url: "/?v=amici", tag: "amici" });
+      return send(res, 200, { ok: true, rel: "friend" });
+    }
+
+    if (action === "decline") {
+      await pipe([
+        ["HDEL", "freq:" + me, id],
+        ["HDEL", "fout:" + id, me],
+      ]);
+      return send(res, 200, { ok: true, rel: "none" });
+    }
+
+    if (action === "cancel") {
+      await pipe([
+        ["HDEL", "fout:" + me, id],
+        ["HDEL", "freq:" + id, me],
+      ]);
+      return send(res, 200, { ok: true, rel: "none" });
+    }
+
+    if (action === "remove") {
+      await unfriend(me, id);
+      return send(res, 200, { ok: true, rel: "none" });
+    }
+
+    if (action === "send") {
+      if (!(await areFriends(me, id))) throw new PsnError("not_friend", "Potete scrivervi solo se siete amici.", 403);
+      const text = cleanText(body.text, 1000);
+      if (!text) throw new PsnError("empty", "Scrivi qualcosa.", 400);
+      await rateLimit("chat:" + me, 30, 60, "Stai scrivendo troppo in fretta: aspetta un minuto.");
+      const msg = { id: crypto.randomBytes(6).toString("hex"), by: me, text, at: Date.now() };
+      const k = chatKey(me, id);
+      await pipe([
+        ["RPUSH", k, JSON.stringify(msg)],
+        ["LTRIM", k, -500, -1],
+        ["HINCRBY", "unread:" + id, me, 1],
+      ]);
+      const st = (await getJSON("stats:" + me)) || {};
+      await notify(id, "chat", { title: `💬 ${st.onlineId || "Nuovo messaggio"}`, body: text, url: "/?v=chat&id=" + me, tag: "chat-" + me });
+      return send(res, 200, { ok: true, message: { id: msg.id, text, at: msg.at, mine: true } });
+    }
+
+    throw new PsnError("bad_action", "Azione non valida.", 400);
+  } catch (err) {
+    fail(res, err);
+  }
+}

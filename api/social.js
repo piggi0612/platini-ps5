@@ -11,6 +11,7 @@ import crypto from "node:crypto";
 import { send, fail, PsnError } from "../lib/psn.js";
 import { cmd, pipe, getJSON, setJSON, mgetJSON } from "../lib/db.js";
 import { requireUser, refreshStats, publicStats } from "../lib/session.js";
+import { notifyMany } from "../lib/notify.js";
 
 const STALE = 30 * 60 * 1000;
 const EMOJIS = ["👍", "🔥", "😂", "🏆", "😮", "💪"];
@@ -189,6 +190,7 @@ export default async function handler(req, res) {
       const me = (await getJSON("stats:" + accountId)) || {};
       const id = crypto.randomBytes(6).toString("hex");
       await cmd("HSET", ckey(g.code, c.id), id, JSON.stringify({ id, by: accountId, onlineId: me.onlineId || "", text, at: Date.now(), r: {} }));
+      await notifyMany(g.members, accountId, "commenti", { title: `💬 ${me.onlineId || "Nuovo messaggio"} · ${c.name}`, body: text, url: "/?v=thread&code=" + g.code + "&id=" + c.id, tag: "th-" + c.id });
       return send(res, 200, { ok: true, id });
     }
 
@@ -277,6 +279,8 @@ export default async function handler(req, res) {
         ends: days ? Date.now() + days * 86400000 : null,
       });
       await setJSON("group:" + g.code, g);
+      const who = (await getJSON("stats:" + accountId)) || {};
+      await notifyMany(g.members, accountId, "sfide", { title: "⚔️ Nuova sfida in " + g.name, body: `${who.onlineId || "Qualcuno"} vi sfida: chi platina prima ${gname || "il gioco"}?`, url: "/?v=group&code=" + g.code, tag: "group-" + g.code });
       return send(res, 200, { ok: true });
     }
 

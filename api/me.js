@@ -18,6 +18,18 @@ export default async function handler(req, res) {
       return send(res, 200, data);
     }
 
+    if (req.method === "POST" && req.query.action === "badges") {
+      // traguardi calcolati dall'app (mostrati nel profilo pubblico)
+      const ok = /^[a-z0-9_]{2,20}$/;
+      const badges = [...new Set((Array.isArray((req.body || {}).badges) ? req.body.badges : []).map(String).filter((b) => ok.test(b)))].slice(0, 40);
+      const st = await getJSON("stats:" + accountId);
+      if (st) {
+        st.badges = badges;
+        await setJSON("stats:" + accountId, st);
+      }
+      return send(res, 200, { ok: true });
+    }
+
     if (req.method === "POST" && req.query.action === "sync") {
       const stats = await refreshStats(accountId, user);
       return send(res, 200, { stats: publicStats(stats) });
