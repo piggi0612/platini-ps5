@@ -719,6 +719,7 @@ function renderClass(){
       return `<div class="box ch"><div class="chh">${img(c.icon)?`<img src="${img(c.icon)}" alt="">`:''}<div><b>${esc(c.name)}</b><small>${c.ends?(ended?'Finita il ':'Scade il ')+fmtDate(c.ends):'Senza scadenza'}${win?` · 👑 ${esc(win.onlineId)} ha platinato per primo`:''}</small></div></div>
       ${c.rows.map((r,i)=>`<div class="cr"><span class="${r.plat?'crown':''}">${r.plat?(i===0?'👑':'🏆'):i+1}</span><span>${esc(r.onlineId)}${r.started?'':' <span class="hint">· non ancora iniziato</span>'}</span><b>${r.plat?'Platinato':r.progress+'%'}</b><span class="bar${r.plat?' goldbar':''}"><i style="width:${r.plat?100:r.progress}%"></i></span></div>`).join('')}
       ${c.by===meAcc||G.owner?`<button class="btn ghost" data-a="endch" data-v="${esc(c.id)}" style="min-height:38px;font-size:14px">Togli la sfida</button>`:''}</div>`}).join(''):'<p class="hint" style="margin-bottom:12px">Nessuna sfida ancora: creane una qui sotto.</p>'}
+    ${ideasBox(G)}
     <form id="fch" class="box"><h3>Nuova sfida</h3>
       <label class="hint">Gioco<input id="chq" required placeholder="Scrivi il nome, es. Astro Bot" autocomplete="off" role="combobox" aria-controls="chsug" aria-expanded="false"></label>
       <div id="chsug" class="sug" role="listbox" hidden></div>
@@ -733,6 +734,27 @@ function renderClass(){
     +`<div class="gl">${soc.groups.length?soc.groups.map(g=>`<button class="gbtn" data-a="group" data-v="${esc(g.code)}"><b>${esc(g.name)}</b><small>${g.members} ${g.members===1?'persona':'persone'} · ${g.challenges} sfid${g.challenges===1?'a':'e'}</small><span>›</span></button>`).join(''):'<p class="hint">Non sei ancora in nessun gruppo.</p>'}</div>
     <form id="fgc" class="box" style="margin-top:14px"><h3>Crea un gruppo</h3><input id="gcn" placeholder="Nome del gruppo, es. I cacciatori di platini" maxlength="40" autocomplete="off"><button class="btn">Crea</button></form>
     <form id="fgj" class="box"><h3>Entra in un gruppo</h3><input id="gjc" placeholder="Codice invito, es. K7M2QX" maxlength="6" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:2px"><button class="btn ghost">Entra</button></form>`;
+}
+
+/* ---------- idee per le sfide ---------- */
+// giochi PS5 noti per avere un platino divertente e alla portata
+const FUN_PLATS=[
+  ['ASTRO BOT','Allegro, pieno di sorprese e senza trofei frustranti'],
+  ["Marvel's Spider-Man 2",'Volteggiare per New York è un piacere: il platino arriva giocando'],
+  ['Ratchet & Clank: Rift Apart','Azione e armi folli, platino rilassato'],
+  ["Sackboy: A Big Adventure",'Perfetto da fare in coppia con un amico'],
+  ['It Takes Two','Si gioca in due: ideale per una sfida tra amici'],
+  ['Stray','Breve e originale: giochi nei panni di un gatto'],
+  ['Ghost of Tsushima',"Un mondo bellissimo da esplorare, platino senza stress"],
+  ['Kena: Bridge of Spirits','Avventura colorata con qualche sfida in più']
+];
+function ideasBox(G){
+  const ideas=G.ideas||[];
+  return `<div class="box"><h3>Idee per la prossima sfida</h3>
+  ${ideas.length?`<p class="hint">Giochi che avete iniziato in più persone e che nessuno ha ancora platinato:</p><div class="gl">${ideas.map(i=>`<button class="gbtn" data-a="idea" data-v="${esc(i.name)}">${img(i.icon)?`<img src="${img(i.icon)}" alt="" style="width:44px;height:44px;border-radius:10px;object-fit:cover">`:''}<b>${esc(i.name)}</b><small>${i.players} di voi · media ${i.avg}%</small></button>`).join('')}</div>`:'<p class="hint">Quando più persone del gruppo avranno iniziato lo stesso gioco, lo vedrai qui.</p>'}
+  <p class="hint" style="margin-top:6px">Platini consigliati, divertenti e alla portata:</p>
+  <div class="chips" style="flex-wrap:wrap">${FUN_PLATS.map(([n,why])=>`<button class="chip" data-a="idea" data-v="${esc(n)}" title="${esc(why)}">${esc(n)}</button>`).join('')}</div>
+  <p class="hint">Tocca un'idea per metterla nella sfida qui sotto.</p></div>`;
 }
 
 /* ---------- profilo e accesso ---------- */
@@ -883,6 +905,7 @@ document.addEventListener('click',async e=>{
   else if(a==='mclose')$('#miscSheet').hidden=true;
   else if(a==='logout'){try{await api('/api/auth?action=logout',{method:'POST'})}catch(err){}logoutLocal();render()}
   else if(a==='sync'){syncTitles();if(auth)syncStats(true)}
+  else if(a==='idea'){const i=$('#chq');if(i){i.value=v;i.scrollIntoView({behavior:'smooth',block:'center'});const sg=$('#chsug');if(sg){sg.hidden=true;sg.innerHTML=''}}}
   else if(a==='chpick'){$('#chq').value=v;$('#chsug').hidden=true;$('#chsug').innerHTML=''}
   else if(a==='pick'){$('#nt').value=v;hideSug();$('#nd').focus()}
   else if(a==='copy')copyText(v,b);

@@ -112,7 +112,26 @@ export default async function handler(req, res) {
         rows.sort((a, b) => (b.plat - a.plat) || (a.plat && b.plat ? String(a.platDate).localeCompare(String(b.platDate)) : 0) || b.progress - a.progress);
         return { ...c, rows };
       });
-      return send(res, 200, { code: g.code, name: g.name, owner: g.owner === accountId, members, challenges });
+      // idee: giochi iniziati da almeno 2 membri che nessuno ha ancora platinato (esclusi quelli già in sfida)
+      const inChallenge = new Set((g.challenges || []).map((c) => c.np || fold(c.name)));
+      const common = new Map();
+      for (const st of stats) {
+        if (!st || !st.titles) continue;
+        for (const [np, t] of Object.entries(st.titles)) {
+          if (inChallenge.has(np) || inChallenge.has(fold(t[0]))) continue;
+          const e = common.get(np) || { np, name: t[0], icon: t[4] || "", players: 0, plat: false, avg: 0 };
+          e.players++;
+          e.avg += t[1] || 0;
+          if (t[2]) e.plat = true;
+          common.set(np, e);
+        }
+      }
+      const ideas = [...common.values()]
+        .filter((e) => e.players >= 2 && !e.plat)
+        .map((e) => ({ np: e.np, name: e.name, icon: /^https:\/\//.test(e.icon) ? e.icon : "", players: e.players, avg: Math.round(e.avg / e.players) }))
+        .sort((a, b) => b.players - a.players || b.avg - a.avg)
+        .slice(0, 6);
+      return send(res, 200, { code: g.code, name: g.name, owner: g.owner === accountId, members, challenges, ideas });
     }
 
     if (req.method !== "POST") throw new PsnError("method", "Richiesta non valida.", 405);
