@@ -129,8 +129,8 @@ input::placeholder,textarea::placeholder{color:#5d6886}
 .big span{color:var(--mut)}
 .tcs{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:#cfd8ee;margin-top:10px}
 .tc{display:inline-flex;align-items:center;gap:6px}
-.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:14px 0;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px}
-.tabs button{min-height:40px;border-radius:999px;font-weight:700;color:var(--mut);font-size:15px}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:14px 0;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px}
+.tabs button{min-height:40px;border-radius:999px;font-weight:700;color:var(--mut);font-size:14px}
 .tabs button[aria-pressed=true]{background:#fff;color:#05070f}
 .tl{display:grid;gap:8px;margin:6px 0 16px}
 .tr{display:flex;align-items:center;gap:12px;background:linear-gradient(180deg,var(--card),#0c1222);border:1px solid var(--line);border-radius:16px;padding:10px 8px 10px 10px;cursor:pointer}
@@ -244,6 +244,21 @@ code{overflow-wrap:anywhere;background:var(--card2);padding:1px 6px;border-radiu
 .norec span{color:#ffd0d5;font-size:15px}
 .vb{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#2f8cff;color:#fff;font-size:11px;font-weight:800;margin-left:6px;vertical-align:middle;box-shadow:0 0 10px #2f8cff88}
 .nv{font-size:11px;color:var(--mut);font-weight:600;margin-left:6px;border:1px solid var(--line);border-radius:6px;padding:0 5px}
+.rm{display:grid;gap:12px;margin-bottom:14px}
+.rs{background:linear-gradient(180deg,var(--card),#0c1222);border:1px solid var(--line);border-radius:18px;padding:14px;display:grid;gap:8px}
+.rs.done{opacity:.6}
+.rsh{display:flex;gap:12px;align-items:center}
+.rsn{width:36px;height:36px;border-radius:50%;flex:none;display:grid;place-items:center;font:700 20px/1 "Saira Condensed",sans-serif;background:#0d2c5c;color:#8cc0ff;box-shadow:0 0 14px #2f8cff44}
+.rs.done .rsn{background:#0f3d2a;color:var(--ok)}
+.rsh div{flex:1;display:grid}.rsh b{font:700 20px/1.1 "Saira Condensed",sans-serif}.rsh small{color:var(--mut);font-size:13px}
+.rsi{display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid #ffffff0d;cursor:pointer}
+.rsi .dot{width:12px;height:12px}
+.rsi span{flex:1;font-size:15px}.rsi em{font-style:normal;font-size:12px;color:var(--mut)}
+.rsi.ok span{text-decoration:line-through;color:var(--mut)}
+.opt{display:grid;gap:8px}
+.opt label{display:flex!important;gap:10px;align-items:flex-start;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:12px;font-weight:600}
+.opt input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--blue2);margin-top:1px}
+.opt small{display:block;color:var(--mut);font-weight:500;font-size:13px}
 .steps{margin:0;padding-left:20px;color:#cfd8ee;font-size:15px;display:grid;gap:6px}
 </style>
 <nav class="nav" aria-label="Sezioni"><div>
@@ -602,6 +617,8 @@ function renderDet(){
       <textarea id="bulk" rows="6" placeholder="Il platino | platino&#10;Primo boss | bronzo | Sconfiggi il primo boss&#10;Collezionista | oro | Trova tutti gli oggetti | M"></textarea>
       <button class="btn" data-a="bulk">Importa trofei</button></details>`;
     else if(psn&&!(st&&st.state==='run'))body+=`<button class="btn ghost" data-a="psntr" style="width:100%;margin-bottom:14px">Ricarica i trofei dal PSN</button>`;
+  }else if(tab==='roadmap'){
+    body=(loading[g.id]&&loading[g.id].state==='run'?'<div class="box gen"><h3>Carico i trofei dal PSN…</h3><span class="bar"><i class="run"></i></span></div>':'')+roadmapView(g);
   }else if(tab==='info'){
     body=`<div class="box form">
       <label>Titolo<input data-f="title" value="${esc(g.title)}" autocomplete="off"></label>
@@ -626,7 +643,79 @@ function renderDet(){
       <form id="flk"><input id="lkn" placeholder="Nome (es. Guida PowerPyx)" autocomplete="off"><input id="lku" type="url" placeholder="https://…" required autocomplete="off"><button class="btn">Salva link</button></form></div>`;
   }
   $('#vDet').innerHTML=`<div class="dh">${img(g.icon)?`<div class="bgimg" style="background-image:url('${img(g.icon)}')"></div>`:''}<button class="back" data-a="back">‹ Giochi</button><div class="dtop">${img(g.icon)?`<img src="${img(g.icon)}" alt="">`:''}<div><h2 id="dt">${esc(g.title)}</h2>${g.platform?`<small>${esc(g.platform.replace(',',' · '))}${g.np?' · dal PSN':''}</small>`:''}</div></div><div class="big"><b>${p}%</b><span>${t?`${d} di ${t} trofei · `:''}${ST[g.status]}</span></div><div class="bar${g.status==='plat'?' goldbar':''}"><i style="width:${p}%"></i></div><div class="tcs">${by}</div></div>
-  <nav class="tabs">${[['trofei','Trofei'],['info','Info'],['note','Note e guide']].map(([k,v])=>`<button aria-pressed="${tab===k}" data-a="tab" data-v="${k}">${v}</button>`).join('')}</nav>${body}`;
+  <nav class="tabs">${[['trofei','Trofei'],['roadmap','Roadmap'],['info','Info'],['note','Guide']].map(([k,v])=>`<button aria-pressed="${tab===k}" data-a="tab" data-v="${k}">${v}</button>`).join('')}</nav>${body}`;
+}
+
+/* ---------- roadmap: ordine consigliato per il platino ---------- */
+const LR='platini-roadmap-v1';
+let rmPrefs=null;try{rmPrefs=JSON.parse(localStorage.getItem(LR)||'null')}catch(e){}
+const RX={
+  story:/\b(capitol|storia|prologo|epilogo|finale|completa (il|la) (gioco|storia|campagna)|finisci il gioco|atto|missione principale|sconfiggi|chapter|story|complete the game|beat the game|defeat)/i,
+  collect:/\b(tutt[ieao]|raccogli|trova|colleziona|collezionabil|ottieni ogni|completa (tutt|ogni)|100%|ogni |all |collect|find every|every )/i,
+  hard:/\b(difficolt|senza (morire|subire|essere)|difficile|estrem|incubo|hardcore|grounded|speedrun|in meno di|livello massimo|perfett|no damage|without dying|hard mode)/i,
+  online:/\b(online|multigiocatore|multiplayer|partit[ae] classificat|cooperativ|co-op|pvp|classificat)/i
+};
+function classify(x){
+  const t=(x.name+' '+x.desc);
+  if(x.type==='platino')return 'plat';
+  if(RX.online.test(t))return 'online';
+  if(RX.hard.test(t)||(x.rate!=null&&x.rate<3))return 'hard';
+  if(RX.collect.test(t))return 'collect';
+  if(RX.story.test(t)||(x.rate!=null&&x.rate>=60))return 'story';
+  return 'other';
+}
+const STEP_INFO={
+  miss:['Trofei mancabili','Falli per primi: se li perdi potresti dover ricominciare.'],
+  online:['Trofei online','Meglio subito: i server possono chiudere.'],
+  story:['Storia','Gioca la storia: questi arrivano quasi da soli.'],
+  collect:['Collezionabili e completamento','Le cose lunghe: oggetti, attività, 100%.'],
+  hard:['Sfide difficili','I trofei più tosti e rari.'],
+  other:['Tutto il resto','Trofei vari da sistemare.'],
+  easy:['Dal più facile al più difficile','In ordine di quanti giocatori li hanno ottenuti.'],
+  plat:['Il platino','Arriva da solo quando hai tutti gli altri.']
+};
+function buildRoadmap(g,P){
+  let T=g.trophies.filter(x=>P.dlc||isBase(x));
+  const byEase=(a,b)=>(b.rate??50)-(a.rate??50),byHard=(a,b)=>(a.rate??50)-(b.rate??50);
+  const steps=[],used=new Set();
+  const take=(key,arr,sorter)=>{const a=arr.filter(x=>!used.has(x.id));if(!a.length)return;a.sort(sorter||byEase);a.forEach(x=>used.add(x.id));steps.push({key,items:a})};
+  const cls=Object.fromEntries(T.map(x=>[x.id,classify(x)]));
+  const of=k=>T.filter(x=>cls[x.id]===k);
+  if(P.miss==='first')take('miss',T.filter(x=>x.miss));
+  if(P.online==='first')take('online',of('online'));
+  const order={story:['story','collect','other','hard'],easy:['easy'],long:['collect','story','other','hard'],hard:['hard','story','collect','other']}[P.style]||['story','collect','other','hard'];
+  for(const k of order){
+    if(k==='easy')take('easy',T.filter(x=>cls[x.id]!=='plat'&&!(P.online==='last'&&cls[x.id]==='online')),byEase);
+    else take(k,of(k),k==='hard'?(P.style==='hard'?byHard:byEase):byEase);
+  }
+  if(P.online==='last')take('online',of('online'));
+  take('other',T.filter(x=>cls[x.id]!=='plat'));
+  take('plat',of('plat'));
+  return steps;
+}
+function roadmapView(g){
+  if(!g.trophies.length)return `<div class="box"><p class="hint">${g.np?'Sto caricando i trofei: la roadmap arriva appena sono pronti.':'Aggiungi i trofei di questo gioco per avere la roadmap.'}</p></div>`;
+  if(!rmPrefs)return `<div class="box"><h3>La tua roadmap</h3><p class="hint">Prima di creare l'ordine dei trofei rispondi a qualche domanda su come ti piace platinare: la roadmap si adatta a te.</p><button class="btn" data-a="rmprefs">Rispondi (30 secondi)</button></div>`;
+  const P=rmPrefs,steps=buildRoadmap(g,P);
+  const lbl={story:'seguendo la storia',easy:'dal più facile',long:'prima le cose lunghe',hard:'prima le più difficili'}[P.style];
+  let n=0;
+  return `<p class="hint">Ordine pensato <b>${lbl}</b>${P.miss==='first'?', mancabili subito':''}${P.online==='first'?', online per primi':P.online==='last'?', online alla fine':''}${P.dlc?', DLC inclusi':''}. <button data-a="rmprefs" style="color:var(--blue2);font-weight:700;padding:0;text-decoration:underline">Cambia preferenze</button></p>
+  <div class="rm">${steps.map(st=>{n++;const [t,d]=STEP_INFO[st.key];const done=st.items.filter(x=>x.done).length,all=st.items.length,ok=done===all;
+    return `<div class="rs${ok?' done':''}"><div class="rsh"><span class="rsn">${ok?'✓':n}</span><div><b>${t}</b><small>${d} · ${done}/${all}</small></div></div>
+    ${st.items.map(x=>`<div class="rsi${x.done?' ok':''}" data-a="tr" data-t="${esc(x.id)}" role="button" tabindex="0"><i class="dot t-${x.type}"></i><span>${esc(x.name)}</span>${x.miss?'<em style="color:#ff8f9a">mancabile</em>':''}${x.rate!=null?`<em>${fmtRate(x.rate)}%</em>`:''}</div>`).join('')}</div>`}).join('')}</div>
+  <p class="hint">La roadmap è calcolata dai dati dei trofei (rarità, mancabili, descrizioni): è un aiuto, non una regola.${g.guide&&g.guide.url?` Per l'ordine scritto da un esperto guarda la <a href="${esc(g.guide.url)}" target="_blank" rel="noopener">roadmap di PowerPyx</a>.`:''}</p>`;
+}
+function openRmPrefs(){
+  const P=rmPrefs||{style:'story',miss:'first',online:'first',dlc:false};
+  const q=(name,opts)=>`<div class="opt">${opts.map(([v,t,d])=>`<label><input type="radio" name="${name}" value="${v}"${String(P[name])===String(v)?' checked':''}><span>${t}<small>${d}</small></span></label>`).join('')}</div>`;
+  $('#miscBody').innerHTML=`<i class="grab"></i><h2>Come ti piace platinare?</h2>
+  <form id="frm" style="display:grid;gap:14px">
+  <h3>1. Da dove vuoi partire?</h3>${q('style',[['story','Seguendo la storia','Prima giochi, poi sistemi il resto'],['easy','Dal più facile','Tanti trofei subito, i difficili alla fine'],['long','Prima le cose lunghe','Collezionabili e grind mentre giochi'],['hard','Prima i più difficili','Togli subito il pensiero più grosso']])}
+  <h3>2. Trofei mancabili?</h3>${q('miss',[['first','Subito (consigliato)','Così non rischi di perderli'],['mix','Quando capitano','Nell\'ordine normale']])}
+  <h3>3. Trofei online?</h3>${q('online',[['first','Per primi','I server potrebbero chiudere'],['mix','Quando capitano',''],['last','Alla fine','']])}
+  <h3>4. DLC?</h3>${q('dlc',[['false','Solo il gioco base','Quello che serve per il platino'],['true','Includi anche i DLC','Per il 100%']])}
+  <div class="row"><button type="button" class="btn ghost" data-a="mclose">Annulla</button><button class="btn">Crea la roadmap</button></div></form>`;
+  $('#miscSheet').hidden=false;
 }
 
 /* ---------- scheda del trofeo ---------- */
@@ -891,6 +980,7 @@ document.addEventListener('click',async e=>{
   else if(a==='login')openLogin(v);
   else if(a==='lmode'){login.mode=v;login.msg='';login.user=$('#lu')?$('#lu').value:login.user;drawLogin()}
   else if(a==='delacc')openDelete();
+  else if(a==='rmprefs')openRmPrefs();
   else if(a==='vstart')openVerify();
   else if(a==='vcheck'){
     b.disabled=true;$('#vmsg').style.color='inherit';$('#vmsg').textContent='Controllo il tuo profilo PSN…';
@@ -946,7 +1036,7 @@ document.addEventListener('click',async e=>{
 });
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){for(const s of ['#sheet','#loginSheet','#trSheet','#miscSheet'])$(s).hidden=true}
-  if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.tr')){e.preventDefault();openTrophy(e.target.dataset.t)}
+  if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.tr,.rsi')){e.preventDefault();openTrophy(e.target.dataset.t)}
 });
 document.addEventListener('submit',async e=>{
   e.preventDefault();const f=e.target,g=games[open];
@@ -964,6 +1054,11 @@ document.addEventListener('submit',async e=>{
     $('#dgo').disabled=true;$('#dmsg').textContent='Cancello…';
     try{await api('/api/auth?action=delete',{body:{password:$('#dp').value}});const acc=auth.user.accountId;logoutLocal();try{localStorage.removeItem(LS+':'+acc)}catch(e){}switchProfile(null);$('#miscSheet').hidden=true;go('profilo');setSync('Account cancellato.')}
     catch(err){$('#dmsg').textContent=err.message;$('#dgo').disabled=false}
+  }else if(f.id==='frm'){
+    const v=n=>(f.querySelector(`input[name=${n}]:checked`)||{}).value;
+    rmPrefs={style:v('style')||'story',miss:v('miss')||'first',online:v('online')||'first',dlc:v('dlc')==='true'};
+    try{localStorage.setItem(LR,JSON.stringify(rmPrefs))}catch(e){}
+    $('#miscSheet').hidden=true;tab='roadmap';renderDet();
   }else if(f.id==='frep'){
     $('#rgo').disabled=true;
     try{await api('/api/auth?action=report',{body:{user:$('#ru').value.trim(),message:$('#rm').value}});$('#miscBody').innerHTML='<i class="grab"></i><h2>Grazie</h2><p>Segnalazione inviata.</p><button class="btn" data-a="mclose">Chiudi</button>'}
