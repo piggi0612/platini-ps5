@@ -761,7 +761,8 @@ function drawLogin(){
     <label>Password<input id="lp" type="password" required minlength="${reg?8:1}" autocomplete="${reg?'new-password':'current-password'}" placeholder="${reg?'Almeno 8 caratteri':''}"></label>
     ${reg?`<label>Ripeti la password<input id="lp2" type="password" required minlength="8" autocomplete="new-password"></label>
     <label class="cb"><input type="checkbox" id="lpriv" required> <span>Ho letto l'<a href="/privacy.html" target="_blank" rel="noopener">informativa privacy</a></span></label>
-    <p class="hint">Scegli una password che non usi altrove. Non c'è il recupero password: segnatela.</p>`:''}
+    <p class="hint" style="color:#ffd76b;font-weight:600">⚠ Non usare la password del tuo account PlayStation (PSN)! Inventane una nuova, solo per questo sito.</p>
+    <p class="hint">Non c'è il recupero password: segnatela.</p>`:`<p class="hint">È la password che hai scelto registrandoti qui, <b>non</b> quella del tuo account PlayStation.</p>`}
     <p class="hint" id="lmsg" style="color:${L.msg?'#ff8f9a':'inherit'}">${esc(L.msg)}</p>
     <div class="row"><button type="button" class="btn ghost" data-a="lclose">Annulla</button><button class="btn" id="lgo">${reg?'Registrati':'Entra'}</button></div>
   </form>`;
