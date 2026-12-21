@@ -53,6 +53,7 @@ export default async function handler(req, res) {
       checkName(name);
       checkPw(body.password);
       if (body.privacy !== true) throw new PsnError("privacy", "Per registrarti devi accettare l'informativa privacy.", 400);
+      if (body.age14 !== true) throw new PsnError("age", "Per registrarti devi avere almeno 14 anni.", 400);
       const profile = await findProfile(name);
       const accountId = String(profile.accountId);
       if (await cmd("EXISTS", "pw:" + accountId))

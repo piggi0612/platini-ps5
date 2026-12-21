@@ -11,8 +11,16 @@
 <meta name="description" content="Tieni traccia dei trofei dei tuoi giochi PS5 e arriva al platino: trofei dal PSN, mancabili, guide, classifica e sfide con gli amici.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%2305070f'/%3E%3Cpath fill='%23c9d8f0' d='M30 18h40v7h12c0 15-7 24-17 26-3 7-7 10-10 12v10h10v8H35v-8h10V63c-3-2-7-5-10-12-10-2-17-11-17-26h12zm0 14h-5c1 8 3 12 7 14-1-4-2-9-2-14zm40 0c0 5-1 10-2 14 4-2 6-6 7-14z'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%2305070f'/%3E%3Cpath fill='%23c9d8f0' d='M30 18h40v7h12c0 15-7 24-17 26-3 7-7 10-10 12v10h10v8H35v-8h10V63c-3-2-7-5-10-12-10-2-17-11-17-26h12zm0 14h-5c1 8 3 12 7 14-1-4-2-9-2-14zm40 0c0 5-1 10-2 14 4-2 6-6 7-14z'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* caratteri serviti dal sito stesso (nessuna richiesta a Google Fonts) */
+@font-face{font-family:"Saira Condensed";font-weight:500;font-display:swap;src:url(/fonts/saira-condensed-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Saira Condensed";font-weight:600;font-display:swap;src:url(/fonts/saira-condensed-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Saira Condensed";font-weight:700;font-display:swap;src:url(/fonts/saira-condensed-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:Figtree;font-weight:400;font-display:swap;src:url(/fonts/figtree-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Figtree;font-weight:500;font-display:swap;src:url(/fonts/figtree-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:Figtree;font-weight:600;font-display:swap;src:url(/fonts/figtree-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Figtree;font-weight:700;font-display:swap;src:url(/fonts/figtree-latin-700-normal.woff2) format("woff2")}
+</style>
 <style>
 :root{color-scheme:dark;--bg:#05070f;--bg2:#0a1020;--card:#0f1628;--card2:#141d33;--line:#1f2a45;--ink:#eef3ff;--mut:#8f9bbb;--blue:#0070d1;--blue2:#2f8cff;--glow:#3d7bff;--acc:#f2c14e;--pl:#c9d8f0;--au:#e8b440;--ag:#b8c0cc;--br:#c58149;--red:#ff4d5e;--ok:#3ddc97;--safe-b:env(safe-area-inset-bottom);--safe-t:env(safe-area-inset-top)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -767,6 +775,7 @@ function drawLogin(){
     <label>Il tuo nome PSN (ID online)<input id="lu" required value="${esc(L.user||'')}" placeholder="Es. Jacopo_Gamer" autocomplete="username" autocapitalize="off" spellcheck="false"></label>
     <label>Password<input id="lp" type="password" required minlength="${reg?8:1}" autocomplete="${reg?'new-password':'current-password'}" placeholder="${reg?'Almeno 8 caratteri':''}"></label>
     ${reg?`<label>Ripeti la password<input id="lp2" type="password" required minlength="8" autocomplete="new-password"></label>
+    <label class="cb"><input type="checkbox" id="lage" required> <span>Ho almeno <b>14 anni</b></span></label>
     <label class="cb"><input type="checkbox" id="lpriv" required> <span>Ho letto l'<a href="/privacy.html" target="_blank" rel="noopener">informativa privacy</a></span></label>
     <p class="hint" style="color:#ffd76b;font-weight:600">⚠ Non usare la password del tuo account PlayStation (PSN)! Inventane una nuova, solo per questo sito.</p>
     <div class="norec"><b>⚠ LA PASSWORD NON SI PUÒ RECUPERARE</b><span>Se la dimentichi o la perdi, non c'è nessun modo per riaverla e perderai l'accesso all'account. Scrivila in un posto sicuro.</span></div>
@@ -910,7 +919,7 @@ document.addEventListener('submit',async e=>{
     const u=$('#lu').value.trim(),pw=$('#lp').value,reg=login.mode==='register';login.user=u;
     if(reg&&pw!==$('#lp2').value){login.msg='Le due password non sono uguali.';drawLogin();return}
     $('#lgo').disabled=true;$('#lmsg').style.color='inherit';$('#lmsg').textContent=reg?'Creo il tuo account…':'Entro…';
-    try{const r=await api('/api/auth?action='+(reg?'register':'login'),{body:reg?{user:u,password:pw,privacy:$('#lpriv').checked}:{user:u,password:pw}});await finishLogin(r)}
+    try{const r=await api('/api/auth?action='+(reg?'register':'login'),{body:reg?{user:u,password:pw,privacy:$('#lpriv').checked,age14:$('#lage').checked}:{user:u,password:pw}});await finishLogin(r)}
     catch(err){login.msg=err.message;drawLogin()}
   }else if(f.id==='fdel'){
     $('#dgo').disabled=true;$('#dmsg').textContent='Cancello…';
