@@ -720,10 +720,11 @@ function renderClass(){
       ${c.rows.map((r,i)=>`<div class="cr"><span class="${r.plat?'crown':''}">${r.plat?(i===0?'👑':'🏆'):i+1}</span><span>${esc(r.onlineId)}${r.started?'':' <span class="hint">· non ancora iniziato</span>'}</span><b>${r.plat?'Platinato':r.progress+'%'}</b><span class="bar${r.plat?' goldbar':''}"><i style="width:${r.plat?100:r.progress}%"></i></span></div>`).join('')}
       ${c.by===meAcc||G.owner?`<button class="btn ghost" data-a="endch" data-v="${esc(c.id)}" style="min-height:38px;font-size:14px">Togli la sfida</button>`:''}</div>`}).join(''):'<p class="hint" style="margin-bottom:12px">Nessuna sfida ancora: creane una qui sotto.</p>'}
     <form id="fch" class="box"><h3>Nuova sfida</h3>
-      <label class="hint">Gioco<select id="chg">${myNp.length?myNp.map(g=>`<option value="${esc(g.id)}">${esc(g.title)}</option>`).join(''):'<option value="">Prima collega il PSN e aggiorna i tuoi giochi</option>'}</select></label>
+      <label class="hint">Gioco<input id="chq" required placeholder="Scrivi il nome, es. Astro Bot" autocomplete="off" role="combobox" aria-controls="chsug" aria-expanded="false"></label>
+      <div id="chsug" class="sug" role="listbox" hidden></div>
       <label class="hint">Durata<select id="chd"><option value="0">Senza scadenza</option><option value="7">1 settimana</option><option value="14">2 settimane</option><option value="30" selected>1 mese</option><option value="60">2 mesi</option><option value="90">3 mesi</option></select></label>
       <p class="hint">Vince chi prende il platino per primo. Se nessuno ci riesce, conta la percentuale.</p>
-      <button class="btn gold"${myNp.length?'':' disabled'}>Lancia la sfida</button></form>
+      <button class="btn gold">Lancia la sfida</button></form>
     <button class="btn danger" data-a="leave">${soc.leaveAsk?'Tocca di nuovo per uscire dal gruppo':'Esci dal gruppo'}</button>`;
     return;
   }
@@ -822,6 +823,20 @@ function loadCat(){
   catP=fetch('/games.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(a=>{cat=a.map(n=>[n,fold(n)]);if(!$('#sheet').hidden&&$('#nt').value)suggest()}).catch(()=>{catP=null});
   return catP;
 }
+function chSuggest(){
+  const el=$('#chsug'),inp=$('#chq');if(!el||!inp)return;
+  const qq=fold(inp.value);
+  if(qq.length<2){el.hidden=true;el.innerHTML='';inp.setAttribute('aria-expanded','false');return}
+  const words=qq.split(' '),match=f=>words.every(w=>f.includes(w));
+  const own=list().filter(g=>g.np&&match(fold(g.title))).sort((a,b)=>a.title.length-b.title.length).slice(0,5).map(g=>g.title);
+  const seen=new Set(own.map(fold));
+  let more=[];
+  if(cat){for(const [n,f] of cat){if(seen.has(f)||!match(f))continue;more.push([f.startsWith(qq)?0:1,n.length,n])}more.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);more=more.slice(0,8-own.length).map(x=>x[2])}
+  else loadCat().then(()=>chSuggest());
+  if(!own.length&&!more.length){el.innerHTML='<p>Nessun gioco trovato: puoi lanciare la sfida con il nome scritto così.</p>';el.hidden=false;return}
+  el.innerHTML=own.map(n=>`<button type="button" role="option" data-a="chpick" data-v="${esc(n)}">${esc(n)} <small class="hint">· nella tua lista</small></button>`).join('')+more.map(n=>`<button type="button" role="option" data-a="chpick" data-v="${esc(n)}">${esc(n)}</button>`).join('');
+  el.hidden=false;inp.setAttribute('aria-expanded','true');
+}
 function hideSug(){const s=$('#sug');s.hidden=true;s.innerHTML='';$('#nt').setAttribute('aria-expanded','false')}
 function suggest(){
   const qq=fold($('#nt').value),s=$('#sug');
@@ -868,6 +883,7 @@ document.addEventListener('click',async e=>{
   else if(a==='mclose')$('#miscSheet').hidden=true;
   else if(a==='logout'){try{await api('/api/auth?action=logout',{method:'POST'})}catch(err){}logoutLocal();render()}
   else if(a==='sync'){syncTitles();if(auth)syncStats(true)}
+  else if(a==='chpick'){$('#chq').value=v;$('#chsug').hidden=true;$('#chsug').innerHTML=''}
   else if(a==='pick'){$('#nt').value=v;hideSug();$('#nd').focus()}
   else if(a==='copy')copyText(v,b);
   else if(a==='copybk')copyText(JSON.stringify(games),b);
@@ -940,8 +956,9 @@ document.addEventListener('submit',async e=>{
     const c=$('#gjc').value.trim().toUpperCase();if(!c)return;
     try{const r=await api('/api/social?action=join',{body:{code:c}});loadGroup(r.code)}catch(err){soc.err=err.message;soc.groups=soc.groups||[];renderClass()}
   }else if(f.id==='fch'){
-    const sg=games[$('#chg').value];if(!sg||!sg.np)return;
-    try{await api('/api/social?action=challenge',{body:{code:soc.gcode,np:sg.np,name:sg.title,icon:sg.icon,days:+$('#chd').value}});loadGroup(soc.gcode)}catch(err){alert(err.message)}
+    const name=$('#chq').value.trim();if(!name)return;
+    const mine=list().find(g=>g.np&&fold(g.title)===fold(name));
+    try{await api('/api/social?action=challenge',{body:{code:soc.gcode,np:mine?mine.np:null,name:mine?mine.title:name,icon:mine?mine.icon:'',days:+$('#chd').value}});loadGroup(soc.gcode)}catch(err){alert(err.message)}
   }else if(f.id==='ftr'&&g){
     const name=$('#trn').value.trim();if(!name)return;const type=$('#trt').value;
     g.trophies.push({id:nid(),name,nameEn:'',desc:$('#trd').value.trim(),type,miss:$('#trm').checked,mu:true,done:false,date:null,rate:null,hidden:false,group:'default',icon:''});
@@ -955,6 +972,7 @@ document.addEventListener('input',e=>{
   const id=e.target.id;
   if(id==='lku')e.target.setCustomValidity('');
   if(id==='nt'){suggest();return}
+  if(id==='chq'){chSuggest();return}
   if(id==='q'){q=e.target.value;renderList();return}
   const f=e.target.dataset&&e.target.dataset.f,g=games[open];if(!f||!g)return;
   if(f==='title'){g.title=e.target.value;$('#dt').textContent=g.title||'Senza titolo';upd(g)}

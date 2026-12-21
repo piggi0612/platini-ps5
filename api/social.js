@@ -20,6 +20,29 @@ function groupCode() {
   for (const b of crypto.randomBytes(6)) c += abc[b % abc.length];
   return c;
 }
+// nome "pulito" per confrontare i titoli (senza accenti, simboli, maiuscole e sigle PS4/PS5)
+const fold = (s) =>
+  String(s || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[™®©]/g, "")
+    .replace(/\b(ps4|ps5)\b/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+function findTitle(titles, c) {
+  if (!titles) return null;
+  if (c.np && titles[c.np]) return titles[c.np];
+  const want = fold(c.name);
+  if (!want) return null;
+  let best = null;
+  for (const t of Object.values(titles)) {
+    const f = fold(t[0]);
+    if (f === want) return t;
+    if (!best && (f.startsWith(want + " ") || want.startsWith(f + " "))) best = t;
+  }
+  return best;
+}
 const cleanName = (s, max = 40) => String(s || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, max);
 
 async function loadGroup(code, accountId) {
@@ -75,7 +98,7 @@ export default async function handler(req, res) {
       members.sort((a, b) => b.plat - a.plat || b.points - a.points);
       const challenges = (g.challenges || []).map((c) => {
         const rows = stats.map((s, i) => {
-          const t = s && s.titles ? s.titles[c.np] : null;
+          const t = s ? findTitle(s.titles, c) : null;
           return {
             accountId: g.members[i],
             onlineId: (s && s.onlineId) || "?",
@@ -134,15 +157,16 @@ export default async function handler(req, res) {
 
     if (action === "challenge") {
       const g = await loadGroup(String(body.code || "").toUpperCase(), accountId);
-      const np = String(body.np || "");
-      if (!/^NPWR\d{5}_\d{2}$/.test(np)) throw new PsnError("bad_game", "Scegli un gioco collegato al PSN.", 400);
+      const np = /^NPWR\d{5}_\d{2}$/.test(String(body.np || "")) ? String(body.np) : null;
+      const gname = cleanName(body.name, 80);
+      if (!np && !gname) throw new PsnError("bad_game", "Scrivi il nome del gioco.", 400);
       g.challenges = g.challenges || [];
       if (g.challenges.length >= 20) throw new PsnError("too_many", "Ci sono già 20 sfide in questo gruppo.", 400);
       const days = Math.min(365, Math.max(0, Math.round(+body.days || 0)));
       g.challenges.unshift({
         id: crypto.randomBytes(5).toString("hex"),
         np,
-        name: cleanName(body.name, 80) || "Sfida",
+        name: gname || "Sfida",
         icon: /^https:\/\//.test(String(body.icon || "")) ? String(body.icon) : "",
         by: accountId,
         created: Date.now(),
