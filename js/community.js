@@ -79,8 +79,8 @@ function renderUser(){
   const el=$('#vUser');
   if(!uprof){view='classifica';render();return}
   const back=`<button class="back" data-a="uback">‹ Indietro</button>`;
-  if(uprof.err){el.innerHTML=back+`<div class="box"><p class="hint">${esc(uprof.err)}</p></div>`;return}
-  const D=uprof.data;if(!D){el.innerHTML=back+'<p class="empty">Carico il profilo…</p>';return}
+  if(uprof.err){el.morph=back+`<div class="box"><p class="hint">${esc(uprof.err)}</p></div>`;return}
+  const D=uprof.data;if(!D){el.morph=back+'<p class="empty">Carico il profilo…</p>';return}
   const u=D.user,rel=D.rel;
   const btns={me:'<p class="hint">Questo sei tu. Così ti vedono gli altri.</p>',
     friend:`<div class="row"><button class="btn" data-a="chat" data-v="${esc(u.accountId)}">💬 Scrivi</button><button class="btn ghost" data-a="unfriend" data-v="${esc(u.accountId)}">${soc.unfAsk===u.accountId?'Tocca per confermare':'Rimuovi amico'}</button></div>`,
@@ -88,7 +88,7 @@ function renderUser(){
     out:`<button class="btn ghost" data-a="fcan" data-v="${esc(u.accountId)}">Richiesta inviata · Annulla</button>`,
     none:`<button class="btn" data-a="freq" data-v="${esc(u.accountId)}">👋 Chiedi l'amicizia</button>`}[rel];
   const bd=(D.badges||[]).map(id=>BADGES.find(b=>b.id===id)).filter(Boolean);
-  el.innerHTML=back+`<div class="uh">${img(u.avatar)?`<div class="bgimg" style="background-image:url('${img(u.avatar)}')"></div>`:''}${avatar(u.avatar,'uav')}<h2>${esc(u.onlineId)}${vmark(u.verified)}</h2>${u.verified?'':'<span class="nv">non verificato</span>'}
+  el.morph=back+`<div class="uh">${img(u.avatar)?`<div class="bgimg" style="background-image:url('${img(u.avatar)}')"></div>`:''}${avatar(u.avatar,'uav')}<h2>${esc(u.onlineId)}${vmark(u.verified)}</h2>${u.verified?'':'<span class="nv">non verificato</span>'}
   <div class="kp" style="width:100%;margin:6px 0 0"><div><b>${u.plat||0}</b><span>platini</span></div><div><b>${(u.total||0).toLocaleString('it-IT')}</b><span>trofei</span></div><div><b>${D.friends}</b><span>amici</span></div></div></div>
   <div class="box">${btns}</div>
   ${bd.length?`<div class="box"><h3>Traguardi</h3><div class="bdg">${bd.map(b=>`<div class="bd on"><i>${b.icon}</i><b>${b.name}</b><small>${b.desc}</small></div>`).join('')}</div></div>`:''}
@@ -302,30 +302,30 @@ function renderClass(){
   const sb=auth&&soc.sum?(soc.sum.requests||0)+(soc.sum.unread||0):0;
   const seg=`<div class="seg">${[['tutti','Classifica'],['gruppi','Sfide'],['amici','Amici'],['forum','Forum']].map(([k,v])=>`<button aria-pressed="${soc.seg===k}" data-a="seg" data-v="${k}">${v}${k==='amici'&&sb?`<i class="sb">${sb>9?'9+':sb}</i>`:''}</button>`).join('')}</div>`;
   const meAcc=auth&&auth.user.accountId;
-  if(soc.seg==='amici'){el.innerHTML=seg+amiciView();if(soc.chat){const l=$('#msgs');if(l&&l.lastElementChild)l.lastElementChild.scrollIntoView({block:'end'})}return}
-  if(soc.seg==='forum'){el.innerHTML=seg+forumView();return}
+  if(soc.seg==='amici'){el.morph=seg+amiciView();if(soc.chat){const l=$('#msgs');if(l&&l.lastElementChild)l.lastElementChild.scrollIntoView({block:'end'})}return}
+  if(soc.seg==='forum'){el.morph=seg+forumView();return}
   if(soc.seg==='tutti'){
     if(auth&&soc.bmode==='amici'){
-      if(!soc.fboard){el.innerHTML=seg+boardToggle()+'<p class="empty">Carico la classifica dei tuoi amici…</p>';loadFBoard();return}
+      if(!soc.fboard){el.morph=seg+boardToggle()+'<p class="empty">Carico la classifica dei tuoi amici…</p>';loadFBoard();return}
       const fb=soc.fboard,mi=fb.findIndex(x=>x.accountId===meAcc);
-      el.innerHTML=seg+boardToggle()+(fb.length>1?`<div class="box next"><h3>Sei ${mi+1}° su ${fb.length} tra i tuoi amici</h3><p>Ordinati per platini, poi per punti trofeo.</p></div>`:`<div class="box"><p class="hint">Aggiungi degli amici per vedere la vostra classifica.</p><button class="btn" data-a="seg" data-v="amici">Trova amici</button></div>`)+`<div class="lb">${fb.map((x,i)=>lrow(x,i,meAcc)).join('')}</div>`;
+      el.morph=seg+boardToggle()+(fb.length>1?`<div class="box next"><h3>Sei ${mi+1}° su ${fb.length} tra i tuoi amici</h3><p>Ordinati per platini, poi per punti trofeo.</p></div>`:`<div class="box"><p class="hint">Aggiungi degli amici per vedere la vostra classifica.</p><button class="btn" data-a="seg" data-v="amici">Trova amici</button></div>`)+`<div class="lb">${fb.map((x,i)=>lrow(x,i,meAcc)).join('')}</div>`;
       return;
     }
-    if(!soc.board){el.innerHTML=seg+boardToggle()+'<p class="empty">Carico la classifica…</p>';loadBoard();return}
+    if(!soc.board){el.morph=seg+boardToggle()+'<p class="empty">Carico la classifica…</p>';loadBoard();return}
     const b=soc.board.board||[];
-    el.innerHTML=seg+boardToggle()+(soc.boardErr?`<div class="box"><p class="hint">${esc(soc.boardErr)}</p></div>`:'')
+    el.morph=seg+boardToggle()+(soc.boardErr?`<div class="box"><p class="hint">${esc(soc.boardErr)}</p></div>`:'')
       +(auth?(soc.board.me&&soc.board.me.rank?`<div class="box next"><h3>Sei ${soc.board.me.rank}° su ${soc.board.me.total}</h3><p>Ordinati per platini, poi per punti trofeo (platino 300, oro 90, argento 30, bronzo 15).</p></div>`:''):`<div class="box"><h3>Entra in classifica</h3><p class="hint">Per comparire in classifica e sfidare gli amici entra con il tuo nome PSN e una password.</p><button class="btn" data-a="login">Entra o registrati</button></div>`)
       +`<div class="lb">${b.length?b.map((s,i)=>lrow(s,i,meAcc)).join(''):(soc.boardErr?'':'<p class="empty">Ancora nessuno in classifica. Sii il primo!</p>')}</div>`;
     return;
   }
-  if(!auth){el.innerHTML=seg+`<div class="box"><h3>Gruppi e sfide con gli amici</h3><p class="hint">Crea un gruppo, manda il codice agli amici e fate a gara a chi platina prima. Per usarli entra con il tuo nome PSN e una password.</p><button class="btn" data-a="login">Entra o registrati</button></div>`;return}
-  if(soc.gcode&&soc.thread){el.innerHTML=seg+threadView();return}
+  if(!auth){el.morph=seg+`<div class="box"><h3>Gruppi e sfide con gli amici</h3><p class="hint">Crea un gruppo, manda il codice agli amici e fate a gara a chi platina prima. Per usarli entra con il tuo nome PSN e una password.</p><button class="btn" data-a="login">Entra o registrati</button></div>`;return}
+  if(soc.gcode&&soc.thread){el.morph=seg+threadView();return}
   if(soc.gcode){
     const G=soc.group;
-    if(!G){el.innerHTML=seg+'<p class="empty">Carico il gruppo…</p>';return}
+    if(!G){el.morph=seg+'<p class="empty">Carico il gruppo…</p>';return}
     const share=`Entra nel mio gruppo "${G.name}" su Platini PS5! Vai su https://platini-ps5.vercel.app › Community › Sfide › Entra in un gruppo, codice: ${G.code}`;
     const myNp=list().filter(g=>g.np).sort((a,b)=>a.title.localeCompare(b.title,'it'));
-    el.innerHTML=seg+`<button class="back" data-a="gback">‹ I miei gruppi</button>
+    el.morph=seg+`<button class="back" data-a="gback">‹ I miei gruppi</button>
     <div class="box"><h3>${esc(G.name)}${G.public?' <span class="pill">🌍 pubblico</span>':''}</h3>${G.owner?`<button class="btn ghost sm" data-a="gpub" style="margin-bottom:8px">${G.public?'Rendilo privato (solo con codice)':'🌍 Rendilo pubblico'}</button>`:''}<p class="hint">Codice invito</p><div class="codebig">${esc(G.code)}</div><button class="btn" data-a="copy" data-v="${esc(share)}">Copia l'invito da mandare agli amici</button></div>
     <h3 class="sec">Classifica del gruppo</h3><div class="lb">${G.members.map((s,i)=>lrow(s,i,meAcc)).join('')}</div>
     <h3 class="sec">Sfide</h3>
@@ -351,8 +351,8 @@ function renderClass(){
     <button class="btn danger" data-a="leave">${soc.leaveAsk?'Tocca di nuovo per uscire dal gruppo':'Esci dal gruppo'}</button>`;
     return;
   }
-  if(!soc.groups){el.innerHTML=seg+'<p class="empty">Carico i tuoi gruppi…</p>';loadGroups();return}
-  el.innerHTML=seg+(soc.err?`<div class="box"><p class="hint">${esc(soc.err)}</p></div>`:'')
+  if(!soc.groups){el.morph=seg+'<p class="empty">Carico i tuoi gruppi…</p>';loadGroups();return}
+  el.morph=seg+(soc.err?`<div class="box"><p class="hint">${esc(soc.err)}</p></div>`:'')
     +`<div class="gl">${soc.groups.length?soc.groups.map(g=>`<button class="gbtn" data-a="group" data-v="${esc(g.code)}"><b>${esc(g.name)}</b><small>${g.members} ${g.members===1?'persona':'persone'} · ${g.challenges} sfid${g.challenges===1?'a':'e'}</small><span>›</span></button>`).join(''):'<p class="hint">Non sei ancora in nessun gruppo.</p>'}</div>
     <form id="fgc" class="box" style="margin-top:14px"><h3>Crea un gruppo</h3><input id="gcn" placeholder="Nome del gruppo, es. I cacciatori di platini" maxlength="40" autocomplete="off"><label class="cb"><input type="checkbox" id="gcp"> 🌍 Pubblico: chiunque può trovarlo ed entrare</label><button class="btn">Crea</button></form>
     ${pubBox()}

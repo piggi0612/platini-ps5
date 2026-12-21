@@ -12,7 +12,7 @@ function render(){
 function renderHead(){
   const L=owned();
   const pl=L.filter(g=>g.status==='plat').length,co=L.filter(g=>g.status==='corso').length,tr=L.reduce((a,g)=>a+psnEarned(g),0);
-  $('#hs').innerHTML=[[pl,pl===1?'Platino':'Platini'],[co,'In corso'],[tr,'Trofei presi']].map(([n,l])=>`<div><b>${n}</b><span>${l}</span></div>`).join('');
+  $('#hs').morph=[[pl,pl===1?'Platino':'Platini'],[co,'In corso'],[tr,'Trofei presi']].map(([n,l])=>`<div><b>${n}</b><span>${l}</span></div>`).join('');
   const t={giochi:'Platini <span>PS5</span>',stat:'Statistiche',classifica:'Community',profilo:'Profilo'}[view]||'Platini <span>PS5</span>';
   $('#ht').innerHTML=t;
   const me=$('#mebtn');
@@ -25,15 +25,15 @@ function renderList(){
   $('#chips').innerHTML=Object.entries({tutti:'Tutti',...ST}).map(([k,v])=>`<button class="chip" aria-pressed="${filt===k}" data-a="filt" data-v="${k}">${v}</button>`).join('');
   $('#sort').value=sort;
   const el=$('#cards');
-  if(!list().length){el.innerHTML=`<div class="empty"><h3>Nessun gioco ancora</h3><p>${psn?'Tocca Aggiorna per caricare i tuoi giochi dal PSN, oppure aggiungine uno con il +.':'Registrati con il tuo nome PSN: i tuoi giochi arrivano da soli, con tutti i trofei.'}</p><p>${psn?'':'<button class="btn" data-a="login">Entra o registrati</button> '}<button class="btn ghost" data-a="new">Aggiungi a mano</button></p></div>`;return}
+  if(!list().length){el.morph=`<div class="empty"><h3>Nessun gioco ancora</h3><p>${psn?'Tocca Aggiorna per caricare i tuoi giochi dal PSN, oppure aggiungine uno con il +.':'Registrati con il tuo nome PSN: i tuoi giochi arrivano da soli, con tutti i trofei.'}</p><p>${psn?'':'<button class="btn" data-a="login">Entra o registrati</button> '}<button class="btn ghost" data-a="new">Aggiungi a mano</button></p></div>`;return}
   let L=list();L=filt==='tutti'?L.filter(g=>g.status!=='desideri'):L.filter(g=>g.status===filt);
   if(q){const f=fold(q);L=L.filter(g=>fold(g.title).includes(f))}
   const so={recenti:(a,b)=>String(b.psnUpdated||new Date(b.created).toISOString()).localeCompare(String(a.psnUpdated||new Date(a.created).toISOString())),prio:(a,b)=>(a.prio-b.prio)||(prog(b)-prog(a)),prog:(a,b)=>prog(b)-prog(a),diff:(a,b)=>(a.diff||11)-(b.diff||11),nome:(a,b)=>a.title.localeCompare(b.title,'it')}[sort];
   L.sort((a,b)=>(sort!=='recenti'&&((a.status==='plat')-(b.status==='plat')))||so(a,b));
   if(filt==='desideri')wishFetch(L);
   const top=filt==='tutti'&&!q?nextCard():filt==='desideri'?wishHead():'';
-  if(!L.length){el.innerHTML=top+(filt==='desideri'?'':'<p class="empty">Nessun gioco trovato.</p>');return}
-  el.innerHTML=top+L.map(g=>{
+  if(!L.length){el.morph=top+(filt==='desideri'?'':'<p class="empty">Nessun gioco trovato.</p>');return}
+  el.morph=top+L.map(g=>{
     const p=prog(g),[d,t]=cnt(g),ph=playedH(g),left=Math.max(0,g.hours-ph),miss=g.trophies.filter(x=>x.miss&&!x.done).length;
     return `<button class="gc" data-a="open" data-id="${esc(g.id)}">${img(g.icon)?`<img src="${img(g.icon)}" alt="" loading="lazy">`:'<i class="gi"></i>'}<span><span class="gt"><b>${esc(g.title)}</b><span class="pill s-${g.status}">${ST[g.status]}</span></span><span class="bar${g.status==='plat'?' goldbar':''}"><i style="width:${p}%"></i></span><span class="gm"><span>${t?`${d}/${t} · `:''}${p}%</span>${g.platform?`<span>${esc(g.platform.replace(',',' · '))}</span>`:''}${g.diff?`<span>Diff. ${g.diff}/10</span>`:''}${g.status==='desideri'&&g.hours?`<span>⏱️ ~${g.hours} h</span>`:''}${ph?`<span>🎮 ${ph} h</span>`:''}${g.hours&&g.status!=='plat'&&g.status!=='desideri'?`<span>mancano ${left} h</span>`:''}${miss?`<span class="warn">${miss} mancabil${miss===1?'e':'i'}</span>`:''}</span></span></button>`}).join('');
 }
@@ -131,7 +131,7 @@ function renderDet(){
     <div class="box"><h3>Link salvati</h3>${g.links.map(l=>`<div class="lk"><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name||l.url)}</a><button class="x" data-a="dell" data-t="${esc(l.id)}" aria-label="Elimina link">×</button></div>`).join('')||'<p class="hint">Nessun link salvato. Incolla qui il link della guida che segui.</p>'}
       <form id="flk"><input id="lkn" placeholder="Nome (es. Guida PowerPyx)" autocomplete="off"><input id="lku" type="url" placeholder="https://…" required autocomplete="off"><button class="btn">Salva link</button></form></div>`;
   }
-  $('#vDet').innerHTML=`<div class="dh">${img(g.icon)?`<div class="bgimg" style="background-image:url('${img(g.icon)}')"></div>`:''}<button class="back" data-a="back">‹ Giochi</button><div class="dtop">${img(g.icon)?`<img src="${img(g.icon)}" alt="">`:''}<div><h2 id="dt">${esc(g.title)}</h2>${g.platform?`<small>${esc(g.platform.replace(',',' · '))}${g.np?' · dal PSN':''}</small>`:''}</div></div><div class="big"><b>${p}%</b><span>${t?`${d} di ${t} trofei · `:''}${ST[g.status]}</span></div><div class="bar${g.status==='plat'?' goldbar':''}"><i style="width:${p}%"></i></div><div class="tcs">${by}</div></div>
+  $('#vDet').morph=`<div class="dh">${img(g.icon)?`<div class="bgimg" style="background-image:url('${img(g.icon)}')"></div>`:''}<button class="back" data-a="back">‹ Giochi</button><div class="dtop">${img(g.icon)?`<img src="${img(g.icon)}" alt="">`:''}<div><h2 id="dt">${esc(g.title)}</h2>${g.platform?`<small>${esc(g.platform.replace(',',' · '))}${g.np?' · dal PSN':''}</small>`:''}</div></div><div class="big"><b>${p}%</b><span>${t?`${d} di ${t} trofei · `:''}${ST[g.status]}</span></div><div class="bar${g.status==='plat'?' goldbar':''}"><i style="width:${p}%"></i></div><div class="tcs">${by}</div></div>
   <nav class="tabs">${[['trofei','Trofei'],['roadmap','Roadmap'],['info','Info'],['note','Guide']].map(([k,v])=>`<button aria-pressed="${tab===k}" data-a="tab" data-v="${k}">${v}</button>`).join('')}</nav>${body}`;
 }
 
@@ -317,7 +317,7 @@ function openTrophy(id){
 /* ---------- statistiche ---------- */
 function renderStats(){
   const L=owned(),el=$('#vStat');
-  if(!L.length){el.innerHTML='<div class="empty"><h3>Ancora nessun dato</h3><p>Collega il PSN o aggiungi un gioco: qui vedrai i tuoi progressi.</p></div>';return}
+  if(!L.length){el.morph='<div class="empty"><h3>Ancora nessun dato</h3><p>Collega il PSN o aggiungi un gioco: qui vedrai i tuoi progressi.</p></div>';return}
   const pl=L.filter(g=>g.status==='plat').length;
   const tot=L.reduce((a,g)=>a+psnEarned(g),0);
   const left=L.filter(g=>g.status!=='plat').reduce((a,g)=>a+Math.max(0,g.hours-playedH(g)),0);
@@ -332,7 +332,7 @@ function renderStats(){
   if(cand){const [d,t]=cnt(cand),m=cand.trophies.filter(x=>x.miss&&!x.done).length;
     nx=`<div class="box next"><h3>Il platino più vicino</h3><p><b>${esc(cand.title)}</b>: sei al ${prog(cand)}%, mancano ${t-d} trofe${t-d===1?'o':'i'}${cand.hours?` e circa ${Math.max(0,cand.hours-playedH(cand))} ore`:''}.${m?` Attento: ${m} mancabil${m===1?'e':'i'} ancora da fare.`:''}</p><button class="btn gold" style="justify-self:start" data-a="open" data-id="${esc(cand.id)}">Apri il gioco</button></div>`}
   const s=auth&&auth.stats;
-  el.innerHTML=`<div class="hero"><b>${pl}</b><span>${pl===1?'platino ottenuto':'platini ottenuti'}</span></div>
+  el.morph=`<div class="hero"><b>${pl}</b><span>${pl===1?'platino ottenuto':'platini ottenuti'}</span></div>
   <div class="kp"><div><b>${tot}</b><span>trofei presi</span></div><div><b>${left}</b><span>ore ai prossimi platini</span></div><div><b>${s?s.points.toLocaleString('it-IT'):L.length}</b><span>${s?'punti trofeo':'giochi in lista'}</span></div></div>
   ${nx}
   <div class="box"><h3>Trofei per tipo</h3>${byT}</div>

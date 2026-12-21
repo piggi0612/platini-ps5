@@ -1,4 +1,40 @@
 // Platini PS5: dati, salvataggio, server, PSN
+/* ---------- aggiornamento dello schermo senza far lampeggiare le immagini ----------
+   Invece di ridisegnare tutto, cambia solo gli elementi diversi: le foto già caricate restano al loro posto. */
+function morphAttrs(a,b){
+  for(const at of [...a.attributes])if(!b.hasAttribute(at.name))a.removeAttribute(at.name);
+  for(const at of b.attributes)if(a.getAttribute(at.name)!==at.value)a.setAttribute(at.name,at.value);
+}
+const mkey=e=>e.getAttribute('data-id')||e.getAttribute('data-t')||(e.getAttribute('data-a')==='user'?e.getAttribute('data-v'):null);
+function morphKids(a,b){
+  const bn=[...b.childNodes];
+  for(let i=0;i<bn.length;i++){
+    let x=a.childNodes[i];const y=bn[i];
+    // elementi con un nome (giochi, trofei, persone): se hanno cambiato posto li sposta invece di ridisegnarli
+    const k=y.nodeType===1?mkey(y):null;
+    if(k&&x&&(x.nodeType!==1||mkey(x)!==k)){
+      for(let j=i+1;j<a.childNodes.length;j++){const z=a.childNodes[j];if(z.nodeType===1&&z.nodeName===y.nodeName&&mkey(z)===k){a.insertBefore(z,x);x=z;break}}
+    }
+    if(!x){a.appendChild(y);continue}
+    if(x.nodeType!==y.nodeType||x.nodeName!==y.nodeName){a.replaceChild(y,x);continue}
+    if(x.nodeType!==1){if(x.nodeValue!==y.nodeValue)x.nodeValue=y.nodeValue;continue}
+    // un'immagine diversa: meglio un elemento nuovo che cambiare quella vecchia
+    if(x.nodeName==='IMG'&&x.getAttribute('src')!==y.getAttribute('src')){a.replaceChild(y,x);continue}
+    const typing=x===document.activeElement;
+    morphAttrs(x,y);
+    if(x.nodeName==='TEXTAREA'){if(!typing&&x.value!==y.value)x.value=y.value;continue}
+    if(x.nodeName==='INPUT'){if(!typing){if(x.type==='checkbox'||x.type==='radio')x.checked=y.hasAttribute('checked');else if(x.value!==(y.getAttribute('value')||''))x.value=y.getAttribute('value')||''}continue}
+    if(x.nodeName==='svg'||x.nodeName==='SVG'){if(x.innerHTML!==y.innerHTML)a.replaceChild(y,x);continue}
+    morphKids(x,y);
+    if(x.nodeName==='SELECT'&&!typing){const o=[...y.options].find(o=>o.hasAttribute('selected'));x.value=o?o.value:(x.options[0]?x.options[0].value:'')}
+  }
+  while(a.childNodes.length>bn.length)a.removeChild(a.lastChild);
+}
+function morph(el,html){
+  if(!el.firstChild){el.innerHTML=html;return}
+  const t=document.createElement('template');t.innerHTML=html;morphKids(el,t.content);
+}
+Object.defineProperty(Element.prototype,'morph',{set(html){morph(this,html)},configurable:true});
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const img=u=>/^https?:\/\//i.test(u||'')?esc(String(u).replace(/^http:\/\//i,'https://')):'';
