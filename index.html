@@ -687,11 +687,11 @@ function renderClass(){
     if(!soc.board){el.innerHTML=seg+'<p class="empty">Carico la classifica…</p>';loadBoard();return}
     const b=soc.board.board||[];
     el.innerHTML=seg+(soc.boardErr?`<div class="box"><p class="hint">${esc(soc.boardErr)}</p></div>`:'')
-      +(auth?(soc.board.me&&soc.board.me.rank?`<div class="box next"><h3>Sei ${soc.board.me.rank}° su ${soc.board.me.total}</h3><p>Ordinati per platini, poi per punti trofeo (platino 300, oro 90, argento 30, bronzo 15).</p></div>`:''):`<div class="box"><h3>Entra in classifica</h3><p class="hint">Per comparire in classifica e sfidare gli amici entra con il tuo account Google e collega il tuo PSN.</p><button class="btn" data-a="login">Accedi con Google</button></div>`)
+      +(auth?(soc.board.me&&soc.board.me.rank?`<div class="box next"><h3>Sei ${soc.board.me.rank}° su ${soc.board.me.total}</h3><p>Ordinati per platini, poi per punti trofeo (platino 300, oro 90, argento 30, bronzo 15).</p></div>`:''):`<div class="box"><h3>Entra in classifica</h3><p class="hint">Per comparire in classifica e sfidare gli amici entra con il tuo nome PSN e una password.</p><button class="btn" data-a="login">Entra o registrati</button></div>`)
       +`<div class="lb">${b.length?b.map((s,i)=>lrow(s,i,meAcc)).join(''):(soc.boardErr?'':'<p class="empty">Ancora nessuno in classifica. Sii il primo!</p>')}</div>`;
     return;
   }
-  if(!auth){el.innerHTML=seg+`<div class="box"><h3>Gruppi e sfide con gli amici</h3><p class="hint">Crea un gruppo, manda il codice agli amici e fate a gara a chi platina prima. Per usarli entra con il tuo account Google.</p><button class="btn" data-a="login">Accedi con Google</button></div>`;return}
+  if(!auth){el.innerHTML=seg+`<div class="box"><h3>Gruppi e sfide con gli amici</h3><p class="hint">Crea un gruppo, manda il codice agli amici e fate a gara a chi platina prima. Per usarli entra con il tuo nome PSN e una password.</p><button class="btn" data-a="login">Entra o registrati</button></div>`;return}
   if(soc.gcode){
     const G=soc.group;
     if(!G){el.innerHTML=seg+'<p class="empty">Carico il gruppo…</p>';return}
@@ -725,62 +725,58 @@ function renderClass(){
 function renderProf(){
   const el=$('#vProf');
   let acc;
-  if(auth&&auth.user.accountId)acc=`<div class="box"><div style="display:flex;gap:14px;align-items:center">${img(auth.user.avatar)?`<img class="av" style="width:64px;height:64px" src="${img(auth.user.avatar)}" alt="">`:''}<div><h3>${esc(auth.user.onlineId)}</h3><p class="hint" style="color:var(--ok)">✓ Account Google collegato${auth.user.email?' · '+esc(auth.user.email):''}</p></div></div>
+  if(auth)acc=`<div class="box"><div style="display:flex;gap:14px;align-items:center">${img(auth.user.avatar)?`<img class="av" style="width:64px;height:64px" src="${img(auth.user.avatar)}" alt="">`:''}<div><h3>${esc(auth.user.onlineId)}</h3><p class="hint" style="color:var(--ok)">✓ Account attivo · dati salvati online</p></div></div>
     ${auth.stats?`<p class="hint">${auth.stats.plat} platini · ${auth.stats.total.toLocaleString('it-IT')} trofei · ${auth.stats.points.toLocaleString('it-IT')} punti</p>`:''}
-    <p class="hint">Note, priorità, difficoltà, mancabili e giochi aggiunti a mano sono salvati online: li ritrovi su ogni dispositivo dove entri con Google.</p>
-    <div class="row"><button class="btn ghost" data-a="login" data-v="psn">Cambia profilo PSN</button><button class="btn ghost" data-a="logout">Esci</button></div></div>`;
-  else if(auth)acc=`<div class="box"><h3>Manca un passo</h3><p class="hint">Sei entrato con Google come <b>${esc(auth.user.email||auth.user.name||'')}</b>. Ora collega il tuo profilo PSN.</p><button class="btn" data-a="login" data-v="psn">Collega il PSN</button><button class="btn ghost" data-a="logout">Esci</button></div>`;
-  else acc=`<div class="box"><h3>Accedi con Google</h3><p class="hint">Un tocco con il tuo account Google, poi scrivi il tuo nome PSN e sei dentro.</p><ol class="steps"><li>Salvi note e mancabili online, su tutti i tuoi dispositivi</li><li>Entri in classifica</li><li>Crei gruppi e sfide con gli amici</li></ol><button class="btn" data-a="login">Accedi con Google</button>
-    ${psn?`<p class="hint">Ora stai guardando il profilo <b>${esc(psn.user)}</b> senza accesso. <button data-a="guest" style="color:var(--blue2);font-weight:700;padding:0;text-decoration:underline">Guarda un altro profilo</button></p>`:`<p class="hint">Vuoi solo dare un'occhiata? <button data-a="guest" style="color:var(--blue2);font-weight:700;padding:0;text-decoration:underline">Guarda un profilo PSN senza accedere</button></p>`}</div>`;
+    <p class="hint">Note, priorità, difficoltà, mancabili e giochi aggiunti a mano sono salvati online: li ritrovi su ogni dispositivo dove entri.</p>
+    <button class="btn ghost" data-a="logout">Esci</button></div>
+    <div class="box"><h3>Il tuo account</h3><p class="hint">Puoi cancellare il tuo account e tutti i dati salvati sul sito quando vuoi.</p><button class="btn danger" data-a="delacc">Cancella account</button></div>`;
+  else acc=`<div class="box"><h3>Entra o registrati</h3><p class="hint">Con il tuo nome PSN e una password.</p><ol class="steps"><li>Salvi note e mancabili online, su tutti i tuoi dispositivi</li><li>Entri in classifica</li><li>Crei gruppi e sfide con gli amici</li></ol>
+    <div class="row"><button class="btn" data-a="login" data-v="login">Entra</button><button class="btn ghost" data-a="login" data-v="register">Registrati</button></div>
+    <p class="hint">${psn?`Ora stai guardando il profilo <b>${esc(psn.user)}</b> senza accesso. `:''}<button data-a="guest" style="color:var(--blue2);font-weight:700;padding:0;text-decoration:underline">Guarda un profilo PSN senza accedere</button></p>
+    <p class="hint">Qualcuno ha registrato il tuo profilo? <button data-a="report" style="color:var(--blue2);font-weight:700;padding:0;text-decoration:underline">Segnala</button></p></div>`;
   el.innerHTML=acc+`<div class="box"><h3>Backup</h3><p class="hint">Copia tutti i dati di questo profilo per conservarli, oppure incolla un backup per ripristinarlo (non cancella niente).</p>
   <button class="btn ghost" data-a="copybk">Copia backup</button>
   <textarea id="bk" rows="4" placeholder="Incolla qui un backup"></textarea>
   <button class="btn ghost" data-a="restore">Ripristina backup</button><p class="hint" id="bmsg"></p></div>
   <div class="box"><h3>Trofei non visibili?</h3><p class="hint">Sulla PS5 vai in Impostazioni › Utenti e account › Privacy e metti "Trofei" su "Chiunque", poi tocca Aggiorna.</p></div>
-  <p class="hint" style="text-align:center;margin:10px 0 20px">Platini PS5 · dati trofei dal PSN · mancabili e difficoltà dalle guide PowerPyx</p>`;
+  <p class="hint" style="text-align:center;margin:10px 0 20px">Platini PS5 · dati trofei dal PSN · mancabili dalle guide PowerPyx · <a href="/privacy.html" target="_blank" rel="noopener">Privacy</a><br>Sito non ufficiale, non collegato a Sony Interactive Entertainment.</p>`;
 }
-let login={step:'g',msg:''},gisP=null,gClient=null;
-function loadGis(){
-  if(gisP)return gisP;
-  gisP=(async()=>{
-    const c=await api('/api/auth?action=config');gClient=c.googleClientId;
-    if(!gClient)throw new Error("L'accesso con Google non è ancora configurato sul sito.");
-    await new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.onload=ok;sc.onerror=()=>ko(new Error('Non riesco a caricare Google: controlla la connessione.'));document.head.appendChild(sc)});
-    google.accounts.id.initialize({client_id:gClient,callback:onGoogle,auto_select:false,cancel_on_tap_outside:true,itp_support:true});
-  })();
-  gisP.catch(()=>{gisP=null});
-  return gisP;
-}
-async function onGoogle(resp){
-  login.msg='Entro…';drawLogin();
-  try{
-    const r=await api('/api/auth?action=google',{body:{credential:resp.credential}});
-    auth={token:r.token,user:r.user,stats:r.stats};saveAuth();
-    if(r.user.accountId)await finishLogin();else{login={step:'psn',msg:'',user:psn?psn.user:''};drawLogin()}
-  }catch(e){login.msg=e.message;drawLogin()}
-}
-async function finishLogin(){
+let login={mode:'login',msg:'',user:''};
+async function finishLogin(r){
+  auth={token:r.token,user:r.user,stats:r.stats};saveAuth();
   const u=auth.user;
   switchProfile({user:u.onlineId,accountId:u.accountId,avatar:u.avatar,last:psn&&psn.accountId===u.accountId?psn.last:0});
-  login={step:'done',msg:''};drawLogin();soc.board=null;soc.groups=null;
+  login={mode:'done',msg:''};drawLogin();soc.board=null;soc.groups=null;
   render();await pullCloud();syncTitles();
 }
-if(location.hostname==='localhost')window.__onGoogle=onGoogle; // solo per i test in locale
-function openLogin(step){login={step:step||(auth&&!auth.user.accountId?'psn':'g'),msg:'',user:psn?psn.user:''};drawLogin();$('#loginSheet').hidden=false}
+function openLogin(mode){login={mode:mode||'login',msg:'',user:psn?psn.user:''};drawLogin();$('#loginSheet').hidden=false}
 function drawLogin(){
   const L=login,b=$('#loginBody');
-  if(L.step==='g'){
-    b.innerHTML=`<i class="grab"></i><h2>Accedi</h2><p class="hint">Entra con il tuo account Google: salvi note e mancabili online, entri in classifica e puoi sfidare gli amici.</p>
-    <div id="gbtn" style="display:grid;place-items:center;min-height:56px"></div>
-    <p class="hint" id="lmsg" style="text-align:center">${esc(L.msg)}</p>
-    <button type="button" class="btn ghost" data-a="lclose">Annulla</button>`;
-    loadGis().then(()=>{const el=$('#gbtn');if(el){el.innerHTML='';google.accounts.id.renderButton(el,{type:'standard',theme:'filled_black',size:'large',shape:'pill',text:'continue_with',locale:'it',width:300})}})
-      .catch(e=>{const m=$('#lmsg');if(m)m.textContent=e.message;const el=$('#gbtn');if(el)el.innerHTML=''});
-  }else if(L.step==='psn'){
-    b.innerHTML=`<i class="grab"></i><h2>Collega il tuo PSN</h2><p class="hint">Ciao ${esc(auth&&auth.user.name||'')}! Ultimo passo: scrivi il tuo nome PSN. Lo colleghiamo al tuo account Google una volta sola.</p>
-    <form id="flink" style="display:grid;gap:12px"><label>Il tuo nome PSN (ID online)<input id="lu" required value="${esc(L.user||'')}" placeholder="Es. Jacopo_Gamer" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
-    <p class="hint" id="lmsg">${esc(L.msg)}</p><div class="row"><button type="button" class="btn ghost" data-a="lclose">Più tardi</button><button class="btn" id="lgo">Collega</button></div></form>`;
-  }else b.innerHTML=`<i class="grab"></i><h2>Fatto! 🏆</h2><p>Sei entrato come <b>${esc(auth.user.onlineId)}</b>. I tuoi dati ora sono salvati online e sei in classifica.</p><button class="btn" data-a="lclose">Inizia</button>`;
+  if(L.mode==='done'){b.innerHTML=`<i class="grab"></i><h2>Fatto! 🏆</h2><p>Sei entrato come <b>${esc(auth.user.onlineId)}</b>. I tuoi dati ora sono salvati online e sei in classifica.</p><button class="btn" data-a="lclose">Inizia</button>`;return}
+  const reg=L.mode==='register';
+  b.innerHTML=`<i class="grab"></i>
+  <div class="seg"><button type="button" aria-pressed="${!reg}" data-a="lmode" data-v="login">Entra</button><button type="button" aria-pressed="${reg}" data-a="lmode" data-v="register">Registrati</button></div>
+  <form id="flog" style="display:grid;gap:12px">
+    <label>Il tuo nome PSN (ID online)<input id="lu" required value="${esc(L.user||'')}" placeholder="Es. Jacopo_Gamer" autocomplete="username" autocapitalize="off" spellcheck="false"></label>
+    <label>Password<input id="lp" type="password" required minlength="${reg?8:1}" autocomplete="${reg?'new-password':'current-password'}" placeholder="${reg?'Almeno 8 caratteri':''}"></label>
+    ${reg?`<label>Ripeti la password<input id="lp2" type="password" required minlength="8" autocomplete="new-password"></label>
+    <label class="cb"><input type="checkbox" id="lpriv" required> <span>Ho letto l'<a href="/privacy.html" target="_blank" rel="noopener">informativa privacy</a></span></label>
+    <p class="hint">Scegli una password che non usi altrove. Non c'è il recupero password: segnatela.</p>`:''}
+    <p class="hint" id="lmsg" style="color:${L.msg?'#ff8f9a':'inherit'}">${esc(L.msg)}</p>
+    <div class="row"><button type="button" class="btn ghost" data-a="lclose">Annulla</button><button class="btn" id="lgo">${reg?'Registrati':'Entra'}</button></div>
+  </form>`;
+}
+function openDelete(){
+  $('#miscBody').innerHTML=`<i class="grab"></i><h2>Cancella account</h2><p>Verranno cancellati per sempre: il tuo account, note, mancabili, priorità, giochi aggiunti a mano, la posizione in classifica e la partecipazione ai gruppi.</p><p class="hint">Non si può annullare. I dati PSN restano su PlayStation: qui sparisce solo quello che hai salvato in questo sito.</p>
+  <form id="fdel" style="display:grid;gap:12px"><label>Scrivi la tua password per confermare<input id="dp" type="password" required autocomplete="current-password"></label><p class="hint" id="dmsg"></p>
+  <div class="row"><button type="button" class="btn ghost" data-a="mclose">Annulla</button><button class="btn danger" id="dgo">Cancella per sempre</button></div></form>`;
+  $('#miscSheet').hidden=false;
+}
+function openReport(){
+  $('#miscBody').innerHTML=`<i class="grab"></i><h2>Segnala un profilo</h2><p class="hint">Qualcuno ha registrato il tuo profilo PSN al posto tuo? Segnalalo: chi gestisce il sito controllerà.</p>
+  <form id="frep" style="display:grid;gap:12px"><label>Nome PSN registrato da altri<input id="ru" required autocomplete="off" autocapitalize="off" spellcheck="false"></label><label>Come possiamo ricontattarti o dimostrare che è tuo (facoltativo)<textarea id="rm" rows="3" maxlength="500"></textarea></label><p class="hint" id="rmsg"></p>
+  <div class="row"><button type="button" class="btn ghost" data-a="mclose">Annulla</button><button class="btn" id="rgo">Invia</button></div></form>`;
+  $('#miscSheet').hidden=false;
 }
 function openGuest(){
   $('#miscBody').innerHTML=`<i class="grab"></i><h2>Guarda un profilo PSN</h2><form id="fguest" style="display:grid;gap:12px"><label>Nome PSN<input id="gu" required placeholder="Es. Jacopo_Gamer" autocomplete="off" autocapitalize="off" spellcheck="false"></label><p class="hint">Senza accesso vedi giochi e trofei, ma note e mancabili restano solo su questo telefono e non entri in classifica.</p><p class="hint" id="gmsg"></p><div class="row"><button type="button" class="btn ghost" data-a="mclose">Annulla</button><button class="btn" id="ggo">Guarda</button></div></form>`;
@@ -824,10 +820,13 @@ document.addEventListener('click',async e=>{
   else if(a==='new')openSheet();
   else if(a==='close')$('#sheet').hidden=true;
   else if(a==='login')openLogin(v);
+  else if(a==='lmode'){login.mode=v;login.msg='';login.user=$('#lu')?$('#lu').value:login.user;drawLogin()}
+  else if(a==='delacc')openDelete();
+  else if(a==='report')openReport();
   else if(a==='lclose'){$('#loginSheet').hidden=true;render()}
   else if(a==='guest')openGuest();
   else if(a==='mclose')$('#miscSheet').hidden=true;
-  else if(a==='logout'){try{await api('/api/auth?action=logout',{method:'POST'})}catch(err){}try{google.accounts.id.disableAutoSelect()}catch(err){}logoutLocal();render()}
+  else if(a==='logout'){try{await api('/api/auth?action=logout',{method:'POST'})}catch(err){}logoutLocal();render()}
   else if(a==='sync'){syncTitles();if(auth)syncStats(true)}
   else if(a==='pick'){$('#nt').value=v;hideSug();$('#nd').focus()}
   else if(a==='copy')copyText(v,b);
@@ -876,11 +875,20 @@ document.addEventListener('submit',async e=>{
     const title=$('#nt').value.trim();if(!title)return;
     const n=norm({title,status:'dafare',diff:$('#nd').value,hours:$('#nh').value,prio:$('#np').value},'m:'+nid());
     upd(n);$('#sheet').hidden=true;open=n.id;tab='trofei';tf='tutti';go('det');
-  }else if(f.id==='flink'){
-    const u=$('#lu').value.trim();if(!u)return;login.user=u;
-    $('#lgo').disabled=true;$('#lmsg').textContent='Cerco il profilo…';
-    try{const r=await api('/api/auth?action=link',{body:{user:u}});auth.user=r.user;auth.stats=r.stats;saveAuth();await finishLogin()}
+  }else if(f.id==='flog'){
+    const u=$('#lu').value.trim(),pw=$('#lp').value,reg=login.mode==='register';login.user=u;
+    if(reg&&pw!==$('#lp2').value){login.msg='Le due password non sono uguali.';drawLogin();return}
+    $('#lgo').disabled=true;$('#lmsg').style.color='inherit';$('#lmsg').textContent=reg?'Creo il tuo account…':'Entro…';
+    try{const r=await api('/api/auth?action='+(reg?'register':'login'),{body:reg?{user:u,password:pw,privacy:$('#lpriv').checked}:{user:u,password:pw}});await finishLogin(r)}
     catch(err){login.msg=err.message;drawLogin()}
+  }else if(f.id==='fdel'){
+    $('#dgo').disabled=true;$('#dmsg').textContent='Cancello…';
+    try{await api('/api/auth?action=delete',{body:{password:$('#dp').value}});const acc=auth.user.accountId;logoutLocal();try{localStorage.removeItem(LS+':'+acc)}catch(e){}switchProfile(null);$('#miscSheet').hidden=true;go('profilo');setSync('Account cancellato.')}
+    catch(err){$('#dmsg').textContent=err.message;$('#dgo').disabled=false}
+  }else if(f.id==='frep'){
+    $('#rgo').disabled=true;
+    try{await api('/api/auth?action=report',{body:{user:$('#ru').value.trim(),message:$('#rm').value}});$('#miscBody').innerHTML='<i class="grab"></i><h2>Grazie</h2><p>Segnalazione inviata.</p><button class="btn" data-a="mclose">Chiudi</button>'}
+    catch(err){$('#rmsg').textContent=err.message;$('#rgo').disabled=false}
   }else if(f.id==='fguest'){
     const u=$('#gu').value.trim();if(!u)return;
     if(auth){logoutLocal()}
