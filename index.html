@@ -213,6 +213,7 @@ code{overflow-wrap:anywhere;background:var(--card2);padding:1px 6px;border-radiu
 .cr{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
 .cr .bar{grid-column:2/4}
 .crown{color:#ffd76b}
+.ptbox{display:grid;gap:6px;background:#0c1830;border:1px solid #2f8cff44;border-radius:14px;padding:12px}.ptbox b{font:700 24px/1 "Saira Condensed",sans-serif;color:#8cc0ff}.ptbox span{color:var(--mut);font-size:14px}.ptbox small{color:var(--mut);font-size:13px}
 .thbtn{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin-top:4px;padding:0 14px;border-radius:12px;background:#0d2c5c;color:#cfe3ff;font-weight:700;font-size:15px}
 .thbtn span{margin-left:auto;background:#2f8cff;color:#fff;border-radius:999px;padding:1px 9px;font-size:13px}
 .cm{display:grid;gap:12px;margin:6px 0 14px}
@@ -356,14 +357,15 @@ function upd(g){g.updated=Date.now();games[g.id]=g;save();markDirty(g.id)}
 function load(){
   try{psn=JSON.parse(localStorage.getItem(LP)||'null')}catch(e){psn=null}
   try{auth=JSON.parse(localStorage.getItem(LA)||'null')}catch(e){auth=null}
+  if(!auth&&psn){psn=null;try{localStorage.removeItem(LP)}catch(e){}}
   if(auth&&auth.user.accountId&&(!psn||psn.accountId!==auth.user.accountId))psn={user:auth.user.onlineId,accountId:auth.user.accountId,avatar:auth.user.avatar,last:0};
-  games=readGames(gkey());
+  games=readGames(gkey());ptLoad();
   if(psn&&!Object.keys(games).length){const old=readGames(LS);if(Object.keys(old).length){games=old;save();try{localStorage.removeItem(LS)}catch(e){}}}
 }
 function switchProfile(next){
   save();psn=next;
   try{next?localStorage.setItem(LP,JSON.stringify(next)):localStorage.removeItem(LP)}catch(e){}
-  games=readGames(gkey());
+  games=readGames(gkey());ptLoad();
   for(const k in loading)delete loading[k];
   open=null;filt='tutti';q='';const qi=$('#q');if(qi)qi.value='';
   if(view==='det')view='giochi';
@@ -430,7 +432,7 @@ async function syncStats(force){
   try{const r=await api('/api/me?action=sync',{method:'POST'});auth.stats=r.stats;saveAuth();if(view==='classifica'){soc.board=null;renderClass()}}catch(e){}
 }
 function saveAuth(){try{auth?localStorage.setItem(LA,JSON.stringify(auth)):localStorage.removeItem(LA)}catch(e){}}
-function logoutLocal(){auth=null;saveAuth();soc={seg:'tutti',board:null,boardErr:'',groups:null,group:null,gcode:null,err:'',leaveAsk:false}}
+function logoutLocal(){auth=null;saveAuth();if(psn)switchProfile(null);soc={seg:'tutti',board:null,boardErr:'',groups:null,group:null,gcode:null,err:'',leaveAsk:false}}
 
 /* ---------- difficoltà automatica ---------- */
 const DIFF_SCALE=[[50,1],[30,2],[20,3],[12,4],[8,5],[5,6],[3,7],[1.5,8],[0.5,9],[0,10]];
@@ -479,6 +481,34 @@ async function syncGuide(g){
   guideBusy.delete(g.id);
 }
 
+/* ---------- ore di gioco dal PSN ---------- */
+const LT='platini-pt-v1';
+let ptMap=null,ptErr='';
+const ptKey=()=>psn&&psn.accountId?LT+':'+psn.accountId:null;
+function ptLoad(){ptMap=null;const k=ptKey();if(!k)return;try{ptMap=JSON.parse(localStorage.getItem(k)||'null')}catch(e){}}
+const ptClean=s=>fold(String(s||'').replace(/[™®©]/g,'').replace(/\b(ps4|ps5|playstation ?[45]|edition|remastered|digital deluxe|deluxe|standard|trophies|trofei)\b/gi,' '));
+function ptOf(g){
+  if(!ptMap||!ptMap.g)return null;
+  const a=ptClean(g.title);if(!a)return null;
+  if(ptMap.g[a])return ptMap.g[a];
+  let best=null;
+  for(const k in ptMap.g)if(k.length>3&&(k.startsWith(a)||a.startsWith(k))&&(!best||ptMap.g[k].s>best.s))best=ptMap.g[k];
+  return best;
+}
+function playedH(g){const p=ptOf(g);return p?Math.round(p.s/3600):(g.played||0)}
+function fmtDur(s){const h=Math.floor(s/3600),m=Math.round(s%3600/60);return h?`${h} h${m?` ${m} min`:''}`:`${m} min`}
+async function syncPlaytime(){
+  const k=ptKey();if(!auth||!k)return;
+  try{
+    const r=await api('/api/playtime');
+    if(ptKey()!==k)return;
+    const g={};
+    for(const x of r.games||[])for(const n of [x.name,x.lname,x.concept]){const c=ptClean(n);if(!c)continue;const o=g[c];if(!o||x.secs>o.s)g[c]={s:x.secs,n:x.plays,f:x.first,l:x.last}}
+    ptMap={at:Date.now(),g};ptErr='';try{localStorage.setItem(k,JSON.stringify(ptMap))}catch(e){}
+  }catch(e){ptErr=e.message}
+  render();
+}
+
 /* ---------- PSN ---------- */
 async function connect(user){
   const p=await api('/api/profile?user='+encodeURIComponent(user));
@@ -514,7 +544,7 @@ async function syncTitles(){
     save();
     setSync(`Aggiornato dal PSN alle ${new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}${nuovi?` · ${nuovi} giochi nuovi`:''}${tolti?` · tolti ${tolti} giochi di un altro profilo`:''}`);
   }catch(e){setSync(e.message,1)}
-  busy=false;render();
+  busy=false;render();syncPlaytime();
   loadAllInBackground();syncStats();
 }
 async function syncTrophies(g,force,quiet){
@@ -563,15 +593,15 @@ function renderList(){
   $('#chips').innerHTML=Object.entries({tutti:'Tutti',...ST}).map(([k,v])=>`<button class="chip" aria-pressed="${filt===k}" data-a="filt" data-v="${k}">${v}</button>`).join('');
   $('#sort').value=sort;
   const el=$('#cards');
-  if(!list().length){el.innerHTML=`<div class="empty"><h3>Nessun gioco ancora</h3><p>${psn?'Tocca Aggiorna per caricare i tuoi giochi dal PSN, oppure aggiungine uno con il +.':'Collega il tuo profilo PSN e i tuoi giochi arrivano da soli, con tutti i trofei.'}</p><p>${psn?'':'<button class="btn" data-a="login">Collega il PSN</button> '}<button class="btn ghost" data-a="new">Aggiungi a mano</button></p></div>`;return}
+  if(!list().length){el.innerHTML=`<div class="empty"><h3>Nessun gioco ancora</h3><p>${psn?'Tocca Aggiorna per caricare i tuoi giochi dal PSN, oppure aggiungine uno con il +.':'Registrati con il tuo nome PSN: i tuoi giochi arrivano da soli, con tutti i trofei.'}</p><p>${psn?'':'<button class="btn" data-a="login">Entra o registrati</button> '}<button class="btn ghost" data-a="new">Aggiungi a mano</button></p></div>`;return}
   let L=list();if(filt!=='tutti')L=L.filter(g=>g.status===filt);
   if(q){const f=fold(q);L=L.filter(g=>fold(g.title).includes(f))}
   const so={recenti:(a,b)=>String(b.psnUpdated||new Date(b.created).toISOString()).localeCompare(String(a.psnUpdated||new Date(a.created).toISOString())),prio:(a,b)=>(a.prio-b.prio)||(prog(b)-prog(a)),prog:(a,b)=>prog(b)-prog(a),diff:(a,b)=>(a.diff||11)-(b.diff||11),nome:(a,b)=>a.title.localeCompare(b.title,'it')}[sort];
   L.sort((a,b)=>(sort!=='recenti'&&((a.status==='plat')-(b.status==='plat')))||so(a,b));
   if(!L.length){el.innerHTML='<p class="empty">Nessun gioco trovato.</p>';return}
   el.innerHTML=L.map(g=>{
-    const p=prog(g),[d,t]=cnt(g),left=Math.max(0,g.hours-g.played),miss=g.trophies.filter(x=>x.miss&&!x.done).length;
-    return `<button class="gc" data-a="open" data-id="${esc(g.id)}">${img(g.icon)?`<img src="${img(g.icon)}" alt="" loading="lazy">`:'<i class="gi"></i>'}<span><span class="gt"><b>${esc(g.title)}</b><span class="pill s-${g.status}">${ST[g.status]}</span></span><span class="bar${g.status==='plat'?' goldbar':''}"><i style="width:${p}%"></i></span><span class="gm"><span>${t?`${d}/${t} · `:''}${p}%</span>${g.platform?`<span>${esc(g.platform.replace(',',' · '))}</span>`:''}${g.diff?`<span>Diff. ${g.diff}/10</span>`:''}${g.hours&&g.status!=='plat'?`<span>${left} h</span>`:''}${miss?`<span class="warn">${miss} mancabil${miss===1?'e':'i'}</span>`:''}</span></span></button>`}).join('');
+    const p=prog(g),[d,t]=cnt(g),ph=playedH(g),left=Math.max(0,g.hours-ph),miss=g.trophies.filter(x=>x.miss&&!x.done).length;
+    return `<button class="gc" data-a="open" data-id="${esc(g.id)}">${img(g.icon)?`<img src="${img(g.icon)}" alt="" loading="lazy">`:'<i class="gi"></i>'}<span><span class="gt"><b>${esc(g.title)}</b><span class="pill s-${g.status}">${ST[g.status]}</span></span><span class="bar${g.status==='plat'?' goldbar':''}"><i style="width:${p}%"></i></span><span class="gm"><span>${t?`${d}/${t} · `:''}${p}%</span>${g.platform?`<span>${esc(g.platform.replace(',',' · '))}</span>`:''}${g.diff?`<span>Diff. ${g.diff}/10</span>`:''}${ph?`<span>🎮 ${ph} h</span>`:''}${g.hours&&g.status!=='plat'?`<span>mancano ${left} h</span>`:''}${miss?`<span class="warn">${miss} mancabil${miss===1?'e':'i'}</span>`:''}</span></span></button>`}).join('');
 }
 function trRow(g,x){
   const meta=[];
@@ -620,7 +650,7 @@ function renderDet(){
     let gb='';
     if(st&&st.state==='run')gb=`<div class="box gen"><h3>Carico i trofei dal PSN…</h3><span class="bar"><i class="run"></i></span></div>`;
     else if(st&&st.state==='err')gb=`<div class="box gen"><h3>Non riesco a caricare i trofei</h3><p class="hint">${esc(st.msg)}</p><button class="btn" data-a="psntr">Riprova</button></div>`;
-    else if(g.np&&!psn)gb=`<div class="box gen"><p class="hint">Collega il tuo profilo PSN per vedere i trofei di questo gioco.</p><button class="btn" data-a="login">Collega il PSN</button></div>`;
+    else if(g.np&&!psn)gb=`<div class="box gen"><p class="hint">Entra con il tuo account per vedere i trofei di questo gioco.</p><button class="btn" data-a="login">Entra o registrati</button></div>`;
     let T=g.trophies;if(tf==='mancanti')T=T.filter(x=>!x.done);if(tf==='mancabili')T=T.filter(x=>x.miss);
     body=gb+`<div class="chips">${[['tutti','Tutti'],['mancanti','Mancanti'],['mancabili','Mancabili']].map(([k,v])=>`<button class="chip" aria-pressed="${tf===k}" data-a="tf" data-v="${k}">${v}</button>`).join('')}</div>
     ${g.np&&g.trophies.length?guideBox(g):''}
@@ -644,7 +674,8 @@ function renderDet(){
       <label>Priorità<select data-f="prio">${Object.entries(PR).map(([k,v])=>`<option value="${k}"${g.prio===+k?' selected':''}>${v}</option>`).join('')}</select></label>
       <label>Difficoltà del platino: <span><b id="dv">${g.diff||'–'}</b>/10</span><input type="range" min="1" max="10" data-f="diff" value="${g.diff||5}"></label>
       <p class="hint">${g.diffSet?`Difficoltà scelta da te.${g.diffRate!=null?` <button type="button" data-a="diffauto" style="color:var(--blue2);font-weight:700;padding:0;text-decoration:underline">Torna a quella automatica</button>`:''}`:g.diffRate!=null?`Calcolata in automatico: il ${g.trophies.some(x=>x.type==='platino')?'platino':'trofeo più raro'} ce l'ha il ${fmtRate(g.diffRate)}% dei giocatori. Se non ti torna, spostala tu.`:g.np?'Si calcola da sola appena carico i trofei dal PSN.':'Per i giochi aggiunti a mano scegli tu la difficoltà.'}</p>
-      <div class="row"><label>Ore stimate per il platino<input type="number" inputmode="numeric" min="0" data-f="hours" value="${g.hours||''}"></label><label>Ore già giocate<input type="number" inputmode="numeric" min="0" data-f="played" value="${g.played||''}"></label></div>
+      <div class="row"><label>Ore stimate per il platino<input type="number" inputmode="numeric" min="0" data-f="hours" value="${g.hours||''}"></label>${ptOf(g)?'':`<label>Ore già giocate<input type="number" inputmode="numeric" min="0" data-f="played" value="${g.played||''}"></label>`}</div>
+      ${(()=>{const pt=ptOf(g);return pt?`<div class="ptbox"><b>🎮 ${fmtDur(pt.s)}</b><span>di gioco secondo il PSN${pt.n?` · avviato ${pt.n} volt${pt.n===1?'a':'e'}`:''}${pt.l?` · ultima volta ${fmtDate(Date.parse(pt.l))}`:''}</span>${g.hours?`<span class="bar"><i style="width:${Math.min(100,Math.round(pt.s/36/g.hours))}%"></i></span><small>${Math.round(pt.s/3600)} h su circa ${g.hours} h stimate per il platino</small>`:''}</div>`:g.np&&auth?`<p class="hint">${ptErr?esc(ptErr):'Le ore di gioco arrivano dal PSN al prossimo aggiornamento (solo giochi PS4 e PS5 usati da quando esiste il conteggio).'}</p>`:''})()}
       ${g.guide&&g.guide.hours&&!g.hours?`<p class="hint">Secondo la guida PowerPyx servono circa <b>${esc(g.guide.hours)}</b>.</p>`:''}
       <label class="cb"><input type="checkbox" data-f="online"${g.online?' checked':''}> Ci sono trofei online</label>
     </div>
@@ -803,19 +834,23 @@ function renderStats(){
   if(!L.length){el.innerHTML='<div class="empty"><h3>Ancora nessun dato</h3><p>Collega il PSN o aggiungi un gioco: qui vedrai i tuoi progressi.</p></div>';return}
   const pl=L.filter(g=>g.status==='plat').length;
   const tot=L.reduce((a,g)=>a+psnEarned(g),0);
-  const left=L.filter(g=>g.status!=='plat').reduce((a,g)=>a+Math.max(0,g.hours-g.played),0);
+  const left=L.filter(g=>g.status!=='plat').reduce((a,g)=>a+Math.max(0,g.hours-playedH(g)),0);
+  const ptL=L.map(g=>[g,ptOf(g)]).filter(x=>x[1]&&x[1].s>0).sort((a,b)=>b[1].s-a[1].s),ptTot=ptL.reduce((a,x)=>a+x[1].s,0);
+  const topP=ptL.slice(0,8).map(([g,pt])=>`<div class="br"><span class="t">${esc(g.title)}</span><span class="bar"><i style="width:${Math.round(pt.s/ptL[0][1].s*100)}%"></i></span><em>${Math.round(pt.s/3600)} h</em></div>`).join('');
+  const platPt=ptL.filter(x=>x[0].status==='plat'),avgPlat=platPt.length?Math.round(platPt.reduce((a,x)=>a+x[1].s,0)/platPt.length/3600):0;
   const cand=L.filter(g=>g.status!=='plat'&&cnt(g)[1]).sort((a,b)=>prog(b)-prog(a))[0];
   const tcount=k=>{let d=0,t=0;const map={platino:'platinum',oro:'gold',argento:'silver',bronzo:'bronze'}[k];for(const g of L){if(g.np){t+=+(g.defined||{})[map]||0;d+=+(g.earned||{})[map]||0}else{const a=g.trophies.filter(x=>x.type===k);t+=a.length;d+=a.filter(x=>x.done).length}}return [d,t]};
   const byT=Object.keys(TY).map(k=>{const [d,t]=tcount(k);return `<div class="br"><span class="t"><i class="dot t-${k}"></i>${TY[k]}</span><span class="bar"><i style="width:${t?d/t*100:0}%"></i></span><em>${d}/${t}</em></div>`}).join('');
   const byG=[...L].filter(g=>g.status!=='plat'&&prog(g)>0).sort((a,b)=>prog(b)-prog(a)).slice(0,15).map(g=>`<div class="br"><span class="t">${esc(g.title)}</span><span class="bar"><i style="width:${prog(g)}%"></i></span><em>${prog(g)}%</em></div>`).join('');
   let nx='';
   if(cand){const [d,t]=cnt(cand),m=cand.trophies.filter(x=>x.miss&&!x.done).length;
-    nx=`<div class="box next"><h3>Il platino più vicino</h3><p><b>${esc(cand.title)}</b>: sei al ${prog(cand)}%, mancano ${t-d} trofe${t-d===1?'o':'i'}${cand.hours?` e circa ${Math.max(0,cand.hours-cand.played)} ore`:''}.${m?` Attento: ${m} mancabil${m===1?'e':'i'} ancora da fare.`:''}</p><button class="btn gold" style="justify-self:start" data-a="open" data-id="${esc(cand.id)}">Apri il gioco</button></div>`}
+    nx=`<div class="box next"><h3>Il platino più vicino</h3><p><b>${esc(cand.title)}</b>: sei al ${prog(cand)}%, mancano ${t-d} trofe${t-d===1?'o':'i'}${cand.hours?` e circa ${Math.max(0,cand.hours-playedH(cand))} ore`:''}.${m?` Attento: ${m} mancabil${m===1?'e':'i'} ancora da fare.`:''}</p><button class="btn gold" style="justify-self:start" data-a="open" data-id="${esc(cand.id)}">Apri il gioco</button></div>`}
   const s=auth&&auth.stats;
   el.innerHTML=`<div class="hero"><b>${pl}</b><span>${pl===1?'platino ottenuto':'platini ottenuti'}</span></div>
   <div class="kp"><div><b>${tot}</b><span>trofei presi</span></div><div><b>${left}</b><span>ore ai prossimi platini</span></div><div><b>${s?s.points.toLocaleString('it-IT'):L.length}</b><span>${s?'punti trofeo':'giochi in lista'}</span></div></div>
   ${nx}
   <div class="box"><h3>Trofei per tipo</h3>${byT}</div>
+  ${ptTot?`<div class="box"><h3>Ore di gioco</h3><div class="kp" style="margin:0 0 10px"><div><b>${Math.round(ptTot/3600).toLocaleString('it-IT')}</b><span>ore in totale</span></div><div><b>${avgPlat||'–'}</b><span>ore medie per platino</span></div><div><b>${ptL.length}</b><span>giochi con ore</span></div></div>${topP}</div>`:''}
   ${byG?`<div class="box"><h3>Platini in corso</h3>${byG}</div>`:''}`;
 }
 
@@ -917,7 +952,6 @@ function renderProf(){
     <div class="box"><h3>Il tuo account</h3><p class="hint">Puoi cancellare il tuo account e tutti i dati salvati sul sito quando vuoi.</p><button class="btn danger" data-a="delacc">Cancella account</button></div>`;
   else acc=`<div class="box"><h3>Entra o registrati</h3><p class="hint">Con il tuo nome PSN e una password.</p><ol class="steps"><li>Salvi note e mancabili online, su tutti i tuoi dispositivi</li><li>Entri in classifica</li><li>Crei gruppi e sfide con gli amici</li></ol>
     <div class="row"><button class="btn" data-a="login" data-v="login">Entra</button><button class="btn ghost" data-a="login" data-v="register">Registrati</button></div>
-    <p class="hint">${psn?`Ora stai guardando il profilo <b>${esc(psn.user)}</b> senza accesso. `:''}<button data-a="guest" style="color:var(--blue2);font-weight:700;padding:0;text-decoration:underline">Guarda un profilo PSN senza accedere</button></p>
     <p class="hint">Qualcuno ha registrato il tuo profilo? <button data-a="report" style="color:var(--blue2);font-weight:700;padding:0;text-decoration:underline">Segnala</button></p></div>`;
   el.innerHTML=acc+`<div class="box"><h3>Backup</h3><p class="hint">Copia tutti i dati di questo profilo per conservarli, oppure incolla un backup per ripristinarlo (non cancella niente).</p>
   <button class="btn ghost" data-a="copybk">Copia backup</button>
@@ -980,10 +1014,7 @@ function openReport(){
   <div class="row"><button type="button" class="btn ghost" data-a="mclose">Annulla</button><button class="btn" id="rgo">Invia</button></div></form>`;
   $('#miscSheet').hidden=false;
 }
-function openGuest(){
-  $('#miscBody').innerHTML=`<i class="grab"></i><h2>Guarda un profilo PSN</h2><form id="fguest" style="display:grid;gap:12px"><label>Nome PSN<input id="gu" required placeholder="Es. Jacopo_Gamer" autocomplete="off" autocapitalize="off" spellcheck="false"></label><p class="hint">Senza accesso vedi giochi e trofei, ma note e mancabili restano solo su questo telefono e non entri in classifica.</p><p class="hint" id="gmsg"></p><div class="row"><button type="button" class="btn ghost" data-a="mclose">Annulla</button><button class="btn" id="ggo">Guarda</button></div></form>`;
-  $('#miscSheet').hidden=false;$('#gu').focus();
-}
+
 
 /* ---------- suggerimenti nomi ---------- */
 let cat=null,catP=null;
@@ -1049,7 +1080,6 @@ document.addEventListener('click',async e=>{
   }
   else if(a==='report')openReport();
   else if(a==='lclose'){$('#loginSheet').hidden=true;render()}
-  else if(a==='guest')openGuest();
   else if(a==='mclose')$('#miscSheet').hidden=true;
   else if(a==='logout'){try{await api('/api/auth?action=logout',{method:'POST'})}catch(err){}logoutLocal();render()}
   else if(a==='sync'){syncTitles();if(auth)syncStats(true)}
@@ -1135,11 +1165,6 @@ document.addEventListener('submit',async e=>{
     $('#rgo').disabled=true;
     try{await api('/api/auth?action=report',{body:{user:$('#ru').value.trim(),message:$('#rm').value}});$('#miscBody').innerHTML='<i class="grab"></i><h2>Grazie</h2><p>Segnalazione inviata.</p><button class="btn" data-a="mclose">Chiudi</button>'}
     catch(err){$('#rmsg').textContent=err.message;$('#rgo').disabled=false}
-  }else if(f.id==='fguest'){
-    const u=$('#gu').value.trim();if(!u)return;
-    if(auth){logoutLocal()}
-    $('#ggo').disabled=true;$('#gmsg').textContent='Cerco il profilo…';
-    try{await connect(u);$('#miscSheet').hidden=true;go('giochi')}catch(err){$('#gmsg').textContent=err.message;$('#ggo').disabled=false}
   }else if(f.id==='fgc'){
     try{const r=await api('/api/social?action=create',{body:{name:$('#gcn').value}});loadGroup(r.code)}catch(err){soc.err=err.message;renderClass()}
   }else if(f.id==='fgj'){

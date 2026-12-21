@@ -1,7 +1,8 @@
 // /api/trophies?accountId=123&np=NPWR12345_00&svc=trophy2
 //   →  { trophies: [...] }  lista completa dei trofei del gioco, con quelli già ottenuti
 import { getTitleTrophies, getUserTrophiesEarnedForTitle, getTitleTrophyGroups } from "psn-api";
-import { getAuth, send, fail, LANG } from "../lib/psn.js";
+import { getAuth, send, fail, LANG, PsnError } from "../lib/psn.js";
+import { requireUser } from "../lib/session.js";
 
 export default async function handler(req, res) {
   const accountId = String(req.query.accountId || "");
@@ -9,6 +10,12 @@ export default async function handler(req, res) {
   const svc = req.query.svc === "trophy" ? "trophy" : "trophy2";
   if (!/^\d{5,25}$/.test(accountId)) return send(res, 400, { error: "bad_account", message: "Account non valido." });
   if (!/^NPWR\d{5}_\d{2}$/.test(np)) return send(res, 400, { error: "bad_game", message: "Gioco non valido." });
+  try {
+    const me = await requireUser(req);
+    if (me.accountId !== accountId) throw new PsnError("forbidden", "Puoi vedere solo i giochi del tuo profilo.", 403);
+  } catch (e) {
+    return fail(res, e);
+  }
   try {
     const auth = await getAuth();
     const opts = { npServiceName: svc, ...LANG };
@@ -41,7 +48,7 @@ export default async function handler(req, res) {
         rate: e.trophyEarnedRate != null ? Number(e.trophyEarnedRate) : null,
       };
     });
-    send(res, 200, { trophies, groups, updated: mine.lastUpdatedDateTime || null }, 60);
+    send(res, 200, { trophies, groups, updated: mine.lastUpdatedDateTime || null });
   } catch (err) {
     fail(res, err);
   }
