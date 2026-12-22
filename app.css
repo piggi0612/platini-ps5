@@ -44,8 +44,9 @@ input::placeholder,textarea::placeholder{color:#5d6886}
 .top{padding:calc(18px + var(--safe-t)) 0 8px;position:relative}
 .top .wrap{display:grid;gap:14px}
 .tline{display:flex;align-items:center;gap:12px}
-.tline h1{font-size:34px;flex:1}
-.tline h1 span{color:var(--mut);font-weight:500}
+.tline h1{font-size:34px;flex:1 0 auto;white-space:nowrap}
+.tline .me{min-width:0}.tline .me .av{flex:none}.tline .me>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tline h1 .logo{width:32px;height:32px;margin-right:8px;vertical-align:-5px;fill:var(--blue2)}
 .me{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 12px 4px 4px;font-weight:600;font-size:14px;min-height:44px}
 .me .av{width:34px;height:34px}
 .me .v{color:var(--ok);font-size:12px}

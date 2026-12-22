@@ -1,7 +1,7 @@
 {
-  "name": "Platini PS5",
-  "short_name": "Platini PS5",
-  "description": "Trofei dal PSN, mancabili, roadmap, classifica, sfide e community per platinare i giochi PS5.",
+  "name": "Platini",
+  "short_name": "Platini",
+  "description": "Trofei e obiettivi PlayStation, Steam e Xbox, mancabili, roadmap, classifica, sfide e community.",
   "lang": "it",
   "start_url": "/?app=1",
   "scope": "/",
