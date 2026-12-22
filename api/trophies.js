@@ -3,6 +3,7 @@
 import { getTitleTrophies, getUserTrophiesEarnedForTitle, getTitleTrophyGroups } from "psn-api";
 import { getAuth, send, fail, LANG, PsnError } from "../lib/psn.js";
 import { requireUser } from "../lib/session.js";
+import { saveList, indexTitles } from "../lib/catalog.js";
 
 export default async function handler(req, res) {
   const accountId = String(req.query.accountId || "");
@@ -48,6 +49,13 @@ export default async function handler(req, res) {
         rate: e.trophyEarnedRate != null ? Number(e.trophyEarnedRate) : null,
       };
     });
+    // la lista (senza i progressi) resta nel catalogo per tutti; se il salvataggio non riesce, i trofei arrivano lo stesso
+    try {
+      await saveList(np, trophies, groups);
+      if (groupsRes && groupsRes.trophyTitleName) await indexTitles([{ np, svc, name: groupsRes.trophyTitleName, platform: groupsRes.trophyTitlePlatform }]);
+    } catch (e) {
+      console.error("catalogo", np, e && e.message);
+    }
     send(res, 200, { trophies, groups, updated: mine.lastUpdatedDateTime || null });
   } catch (err) {
     fail(res, err);
