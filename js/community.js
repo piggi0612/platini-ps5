@@ -46,7 +46,7 @@ let frPoll=null,chPoll=null,sumPoll=null;
 function startSummary(){if(!auth)return;loadSummary();if(!sumPoll)sumPoll=setInterval(()=>{if(auth&&!document.hidden)loadSummary()},60000)}
 const avatar=(u,cls='av')=>img(u)?`<img class="${cls}" src="${img(u)}" alt="" loading="lazy">`:`<i class="${cls}"></i>`;
 const vmark=v=>v?'<i class="vb" title="Account verificato">✓</i>':'';
-const loginBox=t=>`<div class="box"><h3>${t}</h3><p class="hint">Entra con il tuo nome PSN e una password.</p><button class="btn" data-a="login">Entra o registrati</button></div>`;
+const loginBox=t=>`<div class="box"><h3>${t}</h3><p class="hint">Entra o crea un account: bastano un nome utente e una password.</p><button class="btn" data-a="login">Entra o registrati</button></div>`;
 function linkify(t){return esc(t).replace(/https:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener nofollow ugc">${u}</a>`)}
 function rxBar(kind,obj,cid){
   const rs=Object.entries(obj.reactions||{}),key=kind+':'+(cid||'p');
@@ -110,13 +110,23 @@ async function loadFriends(){
   if(view==='classifica'&&soc.seg==='amici'&&!soc.chat)renderClass();
   if(!soc.psnTried){soc.psnTried=true;psnSync(false)}
 }
+const VIA={psn:'PlayStation',steam:'Steam',xbox:'Xbox'};
+const HIDDEN={psn:'<b>PlayStation</b>: la tua lista amici è nascosta. Sulla PS5 vai in Impostazioni › Utenti e account › Privacy › "Chi può vedere la tua lista amici" e scegli "Chiunque".',
+  steam:'<b>Steam</b>: la tua lista amici è privata. Su Steam vai in Profilo › Modifica profilo › Privacy e metti "Lista degli amici" su Pubblico.',
+  xbox:'<b>Xbox</b>: la tua lista amici non è visibile. Nelle impostazioni di privacy Xbox permetti a tutti di vederla.'};
 async function psnSync(force){
   try{const r=await api('/api/friends?action=psnsync',{body:{force}});
     if(r.skipped&&!force)return;
-    soc.psnMsg=r.hidden?'La tua lista amici PSN è nascosta: sulla PS5 vai in Impostazioni › Utenti e account › Privacy › "Chi può vedere la tua lista amici" e scegli "Chiunque". Poi tocca di nuovo Sincronizza.':r.added.length?`Aggiunti ${r.added.length} amici dal PSN: ${r.added.map(esc).join(', ')}.`:'Nessun nuovo amico PSN registrato sul sito. Invita i tuoi amici!';
-    if(r.added.length){soc.fr=null;soc.feed=null}
+    const M=[],n=r.added.length;
+    if(!r.checked.length&&!r.hidden.length&&!r.failed.length)M.push('Collega PlayStation, Steam o Xbox dal Profilo per trovare i tuoi amici.');
+    else if(n)M.push(`Aggiunt${n===1?'o 1 amico':`i ${n} amici`}: ${r.added.map(a=>`${esc(a.name)} (${VIA[a.via]||''})`).join(', ')}.`);
+    else if(r.checked.length)M.push(`Nessun nuovo amico già registrato (controllato: ${r.checked.map(p=>VIA[p]).join(', ')}). Invita i tuoi amici!`);
+    r.hidden.forEach(p=>M.push(HIDDEN[p]));
+    if(r.failed.length)M.push(`${r.failed.map(p=>VIA[p]).join(' e ')} non ha risposto: riprova più tardi.`);
+    soc.psnMsg=M.join('<br>');
+    if(n){soc.fr=null;soc.feed=null;soc.fboard=null}
     if(view==='classifica'&&soc.seg==='amici'&&!soc.chat){if(!soc.fr)loadFriends();else renderClass()}
-  }catch(e){soc.psnMsg=e.message;if(view==='classifica'&&soc.seg==='amici')renderClass()}
+  }catch(e){soc.psnMsg=esc(e.message);if(view==='classifica'&&soc.seg==='amici')renderClass()}
 }
 function frRow(s,extra){return `<div class="fr">${avatar(s.avatar)}<button class="frn" data-a="user" data-v="${esc(s.accountId)}"><b>${esc(s.onlineId)}${vmark(s.verified)}</b><small>${s.plat||0} platini · ${(s.total||0).toLocaleString('it-IT')} trofei</small></button>${extra||''}</div>`}
 function amiciView(){
@@ -124,17 +134,17 @@ function amiciView(){
   if(soc.chat)return chatView();
   if(!soc.fr){loadFriends();return '<p class="empty">Carico i tuoi amici…</p>'}
   if(!soc.feed&&!soc.feedLoading){soc.feedLoading=true;loadFeed().finally(()=>soc.feedLoading=false)}
-  const F=soc.fr,share=`Ti aspetto su Platini! Registrati con il tuo nome PSN su https://platini-ps5.vercel.app e aggiungimi: ${auth.user.onlineId}`;
+  const F=soc.fr,share=`Ti aspetto su Platini! Crea un account su https://platini-ps5.vercel.app e aggiungimi: ${auth.user.onlineId}`;
   return `${soc.frErr?`<div class="box"><p class="hint">${esc(soc.frErr)}</p></div>`:''}
-  <form id="ffs" class="box"><h3>Trova amici</h3><div class="srow"><input id="fq" placeholder="Nome PSN esatto, es. Jacopo_Gamer" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Nome PSN da cercare"><button class="btn">Cerca</button></div>
+  <form id="ffs" class="box"><h3>Trova amici</h3><div class="srow"><input id="fq" maxlength="20" placeholder="Nome utente esatto" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Nome utente da cercare"><button class="btn">Cerca</button></div>
   ${soc.fs?(soc.fs.length?soc.fs.map(s=>frRow(s,`<button class="btn sm" data-a="user" data-v="${esc(s.accountId)}">Vedi</button>`)).join(''):'<p class="hint">Nessun utente registrato con questo nome.</p>'):''}
-  <p class="hint">Gli amici si chiedono solo qui sul sito. I tuoi amici PSN già registrati si aggiungono da soli.</p>
-  <div class="row"><button type="button" class="btn ghost sm" data-a="psnsync">🔄 Sincronizza amici PSN</button><button type="button" class="btn ghost sm" data-a="copy" data-v="${esc(share)}">Invita un amico</button></div>
+  <p class="hint">Gli amici si chiedono solo qui sul sito. Gli amici che hai su PlayStation, Steam e Xbox si aggiungono da soli, se sono già registrati e hanno collegato lo stesso account.</p>
+  <div class="row"><button type="button" class="btn ghost sm" data-a="psnsync">🔄 Sincronizza i tuoi amici</button><button type="button" class="btn ghost sm" data-a="copy" data-v="${esc(share)}">Invita un amico</button></div>
   ${soc.psnMsg?`<p class="hint">${soc.psnMsg}</p>`:''}</form>
   ${F.friends.length?feedBox():''}
   ${F.incoming.length?`<h3 class="sec">Richieste ricevute <small>${F.incoming.length}</small></h3><div class="fl">${F.incoming.map(s=>frRow(s,`<button class="btn sm" data-a="facc" data-v="${esc(s.accountId)}">Accetta</button><button class="x" data-a="fdec" data-v="${esc(s.accountId)}" aria-label="Rifiuta">×</button>`)).join('')}</div>`:''}
   <h3 class="sec">I tuoi amici <small>${F.friends.length}</small></h3>
-  <div class="fl">${F.friends.length?F.friends.map(s=>`<button class="fr frb" data-a="chat" data-v="${esc(s.accountId)}">${avatar(s.avatar)}<span class="frn"><b>${esc(s.onlineId)}${vmark(s.verified)}${s.psn?' <span class="psn">PSN</span>':''}</b><small>${s.last?`${s.last.mine?'Tu: ':''}${esc(s.last.text)}`:`${s.plat||0} platini · tocca per scrivere`}</small></span>${s.unread?`<span class="ub">${s.unread}</span>`:s.last?`<small class="hint">${ago(s.last.at)}</small>`:''}</button>`).join(''):'<p class="hint">Ancora nessun amico. Cerca un nome qui sopra, sfoglia il Forum o la Classifica e tocca un utente per chiedergli l\'amicizia.</p>'}</div>
+  <div class="fl">${F.friends.length?F.friends.map(s=>`<button class="fr frb" data-a="chat" data-v="${esc(s.accountId)}">${avatar(s.avatar)}<span class="frn"><b>${esc(s.onlineId)}${vmark(s.verified)}${VIA[s.via]?` <span class="psn">${VIA[s.via]}</span>`:''}</b><small>${s.last?`${s.last.mine?'Tu: ':''}${esc(s.last.text)}`:`${s.plat||0} platini · tocca per scrivere`}</small></span>${s.unread?`<span class="ub">${s.unread}</span>`:s.last?`<small class="hint">${ago(s.last.at)}</small>`:''}</button>`).join(''):'<p class="hint">Ancora nessun amico. Cerca un nome qui sopra, sfoglia il Forum o la Classifica e tocca un utente per chiedergli l\'amicizia.</p>'}</div>
   ${F.outgoing.length?`<h3 class="sec">Richieste inviate</h3><div class="fl">${F.outgoing.map(s=>frRow(s,`<button class="btn ghost sm" data-a="fcan" data-v="${esc(s.accountId)}">Annulla</button>`)).join('')}</div>`:''}`;
 }
 
@@ -180,7 +190,7 @@ async function loadChat(scroll){
 /* ---------- forum ---------- */
 function forumView(){
   if(!auth)return loginBox('Forum della community');
-  if(!auth.user.verified)return `<div class="box"><h3>Forum della community</h3><p class="hint">Il forum è aperto solo agli account <b>verificati</b>: così sappiamo che dietro ogni nome c'è davvero quel giocatore PSN. La verifica richiede un minuto.</p><button class="btn" data-a="vstart">Verifica il mio account</button></div>`;
+  if(!auth.user.verified)return `<div class="box"><h3>Forum della community</h3><p class="hint">Per leggere e scrivere nel forum basta avere <b>almeno un account collegato e verificato</b>: PlayStation, Steam o Xbox. Ci vuole un minuto.</p><button class="btn" data-a="nav" data-v="profilo">Collega un account</button></div>`;
   if(soc.fpost)return postView();
   const F=soc.forum;
   if(!F){loadForum(false);return '<p class="empty">Carico il forum…</p>'}
@@ -226,7 +236,7 @@ function openNewPost(){
   <label>Titolo<input id="npt" required maxlength="100" placeholder="Es. Cerco compagno per i trofei online di…"></label>
   <label>Sezione<select id="npc">${Object.entries(FCATS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label>
   <label>Testo<textarea id="npx" required maxlength="3000" rows="7" placeholder="Scrivi qui…"></textarea></label>
-  <p class="hint">Lo vedono tutti gli utenti verificati. Niente dati personali (telefono, indirizzo…).</p><p class="hint" id="npm"></p>
+  <p class="hint">Lo vedono tutti gli utenti con un account verificato. Niente dati personali (telefono, indirizzo…).</p><p class="hint" id="npm"></p>
   <div class="row"><button type="button" class="btn ghost" data-a="mclose">Annulla</button><button class="btn" id="npgo">Pubblica</button></div></form>`;
   $('#miscSheet').hidden=false;$('#npt').focus();
 }
@@ -281,12 +291,19 @@ function trChallenge(c,G,meAcc){
 }
 
 /* ---------- classifica, gruppi, sfide ---------- */
-function lrow(s,i,meAcc){
-  return `<div class="lr${s.accountId===meAcc?' me':''}" data-a="user" data-v="${esc(s.accountId)}" role="button" tabindex="0"><span class="rk">${i+1}</span>${img(s.avatar)?`<img class="av" src="${img(s.avatar)}" alt="" loading="lazy">`:'<i class="av"></i>'}<span class="nm"><b>${esc(s.onlineId)}${s.verified?'<i class="vb" title="Account verificato">✓</i>':'<span class="nv">non verificato</span>'}</b><small>${(s.total||0).toLocaleString('it-IT')} trofei · ${(s.points||0).toLocaleString('it-IT')} punti</small></span><span class="pt"><b>${s.plat||0}</b><small>platini</small></span></div>`;
+// in classifica: tutte le piattaforme insieme o una sola
+const BP={all:['Tutte','platini'],psn:['PlayStation','platini'],steam:['Steam','al 100%'],xbox:['Xbox','al 100%'],ra:['Retro','al 100%']};
+const platOf=(s,p)=>p==='all'?s.plat||0:(s.px||{})[p]||0;
+function boardFilter(){const c=soc.bp||'all';return `<div class="chips">${Object.entries(BP).map(([k,v])=>`<button class="chip" data-a="bplat" data-v="${k}" aria-pressed="${c===k}">${v[0]}</button>`).join('')}</div>`}
+const boardHint=p=>p==='all'?'Contano i platini PlayStation e i giochi completati al 100% su Steam, Xbox e RetroAchievements.':p==='psn'?'Ordinati per platini, poi per punti trofeo (platino 300, oro 90, argento 30, bronzo 15).':'Contano i giochi completati al 100%, poi gli obiettivi sbloccati.';
+function lrow(s,i,meAcc,p='all'){
+  const px=Object.entries(s.px||{}).filter(([k,n])=>n>0&&BP[k]);
+  const sub=p==='all'&&px.length>1?px.map(([k,n])=>`${BP[k][0]} ${n}`).join(' · '):p==='all'||p==='psn'?`${(s.total||0).toLocaleString('it-IT')} trofei · ${(s.points||0).toLocaleString('it-IT')} punti`:`${s.plat||0} platini in tutto`;
+  return `<div class="lr${s.accountId===meAcc?' me':''}" data-a="user" data-v="${esc(s.accountId)}" role="button" tabindex="0"><span class="rk">${i+1}</span>${img(s.avatar)?`<img class="av" src="${img(s.avatar)}" alt="" loading="lazy">`:'<i class="av"></i>'}<span class="nm"><b>${esc(s.onlineId)}${s.verified?'<i class="vb" title="Account verificato">✓</i>':'<span class="nv">non verificato</span>'}</b><small>${sub}</small></span><span class="pt"><b>${platOf(s,p)}</b><small>${BP[p][1]}</small></span></div>`;
 }
 async function loadBoard(){
-  soc.boardErr='';
-  try{const r=await api('/api/social?action=board');soc.board=r}catch(e){soc.boardErr=e.message;soc.board={board:[],me:null}}
+  soc.boardErr='';const p=soc.bp||'all';
+  try{const r=await api('/api/social?action=board&p='+p);if((soc.bp||'all')!==p)return;soc.board=r}catch(e){soc.boardErr=e.message;soc.board={board:[],me:null}}
   if(view==='classifica')renderClass();
 }
 async function loadGroups(){
@@ -306,20 +323,21 @@ function renderClass(){
   if(soc.seg==='amici'){el.morph=seg+amiciView();if(soc.chat){const l=$('#msgs');if(l&&l.lastElementChild)l.lastElementChild.scrollIntoView({block:'end'})}return}
   if(soc.seg==='forum'){el.morph=seg+forumView();return}
   if(soc.seg==='tutti'){
+    const p=soc.bp||'all',top=seg+boardToggle()+boardFilter();
     if(auth&&soc.bmode==='amici'){
-      if(!soc.fboard){el.morph=seg+boardToggle()+'<p class="empty">Carico la classifica dei tuoi amici…</p>';loadFBoard();return}
-      const fb=soc.fboard,mi=fb.findIndex(x=>x.accountId===meAcc);
-      el.morph=seg+boardToggle()+(fb.length>1?`<div class="box next"><h3>Sei ${mi+1}° su ${fb.length} tra i tuoi amici</h3><p>Ordinati per platini, poi per punti trofeo.</p></div>`:`<div class="box"><p class="hint">Aggiungi degli amici per vedere la vostra classifica.</p><button class="btn" data-a="seg" data-v="amici">Trova amici</button></div>`)+`<div class="lb">${fb.map((x,i)=>lrow(x,i,meAcc)).join('')}</div>`;
+      if(!soc.fboard){el.morph=top+'<p class="empty">Carico la classifica dei tuoi amici…</p>';loadFBoard();return}
+      const all=soc.fboard,fb=(p==='all'?[...all]:all.filter(x=>(x.px||{})[p]!=null)).sort((a,b)=>platOf(b,p)-platOf(a,p)||(b.points||0)-(a.points||0)),mi=fb.findIndex(x=>x.accountId===meAcc);
+      el.morph=top+(all.length<2?`<div class="box"><p class="hint">Aggiungi degli amici per vedere la vostra classifica.</p><button class="btn" data-a="seg" data-v="amici">Trova amici</button></div>`:`<div class="box next">${mi>=0?`<h3>Sei ${mi+1}° su ${fb.length} tra i tuoi amici</h3>`:`<h3>Non hai collegato ${BP[p][0]}</h3>`}<p>${boardHint(p)}</p></div>`)+`<div class="lb">${fb.map((x,i)=>lrow(x,i,meAcc,p)).join('')}</div>`;
       return;
     }
-    if(!soc.board){el.morph=seg+boardToggle()+'<p class="empty">Carico la classifica…</p>';loadBoard();return}
+    if(!soc.board){el.morph=top+'<p class="empty">Carico la classifica…</p>';loadBoard();return}
     const b=soc.board.board||[];
-    el.morph=seg+boardToggle()+(soc.boardErr?`<div class="box"><p class="hint">${esc(soc.boardErr)}</p></div>`:'')
-      +(auth?(soc.board.me&&soc.board.me.rank?`<div class="box next"><h3>Sei ${soc.board.me.rank}° su ${soc.board.me.total}</h3><p>Ordinati per platini, poi per punti trofeo (platino 300, oro 90, argento 30, bronzo 15).</p></div>`:''):`<div class="box"><h3>Entra in classifica</h3><p class="hint">Per comparire in classifica e sfidare gli amici entra con il tuo nome PSN e una password.</p><button class="btn" data-a="login">Entra o registrati</button></div>`)
-      +`<div class="lb">${b.length?b.map((s,i)=>lrow(s,i,meAcc)).join(''):(soc.boardErr?'':'<p class="empty">Ancora nessuno in classifica. Sii il primo!</p>')}</div>`;
+    el.morph=top+(soc.boardErr?`<div class="box"><p class="hint">${esc(soc.boardErr)}</p></div>`:'')
+      +(auth?`<div class="box next">${soc.board.me&&soc.board.me.rank?`<h3>Sei ${soc.board.me.rank}° su ${soc.board.me.total}</h3>`:''}<p>${boardHint(p)}</p></div>`:`<div class="box"><h3>Entra in classifica</h3><p class="hint">Crea un account con nome utente e password, poi collega PlayStation, Steam o Xbox.</p><button class="btn" data-a="login">Entra o registrati</button></div>`)
+      +`<div class="lb">${b.length?b.map((s,i)=>lrow(s,i,meAcc,p)).join(''):(soc.boardErr?'':'<p class="empty">Ancora nessuno in questa classifica.</p>')}</div>`;
     return;
   }
-  if(!auth){el.morph=seg+`<div class="box"><h3>Gruppi e sfide con gli amici</h3><p class="hint">Crea un gruppo, manda il codice agli amici e fate a gara a chi platina prima. Per usarli entra con il tuo nome PSN e una password.</p><button class="btn" data-a="login">Entra o registrati</button></div>`;return}
+  if(!auth){el.morph=seg+`<div class="box"><h3>Gruppi e sfide con gli amici</h3><p class="hint">Crea un gruppo, manda il codice agli amici e fate a gara a chi platina prima. Per usarli entra o crea un account.</p><button class="btn" data-a="login">Entra o registrati</button></div>`;return}
   if(soc.gcode&&soc.thread){el.morph=seg+threadView();return}
   if(soc.gcode){
     const G=soc.group;

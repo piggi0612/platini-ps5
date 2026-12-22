@@ -113,48 +113,49 @@ function seenNew(g){
 function renderProf(){
   const el=$('#vProf');
   let acc;
-  if(auth)acc=`<div class="box"><div style="display:flex;gap:14px;align-items:center">${img(auth.user.avatar)?`<img class="av" style="width:64px;height:64px" src="${img(auth.user.avatar)}" alt="">`:''}<div><h3>${esc(auth.user.onlineId)}</h3><p class="hint" style="color:var(--ok)">✓ Account attivo · dati salvati online</p></div></div>
+  if(auth)acc=`<div class="box"><div style="display:flex;gap:14px;align-items:center">${img(auth.user.avatar)?`<img class="av" style="width:72px;height:72px" src="${img(auth.user.avatar)}" alt="">`:'<i class="av" style="width:72px;height:72px"></i>'}<div style="min-width:0"><h3 style="overflow-wrap:anywhere">${esc(auth.user.onlineId)}${vmark(auth.user.verified)}</h3>
+    <p class="hint" style="color:var(--ok)">✓ Account attivo · dati salvati online</p></div></div>
+    <div class="row"><button class="btn ghost sm" data-a="pic">📷 ${auth.user.pic?'Cambia foto':'Scegli una foto'}</button><button class="btn ghost sm" data-a="rename">✏️ Cambia nome</button></div>
+    <input type="file" id="pfile" accept="image/*" hidden>${auth.user.pic?'<button data-a="picdel" class="hint" style="padding:6px 0;text-decoration:underline">Togli la foto</button>':''}
     ${auth.stats?`<p class="hint">${auth.stats.plat} platini · ${auth.stats.total.toLocaleString('it-IT')} trofei · ${auth.stats.points.toLocaleString('it-IT')} punti</p>`:''}
-    <p class="hint">Note, priorità, difficoltà, mancabili e giochi aggiunti a mano sono salvati online: li ritrovi su ogni dispositivo dove entri.</p>
-    <button class="btn ghost" data-a="logout">Esci</button></div>
-    ${auth.user.verified?`<div class="box"><h3>Account verificato <i class="vb">✓</i></h3><p class="hint">Hai dimostrato che il profilo PSN <b>${esc(auth.user.onlineId)}</b> è tuo: in classifica e nei gruppi hai il segno ✓. Puoi togliere il codice dalla descrizione del profilo PSN.</p></div>`
-      :`<div class="box"><h3>Verifica il tuo account</h3><p class="hint">Facoltativo: dimostra che il profilo PSN è davvero tuo e ottieni il segno <i class="vb">✓</i> in classifica e nei gruppi. Chi non verifica appare come "non verificato".</p><button class="btn" data-a="vstart">Verifica ora</button></div>`}
-    <div class="box"><h3>Il tuo account</h3><p class="hint">Puoi cancellare il tuo account e tutti i dati salvati sul sito quando vuoi.</p><button class="btn danger" data-a="delacc">Cancella account</button></div>`;
-  else acc=`<div class="box"><h3>Entra o registrati</h3><p class="hint">Con il tuo nome PSN e una password.</p><ol class="steps"><li>Salvi note e mancabili online, su tutti i tuoi dispositivi</li><li>Entri in classifica</li><li>Crei gruppi e sfide con gli amici</li></ol>
+    <p class="hint">Note, priorità, difficoltà e mancabili sono salvati online: li ritrovi su ogni dispositivo dove entri.</p>
+    <button class="btn ghost" data-a="logout">Esci</button></div>`;
+  else acc=`<div class="box"><h3>Entra o registrati</h3><p class="hint">Scegli un nome utente e una password: PlayStation, Steam e Xbox li colleghi dopo, se vuoi.</p><ol class="steps"><li>Salvi note e mancabili online, su tutti i tuoi dispositivi</li><li>Entri in classifica</li><li>Crei gruppi e sfide con gli amici</li></ol>
     <div class="row"><button class="btn" data-a="login" data-v="login">Entra</button><button class="btn ghost" data-a="login" data-v="register">Registrati</button></div>
-    <p class="hint">Qualcuno ha registrato il tuo profilo? <button data-a="report" style="color:var(--blue2);font-weight:700;padding:0;text-decoration:underline">Segnala</button></p></div>`;
+    <p class="hint">Qualcuno si spaccia per te? <button data-a="report" style="color:var(--blue2);font-weight:700;padding:0;text-decoration:underline">Segnala</button></p></div>`;
   if(auth&&!pushState.asked){pushState.asked=true;pushInfo()}
   el.morph=acc+accountsBox()+installBox()+notifBox()+themeBox()+`<div class="box"><h3>Backup</h3><p class="hint">Copia tutti i dati di questo profilo per conservarli, oppure incolla un backup per ripristinarlo (non cancella niente).</p>
   <button class="btn ghost" data-a="copybk">Copia backup</button>
   <textarea id="bk" rows="4" placeholder="Incolla qui un backup"></textarea>
   <button class="btn ghost" data-a="restore">Ripristina backup</button><p class="hint" id="bmsg"></p></div>
-  <div class="box"><h3>Trofei non visibili?</h3><p class="hint">Sulla PS5 vai in Impostazioni › Utenti e account › Privacy e metti "Trofei" su "Chiunque", poi tocca Aggiorna.</p></div>
-  <p class="hint" style="text-align:center;margin:10px 0 20px">Platini · dati trofei dal PSN · mancabili dalle guide PowerPyx · <a href="/privacy.html" target="_blank" rel="noopener">Privacy</a><br>Sito non ufficiale, non collegato a Sony Interactive Entertainment.</p>`;
+  <div class="box"><h3>Trofei PlayStation non visibili?</h3><p class="hint">Sulla PS5 vai in Impostazioni › Utenti e account › Privacy e metti "Trofei" su "Chiunque", poi tocca Aggiorna.</p></div>
+  ${auth?`<div class="box"><h3>Il tuo account</h3><p class="hint">Puoi cancellare il tuo account e tutti i dati salvati sul sito quando vuoi.</p><button class="btn danger" data-a="delacc">Cancella account</button></div>`:''}
+  <p class="hint" style="text-align:center;margin:10px 0 20px">Platini · dati da PlayStation, Steam e Xbox · mancabili dalle guide PowerPyx · <a href="/privacy.html" target="_blank" rel="noopener">Privacy</a><br>Sito non ufficiale, non collegato a Sony, Valve o Microsoft.</p>`;
 }
 let login={mode:'login',msg:'',user:''};
 async function finishLogin(r){
   auth={token:r.token,user:r.user,stats:r.stats};saveAuth();startSummary();
   const u=auth.user;
-  switchProfile({user:u.onlineId,accountId:u.accountId,avatar:u.avatar,last:psn&&psn.accountId===u.accountId?psn.last:0});
+  switchProfile(psnFrom(u,psn&&u.psn&&psn.accountId===String(u.psn.id)?psn.last:0));xst=null;
   login={mode:'done',msg:''};drawLogin();soc.board=null;soc.groups=null;
-  render();await pullCloud();syncTitles();
+  render();await pullCloud();await loadExtStatus();syncTitles();
 }
-function openLogin(mode){login={mode:mode||'login',msg:'',user:psn?psn.user:''};drawLogin();$('#loginSheet').hidden=false}
+function openLogin(mode){login={mode:mode||'login',msg:'',user:''};drawLogin();$('#loginSheet').hidden=false}
 function drawLogin(){
   const L=login,b=$('#loginBody');
-  if(L.mode==='done'){b.innerHTML=`<i class="grab"></i><h2>Fatto! 🏆</h2><p>Sei entrato come <b>${esc(auth.user.onlineId)}</b>. I tuoi dati ora sono salvati online e sei in classifica.</p><button class="btn" data-a="lclose">Inizia</button>`;return}
+  if(L.mode==='done'){b.innerHTML=`<i class="grab"></i><h2>Fatto! 🏆</h2><p>Sei entrato come <b>${esc(auth.user.onlineId)}</b>. ${auth.user.verified||auth.user.psn?'I tuoi dati sono salvati online e sei in classifica.':'Ora collega PlayStation, Steam o Xbox: i tuoi giochi e trofei arrivano da soli.'}</p><button class="btn" data-a="lclose" data-v="${auth.user.verified||auth.user.psn?'':'profilo'}">${auth.user.verified||auth.user.psn?'Inizia':'Collega un account'}</button>`;return}
   const reg=L.mode==='register';
   b.innerHTML=`<i class="grab"></i>
   <div class="seg"><button type="button" aria-pressed="${!reg}" data-a="lmode" data-v="login">Entra</button><button type="button" aria-pressed="${reg}" data-a="lmode" data-v="register">Registrati</button></div>
   <form id="flog" style="display:grid;gap:12px">
-    <label>Il tuo nome PSN (ID online)<input id="lu" required value="${esc(L.user||'')}" placeholder="Es. Jacopo_Gamer" autocomplete="username" autocapitalize="off" spellcheck="false"></label>
+    <label>Nome utente<input id="lu" required maxlength="${reg?20:40}" value="${esc(L.user||'')}" placeholder="${reg?'Scegli quello che vuoi':'Il tuo nome utente'}" autocomplete="username" autocapitalize="off" spellcheck="false"></label>
     <label>Password<input id="lp" type="password" required minlength="${reg?8:1}" autocomplete="${reg?'new-password':'current-password'}" placeholder="${reg?'Almeno 8 caratteri':''}"></label>
     ${reg?`<label>Ripeti la password<input id="lp2" type="password" required minlength="8" autocomplete="new-password"></label>
     <label class="cb"><input type="checkbox" id="lage" required> <span>Ho almeno <b>14 anni</b></span></label>
     <label class="cb"><input type="checkbox" id="lpriv" required> <span>Ho letto l'<a href="/privacy.html" target="_blank" rel="noopener">informativa privacy</a></span></label>
-    <p class="hint" style="color:#ffd76b;font-weight:600">⚠ Non usare la password del tuo account PlayStation (PSN)! Inventane una nuova, solo per questo sito.</p>
+    <p class="hint" style="color:#ffd76b;font-weight:600">⚠ Non usare la password di PlayStation, Steam o Xbox: inventane una nuova, solo per questo sito.</p>
     <div class="norec"><b>⚠ LA PASSWORD NON SI PUÒ RECUPERARE</b><span>Se la dimentichi o la perdi, non c'è nessun modo per riaverla e perderai l'accesso all'account. Scrivila in un posto sicuro.</span></div>
-    <label class="cb"><input type="checkbox" id="lnorec" required> <span>Ho capito: se perdo la password <b>non potrò recuperarla</b>.</span></label>`:`<p class="hint">È la password che hai scelto registrandoti qui, <b>non</b> quella del tuo account PlayStation.</p>`}
+    <label class="cb"><input type="checkbox" id="lnorec" required> <span>Ho capito: se perdo la password <b>non potrò recuperarla</b>.</span></label>`:`<p class="hint">È la password che hai scelto registrandoti qui, <b>non</b> quella di PlayStation, Steam o Xbox. Se ti eri registrato con il nome PSN, il tuo nome utente è quello.</p>`}
     <p class="hint" id="lmsg" style="color:${L.msg?'#ff8f9a':'inherit'}">${esc(L.msg)}</p>
     <div class="row"><button type="button" class="btn ghost" data-a="lclose">Annulla</button><button class="btn" id="lgo">${reg?'Registrati':'Entra'}</button></div>
   </form>`;
@@ -165,23 +166,53 @@ function openDelete(){
   <div class="row"><button type="button" class="btn ghost" data-a="mclose">Annulla</button><button class="btn danger" id="dgo">Cancella per sempre</button></div></form>`;
   $('#miscSheet').hidden=false;
 }
-async function openVerify(){
-  $('#miscBody').innerHTML='<i class="grab"></i><h2>Verifica il tuo account</h2><p class="hint">Genero il tuo codice…</p>';$('#miscSheet').hidden=false;
+function openRename(){
+  $('#miscBody').innerHTML=`<i class="grab"></i><h2>Cambia nome utente</h2><form id="frn" style="display:grid;gap:12px"><label>Nuovo nome<input id="rnn" required minlength="3" maxlength="20" value="${esc(auth.user.onlineId)}" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+  <p class="hint">Da 3 a 20 caratteri. È il nome con cui entri e che vedono gli altri: la password resta la stessa. Puoi cambiarlo 3 volte al giorno.</p><p class="hint" id="rnm"></p>
+  <div class="row"><button type="button" class="btn ghost" data-a="mclose">Annulla</button><button class="btn" id="rngo">Salva</button></div></form>`;
+  $('#miscSheet').hidden=false;
+}
+/* la foto si rimpicciolisce qui, sul dispositivo: sul server arriva solo un quadrato di 256 pixel, senza i dati nascosti (posizione, fotocamera) */
+async function squarePic(file){
+  const url=URL.createObjectURL(file);
   try{
-    const r=await api('/api/auth?action=vstart',{method:'POST'});
-    if(r.verified){auth.user.verified=true;saveAuth();$('#miscSheet').hidden=true;renderProf();return}
-    $('#miscBody').innerHTML=`<i class="grab"></i><h2>Verifica il tuo account</h2>
-    <p class="hint">Questo è il tuo codice personale, generato a caso solo per te:</p>
+    const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('Questa immagine non si apre: prova con una foto JPG o PNG.'));i.src=url});
+    const n=Math.min(im.naturalWidth,im.naturalHeight);if(!n)throw new Error('Questa immagine non si apre: prova con una foto JPG o PNG.');
+    const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#0f1628';x.fillRect(0,0,256,256);x.imageSmoothingQuality='high';
+    x.drawImage(im,(im.naturalWidth-n)/2,(im.naturalHeight-n)/2,n,n,0,0,256,256);
+    return c.toDataURL('image/jpeg',.85);
+  }finally{URL.revokeObjectURL(url)}
+}
+async function savePic(data){
+  setSync(data?'Salvo la foto…':'Tolgo la foto…');
+  try{const r=await api('/api/auth?action=avatar',{body:{data}});setUser(r.user);soc.board=null;soc.fboard=null;setSync(data?'Foto aggiornata.':'Foto tolta.');render()}
+  catch(e){setSync('');alert(e.message)}
+}
+/* collega (o verifica) il PSN con un codice nella descrizione del profilo */
+async function openVerify(name){
+  const T=auth.user.psn?'Verifica PlayStation':'Collega PlayStation';
+  if(!auth.user.psn&&!name){
+    $('#miscBody').innerHTML=`<i class="grab"></i><h2>${T}</h2><form id="fpsn" style="display:grid;gap:12px"><label>Il tuo nome PSN (ID online)<input id="psnn" required minlength="3" maxlength="16" placeholder="Es. Jacopo_Gamer" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <p class="hint">Per dimostrare che il profilo è tuo ti darò un codice da mettere nella sua descrizione. La password di PlayStation non serve: non scriverla mai qui.</p><p class="hint" id="vmsg"></p>
+    <div class="row"><button type="button" class="btn ghost" data-a="mclose">Annulla</button><button class="btn">Continua</button></div></form>`;
+    $('#miscSheet').hidden=false;return;
+  }
+  try{
+    const r=await api('/api/auth?action=vstart',{body:name?{user:name}:{}});
+    if(r.verified){setUser(r.user);$('#miscSheet').hidden=true;renderProf();return}
+    $('#miscBody').innerHTML=`<i class="grab"></i><h2>${T}</h2>
+    <p class="hint">Questo è il codice per <b>${esc(r.name)}</b>:</p>
     <div class="codebig">${esc(r.code)}</div><button class="btn ghost" data-a="copy" data-v="${esc(r.code)}">Copia il codice</button>
     <ol class="steps"><li>Sulla <b>PS5</b>: nella Home seleziona la tua immagine del profilo in alto a destra › <b>Profilo</b> › <b>Modifica profilo</b>.</li><li>Apri <b>Informazioni</b> (la descrizione del profilo), scrivi il codice e conferma. Puoi lasciare anche il resto del testo.</li><li>Torna qui e tocca <b>Verifica</b>.</li></ol>
     <p class="hint" id="vmsg"></p>
     <div class="row"><button type="button" class="btn ghost" data-a="mclose">Più tardi</button><button class="btn" data-a="vcheck" id="vgo">Verifica</button></div>
     <p class="hint">Il codice vale 30 minuti. Dopo la verifica puoi toglierlo dal profilo.</p>`;
-  }catch(e){$('#miscBody').innerHTML=`<i class="grab"></i><h2>Verifica il tuo account</h2><p class="hint">${esc(e.message)}</p><button class="btn ghost" data-a="mclose">Chiudi</button>`}
+    $('#miscSheet').hidden=false;
+  }catch(e){const m=$('#vmsg');if(name&&m){m.style.color='#ff8f9a';m.textContent=e.message;return}$('#miscBody').innerHTML=`<i class="grab"></i><h2>${T}</h2><p class="hint">${esc(e.message)}</p><button class="btn ghost" data-a="mclose">Chiudi</button>`;$('#miscSheet').hidden=false}
 }
 function openReport(){
-  $('#miscBody').innerHTML=`<i class="grab"></i><h2>Segnala un profilo</h2><p class="hint">Qualcuno ha registrato il tuo profilo PSN al posto tuo? Segnalalo: chi gestisce il sito controllerà.</p>
-  <form id="frep" style="display:grid;gap:12px"><label>Nome PSN registrato da altri<input id="ru" required autocomplete="off" autocapitalize="off" spellcheck="false"></label><label>Come possiamo ricontattarti o dimostrare che è tuo (facoltativo)<textarea id="rm" rows="3" maxlength="500"></textarea></label><p class="hint" id="rmsg"></p>
+  $('#miscBody').innerHTML=`<i class="grab"></i><h2>Segnala un profilo</h2><p class="hint">Qualcuno usa il tuo profilo PlayStation? Crea un account e collegalo con il codice: se non l'aveva verificato, passa a te. Per il resto segnalalo qui: chi gestisce il sito controllerà.</p>
+  <form id="frep" style="display:grid;gap:12px"><label>Nome utente da segnalare<input id="ru" required autocomplete="off" autocapitalize="off" spellcheck="false"></label><label>Cosa succede e come possiamo ricontattarti (facoltativo)<textarea id="rm" rows="3" maxlength="500"></textarea></label><p class="hint" id="rmsg"></p>
   <div class="row"><button type="button" class="btn ghost" data-a="mclose">Annulla</button><button class="btn" id="rgo">Invia</button></div></form>`;
   $('#miscSheet').hidden=false;
 }

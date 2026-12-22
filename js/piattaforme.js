@@ -5,7 +5,7 @@ const extBusy={},extLoading={};
 
 async function loadExtStatus(){
   if(!auth)return;
-  try{xst=(await api('/api/ext?action=status')).providers}catch(e){xst=null}
+  try{xst=(await api('/api/ext?action=status')).providers;if(auth&&!auth.user.verified&&Object.keys(EXTP).some(linked)){auth.user.verified=true;saveAuth();soc.forum=null}}catch(e){xst=null}
   if(view==='profilo')renderProf();
 }
 const linked=p=>xst&&xst[p]&&xst[p].linked;
@@ -75,6 +75,8 @@ async function extBackground(p){
   const pre=EXTP[p].pre,max=p==='xbox'?8:30;
   const todo=list().filter(g=>g.id.startsWith(pre+':')&&(!g.trophies.length||!g.tUpdated||noSecret(g))).sort((a,b)=>String(b.psnUpdated||'').localeCompare(String(a.psnUpdated||''))).slice(0,max);
   for(const g of todo){if(!auth)break;await syncExtGame(g);await new Promise(r=>setTimeout(r,800))}
+  // con i progressi appena letti il server ricalcola i giochi completati per la classifica
+  if(todo.length&&auth&&linked(p)){await api('/api/ext?action=titles&p='+p).catch(()=>null);soc.board=null;soc.fboard=null}
   extBg[p]=0;
 }
 
@@ -96,9 +98,11 @@ function accountsBox(){
     return `<div class="acc"><span class="acci">${E.i}</span><div><b>${E.n}</b>${L?`<small>${esc(L.name)} <i class="vb">✓</i> collegato e verificato</small>`:P.ready?`<small>${CODEP[p]?'Verifica con un codice '+CODEP[p].where:'Accesso ufficiale '+E.n+': la password la scrivi solo da loro'}</small>`:'<small>In arrivo: non ancora attivo sul sito</small>'}</div>
     ${L?`<button class="btn ghost sm" data-a="xsync" data-v="${p}">Aggiorna</button><button class="x" data-a="xunlink" data-v="${p}" aria-label="Scollega ${E.n}">${xUnAsk===p?'Sicuro?':'×'}</button>`:P.ready?`<button class="btn sm" data-a="xlink" data-v="${p}">Collega</button>`:''}</div>`};
   return `<div class="box"><h3>Account collegati</h3>
-  <div class="acc"><span class="acci">🎮</span><div><b>PlayStation</b><small>${esc(auth.user.onlineId)}${auth.user.verified?' <i class="vb">✓</i> verificato':' · non verificato'}</small></div></div>
+  <p class="hint">Collegane almeno uno e verificalo per entrare nel forum. In classifica contano i platini di tutti.</p>
+  ${(()=>{const P=auth.user.psn;return `<div class="acc"><span class="acci">🎮</span><div><b>PlayStation</b><small>${P?`${esc(P.name)}${P.verified?' <i class="vb">✓</i> collegato e verificato':' · non verificato'}`:'Verifica con un codice nella descrizione del profilo'}</small></div>
+    ${P?`${P.verified?'<button class="btn ghost sm" data-a="sync">Aggiorna</button>':'<button class="btn sm" data-a="vstart">Verifica</button>'}<button class="x" data-a="xunlink" data-v="psn" aria-label="Scollega PlayStation">${xUnAsk==='psn'?'Sicuro?':'×'}</button>`:'<button class="btn sm" data-a="vstart">Collega</button>'}</div>`})()}
   ${['steam','xbox','ra'].map(row).join('')}
-  <p class="hint">Giochi e obiettivi delle piattaforme collegate compaiono nella lista Giochi insieme ai trofei PlayStation. Nintendo non ha un sistema di trofei, quindi non si può collegare.</p></div>`;
+  <p class="hint">Giochi e obiettivi delle piattaforme collegate compaiono nella lista Giochi. Nintendo non ha un sistema di trofei, quindi non si può collegare.</p></div>`;
 }
 let xUnAsk=null;
 /* piattaforme che si verificano con un codice scritto nel proprio profilo */

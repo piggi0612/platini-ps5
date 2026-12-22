@@ -13,7 +13,7 @@ export default async function handler(req, res) {
   if (!/^\d{5,25}$/.test(accountId)) return send(res, 400, { error: "bad_account", message: "Account non valido." });
   try {
     const me = await requireUser(req);
-    if (me.accountId !== accountId) throw new PsnError("forbidden", "Puoi vedere solo i giochi del tuo profilo.", 403);
+    if (!me.psn || String(me.psn.id) !== accountId) throw new PsnError("forbidden", "Puoi vedere solo i giochi del tuo profilo.", 403);
   } catch (e) {
     return fail(res, e);
   }

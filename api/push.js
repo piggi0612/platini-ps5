@@ -9,9 +9,9 @@
 import crypto from "node:crypto";
 import { send, fail, PsnError } from "../lib/psn.js";
 import { cmd, pipe, getJSON, setJSON, mgetJSON } from "../lib/db.js";
-import { requireUser, refreshStats } from "../lib/session.js";
+import { requireUser, refreshStats, ensureBoards } from "../lib/session.js";
 import { vapid, notify, notifyMany, CATS } from "../lib/notify.js";
-import { challengeRows, psnFriendSync } from "../lib/community.js";
+import { challengeRows, friendSync } from "../lib/community.js";
 
 
 const hash = (s) => crypto.createHash("sha256").update(String(s)).digest("hex").slice(0, 32);
@@ -70,7 +70,8 @@ async function cron(req) {
   if (!(await cmd("SET", "cronlock", String(Date.now()), "NX", "EX", 3 * 3600))) return { skipped: true };
 
   const start = Date.now();
-  const ids = (await cmd("ZREVRANGE", "board", 0, -1)) || [];
+  await ensureBoards();
+  const ids = (await cmd("ZREVRANGE", "board:all", 0, -1)) || [];
   const n = ids.length;
   let cur = +(await cmd("GET", "croncur")) || 0;
   let done = 0;
@@ -80,7 +81,7 @@ async function cron(req) {
     done++;
     try {
       const prev = await getJSON("stats:" + id);
-      const st = await refreshStats(id, null);
+      const st = await refreshStats(id);
       // nuovi platini: lo diciamo agli amici
       if (prev && prev.titles) {
         const fresh = Object.entries(st.titles).filter(([np, t]) => t[2] && !(prev.titles[np] && prev.titles[np][2]));
@@ -92,7 +93,7 @@ async function cron(req) {
         }
       }
       const last = +(await cmd("GET", "psnfsync:" + id)) || 0;
-      if (Date.now() - last > 20 * 3600 * 1000) await psnFriendSync(id).catch(() => null);
+      if (Date.now() - last > 20 * 3600 * 1000) await friendSync(id).catch(() => null);
       for (const c of (await cmd("SMEMBERS", "ugroups:" + id)) || []) groups.add(c);
     } catch (e) {
       console.error("cron user", id, e && e.message);

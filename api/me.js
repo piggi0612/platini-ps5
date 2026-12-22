@@ -10,7 +10,7 @@ const MAX_BYTES = 900_000;
 
 export default async function handler(req, res) {
   try {
-    const { accountId, user } = await requireUser(req);
+    const { accountId } = await requireUser(req);
     const key = "data:" + accountId;
 
     if (req.method === "GET") {
@@ -31,7 +31,7 @@ export default async function handler(req, res) {
     }
 
     if (req.method === "POST" && req.query.action === "sync") {
-      const stats = await refreshStats(accountId, user);
+      const stats = await refreshStats(accountId);
       return send(res, 200, { stats: publicStats(stats) });
     }
 

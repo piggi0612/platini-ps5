@@ -130,8 +130,23 @@ function norm0(g,id){
     tv:+g.tv||0,created:+g.created||Date.now(),updated:+g.updated||0};
 }
 
-/* ---------- salvataggio sul telefono (una lista per ogni profilo PSN) ---------- */
-const gkey=()=>psn&&psn.accountId?LS+':'+psn.accountId:LS;
+/* ---------- salvataggio sul telefono (una lista per ogni account del sito) ---------- */
+let ownerId=null; // account a cui appartengono i giochi in memoria
+const gkey=()=>ownerId?LS+':'+ownerId:LS;
+// profilo PSN collegato all'account (può non esserci)
+const psnFrom=(u,last)=>u&&u.psn?{user:u.psn.name,accountId:String(u.psn.id),avatar:u.psn.avatar||'',last:last||0}:null;
+function setUser(u){
+  auth.user=u;saveAuth();
+  const p=psnFrom(u,psn&&u.psn&&psn.accountId===String(u.psn.id)?psn.last:0);
+  if((p&&p.accountId)===(psn&&psn.accountId)){if(p)psn=p;return false}
+  psn=p;try{p?localStorage.setItem(LP,JSON.stringify(p)):localStorage.removeItem(LP)}catch(e){}
+  if(!p){for(const id in games)if(games[id].np)delete games[id];save()}
+  ptLoad();return true;
+}
+async function refreshMe(){
+  if(!auth)return;
+  try{const r=await api('/api/auth?action=me');if(!auth)return;if(r.stats)auth.stats=r.stats;const ch=setUser(r.user);render();if(ch&&psn)syncTitles()}catch(e){}
+}
 function readGames(k){const out={};try{const o=JSON.parse(localStorage.getItem(k)||'{}')||{};for(const id in o)out[id]=norm(o[id],id)}catch(e){}return out}
 function save(){try{localStorage.setItem(gkey(),JSON.stringify(games))}catch(e){setSync('Memoria del telefono piena: non riesco a salvare.',1)}}
 function upd(g){g.updated=Date.now();games[g.id]=g;save();markDirty(g.id)}
@@ -139,12 +154,17 @@ function load(){
   try{psn=JSON.parse(localStorage.getItem(LP)||'null')}catch(e){psn=null}
   try{auth=JSON.parse(localStorage.getItem(LA)||'null')}catch(e){auth=null}
   if(!auth&&psn){psn=null;try{localStorage.removeItem(LP)}catch(e){}}
-  if(auth&&auth.user.accountId&&(!psn||psn.accountId!==auth.user.accountId))psn={user:auth.user.onlineId,accountId:auth.user.accountId,avatar:auth.user.avatar,last:0};
+  if(auth&&auth.user){
+    const u=auth.user;ownerId=u.accountId;
+    // accessi salvati prima: allora l'account del sito era quello PSN
+    if(u.psn===undefined)u.psn={id:u.accountId,name:u.onlineId,avatar:u.avatar,verified:!!u.verified};
+    const p=psnFrom(u);if(!p||!psn||psn.accountId!==p.accountId)psn=p;
+  }
   games=readGames(gkey());ptLoad();
-  if(psn&&!Object.keys(games).length){const old=readGames(LS);if(Object.keys(old).length){games=old;save();try{localStorage.removeItem(LS)}catch(e){}}}
+  if(auth&&!Object.keys(games).length){const old=readGames(LS);if(Object.keys(old).length){games=old;save();try{localStorage.removeItem(LS)}catch(e){}}}
 }
 function switchProfile(next){
-  save();psn=next;
+  save();psn=next;ownerId=auth?auth.user.accountId:null;
   try{next?localStorage.setItem(LP,JSON.stringify(next)):localStorage.removeItem(LP)}catch(e){}
   games=readGames(gkey());ptLoad();
   for(const k in loading)delete loading[k];
@@ -214,7 +234,7 @@ async function syncStats(force){
   try{const r=await api('/api/me?action=sync',{method:'POST'});auth.stats=r.stats;saveAuth();if(view==='classifica'){soc.board=null;renderClass()}}catch(e){}
 }
 function saveAuth(){try{auth?localStorage.setItem(LA,JSON.stringify(auth)):localStorage.removeItem(LA)}catch(e){}}
-function logoutLocal(){auth=null;saveAuth();if(psn)switchProfile(null);soc={seg:'tutti',board:null,boardErr:'',groups:null,group:null,gcode:null,err:'',leaveAsk:false}}
+function logoutLocal(){auth=null;saveAuth();if(psn||ownerId)switchProfile(null);soc={seg:'tutti',board:null,boardErr:'',groups:null,group:null,gcode:null,err:'',leaveAsk:false}}
 
 /* ---------- difficoltà automatica ---------- */
 const DIFF_SCALE=[[50,1],[30,2],[20,3],[12,4],[8,5],[5,6],[3,7],[1.5,8],[0.5,9],[0,10]];
@@ -301,7 +321,8 @@ async function connect(user){
   render();await syncTitles();
 }
 async function syncTitles(){
-  if(!psn||busy)return;
+  if(!psn){if(auth){syncAllExt();syncStats()}return}
+  if(busy)return;
   busy=true;setSync('Aggiorno giochi e trofei dal PSN…');renderHead();
   try{
     const acc=psn.accountId;

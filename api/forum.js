@@ -1,4 +1,4 @@
-// Forum della community: aperto solo agli utenti registrati E verificati.
+// Forum della community: aperto a chi è registrato e ha almeno un account collegato e verificato (PlayStation, Steam, Xbox…).
 //  GET  ?action=list&cat=&offset=      → post (dal più attivo)
 //  GET  ?action=post&id=               → un post con i commenti
 //  POST ?action=create {title,cat,text}
@@ -9,7 +9,7 @@
 import crypto from "node:crypto";
 import { send, fail, PsnError } from "../lib/psn.js";
 import { cmd, pipe, getJSON, setJSON, mgetJSON } from "../lib/db.js";
-import { requireUser } from "../lib/session.js";
+import { requireUser, isVerified } from "../lib/session.js";
 import { notify } from "../lib/notify.js";
 import { parse, cleanText, rateLimit, deletePost } from "../lib/community.js";
 
@@ -44,7 +44,7 @@ export default async function handler(req, res) {
   const body = (req.body && typeof req.body === "object" ? req.body : {}) || {};
   try {
     const { accountId: me, user } = await requireUser(req);
-    if (!user.verified) throw new PsnError("not_verified", "Il forum è aperto solo agli account verificati: verifica il tuo account dal Profilo.", 403);
+    if (!(await isVerified(me, user))) throw new PsnError("not_verified", "Per usare il forum collega e verifica almeno un account (PlayStation, Steam o Xbox) dal Profilo.", 403);
 
     if (action === "list") {
       const cat = CATS[req.query.cat] ? String(req.query.cat) : "";
