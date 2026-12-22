@@ -56,10 +56,12 @@ async function syncExtGame(g,force){
     const r=await api(`/api/ext?action=game&p=${p}&id=${encodeURIComponent(g.id.split(':')[1])}&e=${(g.xe||{}).earned??''}`);
     const g2=games[g.id];if(!g2)return;
     const miss=new Set(g2.trophies.filter(x=>x.miss).map(x=>x.id)),mu=new Set(g2.trophies.filter(x=>x.mu).map(x=>x.id));
+    const had=new Map(r.priv?g2.trophies.filter(x=>x.done).map(x=>[x.id,x.date]):[]); // progressi diventati privati: resta ciò che si sapeva
     g2.trophies=(r.trophies||[]).map(x=>({id:String(x.id),name:x.name,nameEn:'',desc:x.desc||'',type:TY[x.type]?x.type:'bronzo',miss:miss.has(String(x.id)),mu:mu.has(String(x.id)),done:!!x.done,date:x.date||null,rate:x.rate,hidden:!!x.hidden,group:'default',icon:x.icon||''}));
-    g2.xe={...(g2.xe||{}),sd:1,earned:g2.trophies.filter(x=>x.done).length,total:g2.trophies.length};
+    if(had.size)for(const x of g2.trophies)if(had.has(x.id)){x.done=true;x.date=had.get(x.id)}
+    g2.xe={...(g2.xe||{}),sd:1,priv:!!r.priv&&g2.trophies.length>0,earned:g2.trophies.filter(x=>x.done).length,total:g2.trophies.length};
     g2.progress=g2.trophies.length?Math.round(g2.xe.earned/g2.xe.total*100):0;
-    g2.tUpdated=Date.now();
+    g2.tUpdated=r.priv?null:Date.now(); // se privati si riprova al prossimo aggiornamento
     autoDiff(g2);autoStatus(g2);save();
     delete loading[g.id];
   }catch(e){loading[g.id]={state:'err',msg:e.message}}

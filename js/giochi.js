@@ -95,6 +95,7 @@ function renderDet(){
     if(st&&st.state==='run')gb=`<div class="box gen"><h3>Carico ${extOf(g)?'gli obiettivi da '+PLAT_LBL[srcOf(g)]:'i trofei dal PSN'}…</h3><span class="bar"><i class="run"></i></span></div>`;
     else if(st&&st.state==='err')gb=`<div class="box gen"><h3>Non riesco a caricare i trofei</h3><p class="hint">${esc(st.msg)}</p><button class="btn" data-a="psntr">Riprova</button></div>`;
     else if(g.np&&!psn)gb=`<div class="box gen"><p class="hint">Entra con il tuo account per vedere i trofei di questo gioco.</p><button class="btn" data-a="login">Entra o registrati</button></div>`;
+    else if((g.xe||{}).priv)gb=`<div class="box gen"><h3>Progressi privati su Steam</h3><p class="hint">Qui sotto c'è l'elenco completo, segreti compresi, ma Steam non dice quali hai già sbloccato. Su Steam vai in Profilo › Modifica profilo › Privacy, metti "Dettagli dei giochi" su Pubblico, poi tocca Ricarica in fondo alla pagina.</p></div>`;
     let T=g.trophies;if(tf==='mancanti')T=T.filter(x=>!x.done);if(tf==='mancabili')T=T.filter(x=>x.miss);if(tf==='dlc')T=T.filter(x=>!isBase(x));
     if(tsort!=='gioco'){T=[...T].sort((a,b)=>tsort==='rari'?(a.rate??101)-(b.rate??101):(b.rate??-1)-(a.rate??-1))}
     const hasDlc=g.trophies.some(x=>!isBase(x)),hasRate=g.trophies.some(x=>x.rate!=null);
