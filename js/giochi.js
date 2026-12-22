@@ -1,4 +1,4 @@
-// Platini PS5: giochi, trofei, roadmap, statistiche, traguardi
+// Platini: giochi, trofei, roadmap, statistiche, traguardi
 /* ---------- disegno ---------- */
 function render(){
   renderHead();
@@ -13,7 +13,7 @@ function renderHead(){
   const L=owned();
   const pl=L.filter(g=>g.status==='plat').length,co=L.filter(g=>g.status==='corso').length,tr=L.reduce((a,g)=>a+psnEarned(g),0);
   $('#hs').morph=[[pl,pl===1?'Platino':'Platini'],[co,'In corso'],[tr,'Trofei presi']].map(([n,l])=>`<div><b>${n}</b><span>${l}</span></div>`).join('');
-  const t={giochi:'Platini <span>PS5</span>',stat:'Statistiche',classifica:'Community',profilo:'Profilo'}[view]||'Platini <span>PS5</span>';
+  const t={giochi:'<svg class="logo" width="32" height="32" viewBox="16 16 68 68" aria-hidden="true"><path d="M30 18h40v7h12c0 15-7 24-17 26-3 7-7 10-10 12v10h10v8H35v-8h10V63c-3-2-7-5-10-12-10-2-17-11-17-26h12zm0 14h-5c1 8 3 12 7 14-1-4-2-9-2-14zm40 0c0 5-1 10-2 14 4-2 6-6 7-14z"/></svg>Platini',stat:'Statistiche',classifica:'Community',profilo:'Profilo'}[view]||'<svg class="logo" width="32" height="32" viewBox="16 16 68 68" aria-hidden="true"><path d="M30 18h40v7h12c0 15-7 24-17 26-3 7-7 10-10 12v10h10v8H35v-8h10V63c-3-2-7-5-10-12-10-2-17-11-17-26h12zm0 14h-5c1 8 3 12 7 14-1-4-2-9-2-14zm40 0c0 5-1 10-2 14 4-2 6-6 7-14z"/></svg>Platini';
   $('#ht').innerHTML=t;
   const me=$('#mebtn');
   if(psn)me.innerHTML=`${img(psn.avatar)?`<img class="av" src="${img(psn.avatar)}" alt="">`:'<i class="av"></i>'}<span>${esc(psn.user)}${auth?' <span class="v">✓</span>':''}</span>`;
@@ -242,7 +242,7 @@ function moveRm(g,id,dir){
 }
 function roadmapText(g){
   const steps=savedSteps(g);let n=0;
-  return `Roadmap platino: ${g.title}\n`+steps.map(st=>{n++;const [t]=STEP_INFO[st.key]||STEP_INFO.other;return `\n${n}. ${t}\n`+st.items.map(x=>`  ${x.done?'✅':'⬜'} ${x.name}${x.miss?' (mancabile)':''}`).join('\n')}).join('\n')+'\n\nCreata con Platini PS5 · https://platini-ps5.vercel.app';
+  return `Roadmap platino: ${g.title}\n`+steps.map(st=>{n++;const [t]=STEP_INFO[st.key]||STEP_INFO.other;return `\n${n}. ${t}\n`+st.items.map(x=>`  ${x.done?'✅':'⬜'} ${x.name}${x.miss?' (mancabile)':''}`).join('\n')}).join('\n')+'\n\nCreata con Platini · https://platini-ps5.vercel.app';
 }
 function openRmPrefs(){
   const P=rmPrefs||{style:'story',miss:'first',online:'first',dlc:false};
@@ -415,7 +415,7 @@ async function makeWrapped(){
   for(let i=0;i<90;i++){x.fillStyle=`rgba(200,220,255,${Math.random()*.5})`;x.beginPath();x.arc(Math.random()*W,Math.random()*H,Math.random()*2.2,0,7);x.fill()}
   const T=(t,px,y,col,w='700',f='"Saira Condensed"',al='left',xx=80)=>{x.font=`${w} ${px}px ${f},sans-serif`;x.fillStyle=col;x.textAlign=al;x.fillText(t,xx,y)};
   const fit=(t,max,px)=>{x.font=`700 ${px}px "Saira Condensed",sans-serif`;while(x.measureText(t).width>max&&px>30){px-=2;x.font=`700 ${px}px "Saira Condensed",sans-serif`}return px};
-  T('PLATINI PS5',40,110,'#8cc0ff','700');
+  T('PLATINI',40,110,'#8cc0ff','700');
   T((psn&&psn.user)||'Il mio profilo',fit((psn&&psn.user)||'Il mio profilo',920,96),200,'#ffffff');
   T('Il mio bottino di trofei · '+new Date().getFullYear(),38,256,'#b9c7e6','600','Figtree');
   const pl=c.plat;

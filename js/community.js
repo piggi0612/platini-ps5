@@ -1,4 +1,4 @@
-// Platini PS5: classifica, gruppi, sfide, amici, chat, forum
+// Platini: classifica, gruppi, sfide, amici, chat, forum
 /* ---------- discussione di una sfida (stile forum) ---------- */
 const EMO=['👍','🔥','😂','🏆','😮','💪'];
 let thPoll=null;
@@ -124,7 +124,7 @@ function amiciView(){
   if(soc.chat)return chatView();
   if(!soc.fr){loadFriends();return '<p class="empty">Carico i tuoi amici…</p>'}
   if(!soc.feed&&!soc.feedLoading){soc.feedLoading=true;loadFeed().finally(()=>soc.feedLoading=false)}
-  const F=soc.fr,share=`Ti aspetto su Platini PS5! Registrati con il tuo nome PSN su https://platini-ps5.vercel.app e aggiungimi: ${auth.user.onlineId}`;
+  const F=soc.fr,share=`Ti aspetto su Platini! Registrati con il tuo nome PSN su https://platini-ps5.vercel.app e aggiungimi: ${auth.user.onlineId}`;
   return `${soc.frErr?`<div class="box"><p class="hint">${esc(soc.frErr)}</p></div>`:''}
   <form id="ffs" class="box"><h3>Trova amici</h3><div class="srow"><input id="fq" placeholder="Nome PSN esatto, es. Jacopo_Gamer" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Nome PSN da cercare"><button class="btn">Cerca</button></div>
   ${soc.fs?(soc.fs.length?soc.fs.map(s=>frRow(s,`<button class="btn sm" data-a="user" data-v="${esc(s.accountId)}">Vedi</button>`)).join(''):'<p class="hint">Nessun utente registrato con questo nome.</p>'):''}
@@ -324,7 +324,7 @@ function renderClass(){
   if(soc.gcode){
     const G=soc.group;
     if(!G){el.morph=seg+'<p class="empty">Carico il gruppo…</p>';return}
-    const share=`Entra nel mio gruppo "${G.name}" su Platini PS5! Vai su https://platini-ps5.vercel.app › Community › Sfide › Entra in un gruppo, codice: ${G.code}`;
+    const share=`Entra nel mio gruppo "${G.name}" su Platini! Vai su https://platini-ps5.vercel.app › Community › Sfide › Entra in un gruppo, codice: ${G.code}`;
     const myNp=list().filter(g=>g.np).sort((a,b)=>a.title.localeCompare(b.title,'it'));
     el.morph=seg+`<button class="back" data-a="gback">‹ I miei gruppi</button>
     <div class="box"><h3>${esc(G.name)}${G.public?' <span class="pill">🌍 pubblico</span>':''}</h3>${G.owner?`<button class="btn ghost sm" data-a="gpub" style="margin-bottom:8px">${G.public?'Rendilo privato (solo con codice)':'🌍 Rendilo pubblico'}</button>`:''}<p class="hint">Codice invito</p><div class="codebig">${esc(G.code)}</div><button class="btn" data-a="copy" data-v="${esc(share)}">Copia l'invito da mandare agli amici</button></div>

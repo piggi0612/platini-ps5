@@ -1,4 +1,4 @@
-// Platini PS5: notifiche, app installabile, tema, profilo e accesso
+// Platini: notifiche, app installabile, tema, profilo e accesso
 /* ---------- notifiche push ---------- */
 const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const standalone=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -15,7 +15,7 @@ async function enablePush(){
   if(!pushOk()){alert(isIOS&&!standalone()?'Su iPhone le notifiche funzionano solo dall\'app sulla schermata Home. Segui i passi qui sotto.':'Questo browser non supporta le notifiche.');return}
   try{
     const perm=await Notification.requestPermission();
-    if(perm!=='granted'){alert('Notifiche non permesse. Puoi attivarle dalle impostazioni del telefono, alla voce di Platini PS5.');return}
+    if(perm!=='granted'){alert('Notifiche non permesse. Puoi attivarle dalle impostazioni del telefono, alla voce di Platini.');return}
     const reg=await navigator.serviceWorker.ready;
     const {publicKey}=await api('/api/push?action=key');
     let s=await reg.pushManager.getSubscription();
@@ -32,7 +32,7 @@ const NCATS={sfide:'Sfide: nuove sfide, sorpassi, vincitori, scadenze',commenti:
 function notifBox(){
   if(!auth)return '';
   const P=pushState.prefs;
-  const how=isIOS&&!standalone()?`<div class="tip"><b>Su iPhone:</b><ol class="steps"><li>Apri il sito in <b>Safari</b></li><li>Tocca <b>Condividi</b> (il quadrato con la freccia)</li><li>Scegli <b>Aggiungi alla schermata Home</b></li><li>Apri Platini PS5 dall'icona e torna qui per attivare le notifiche</li></ol></div>`:'';
+  const how=isIOS&&!standalone()?`<div class="tip"><b>Su iPhone:</b><ol class="steps"><li>Apri il sito in <b>Safari</b></li><li>Tocca <b>Condividi</b> (il quadrato con la freccia)</li><li>Scegli <b>Aggiungi alla schermata Home</b></li><li>Apri Platini dall'icona e torna qui per attivare le notifiche</li></ol></div>`:'';
   return `<div class="box"><h3>Notifiche</h3>
   ${how||(pushState.on?`<p class="hint">✅ Attive su questo dispositivo.</p><div class="row"><button class="btn ghost sm" data-a="ptest">Manda una prova</button><button class="btn ghost sm" data-a="poff">Disattiva qui</button></div>`:`<p class="hint">Ricevi un avviso quando un amico ti supera, ti scrive o ti chiede l'amicizia.</p><button class="btn" data-a="pon">🔔 Attiva le notifiche</button>`)}
   ${P?`<div class="opt">${Object.entries(NCATS).map(([k,v])=>`<label><input type="checkbox" data-np="${k}"${P[k]?' checked':''}><span>${v}</span></label>`).join('')}</div>`:''}</div>`;
@@ -43,7 +43,7 @@ let installEv=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;if(view==='profilo')renderProf()});
 function installBox(){
   if(standalone())return '';
-  if(installEv)return `<div class="box"><h3>Installa l'app</h3><p class="hint">Icona sulla schermata Home, a schermo intero e anche senza internet.</p><button class="btn" data-a="install">📲 Installa Platini PS5</button></div>`;
+  if(installEv)return `<div class="box"><h3>Installa l'app</h3><p class="hint">Icona sulla schermata Home, a schermo intero e anche senza internet.</p><button class="btn" data-a="install">📲 Installa Platini</button></div>`;
   if(isIOS)return `<div class="box"><h3>Installa l'app sull'iPhone</h3><p class="hint">Icona sulla Home, schermo intero, notifiche e funziona anche senza internet:</p><ol class="steps"><li>Apri il sito in <b>Safari</b></li><li>Tocca <b>Condividi</b> (il quadrato con la freccia in su)</li><li>Scegli <b>Aggiungi alla schermata Home</b> e poi <b>Aggiungi</b></li></ol></div>`;
   return '';
 }
@@ -129,7 +129,7 @@ function renderProf(){
   <textarea id="bk" rows="4" placeholder="Incolla qui un backup"></textarea>
   <button class="btn ghost" data-a="restore">Ripristina backup</button><p class="hint" id="bmsg"></p></div>
   <div class="box"><h3>Trofei non visibili?</h3><p class="hint">Sulla PS5 vai in Impostazioni › Utenti e account › Privacy e metti "Trofei" su "Chiunque", poi tocca Aggiorna.</p></div>
-  <p class="hint" style="text-align:center;margin:10px 0 20px">Platini PS5 · dati trofei dal PSN · mancabili dalle guide PowerPyx · <a href="/privacy.html" target="_blank" rel="noopener">Privacy</a><br>Sito non ufficiale, non collegato a Sony Interactive Entertainment.</p>`;
+  <p class="hint" style="text-align:center;margin:10px 0 20px">Platini · dati trofei dal PSN · mancabili dalle guide PowerPyx · <a href="/privacy.html" target="_blank" rel="noopener">Privacy</a><br>Sito non ufficiale, non collegato a Sony Interactive Entertainment.</p>`;
 }
 let login={mode:'login',msg:'',user:''};
 async function finishLogin(r){
