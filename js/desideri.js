@@ -1,51 +1,6 @@
 // Platini PS5: sezione Lista desideri e suggerimenti di giochi da platinare
-// Catalogo di giochi PS4/PS5 noti per i trofei. Le difficoltà (su 10) e le ore sono stime indicative
-// prese dalle guide più diffuse: quando aggiungi un gioco, l'app controlla i valori sulla guida PowerPyx.
-// d=difficoltà  h=ore per il platino  g=generi  o=trofei online  m=trofei mancabili  p=console
 const GENERI={azione:'Azione',avventura:'Avventura',openworld:'Mondo aperto',rpg:'Gioco di ruolo',souls:'Souls (difficili)',platform:'Platform',horror:'Horror',sparatutto:'Sparatutto',corse:'Corse',indie:'Indie',puzzle:'Rompicapo',storia:'Storia interattiva',coop:'In due',roguelike:'Roguelike'};
-const CAT=[
- ['ASTRO BOT',3,25,['platform'],0,0,'ps5'],["Astro's Playroom",2,7,['platform'],0,0,'ps5'],
- ["Marvel's Spider-Man 2",3,30,['azione','openworld'],0,0,'ps5'],["Marvel's Spider-Man Remastered",3,35,['azione','openworld'],0,0,'ps5'],["Marvel's Spider-Man: Miles Morales",3,17,['azione','openworld'],0,0,'ps5'],
- ['Ratchet & Clank: Rift Apart',3,20,['platform','azione'],0,0,'ps5'],['Ratchet & Clank',3,20,['platform','azione'],0,0,'ps4'],
- ['Sackboy: A Big Adventure',6,50,['platform','coop'],0,0,'ps5'],['It Takes Two',2,15,['coop','avventura','platform'],0,1,'ps5'],
- ['Stray',3,10,['avventura','indie'],0,1,'ps5'],['Ghost of Tsushima',3,60,['azione','openworld'],0,0,'ps5'],
- ['God of War',4,45,['azione','avventura'],0,0,'ps4'],['God of War Ragnarök',4,50,['azione','avventura'],0,0,'ps5'],
- ['Horizon Zero Dawn',4,60,['openworld','rpg','azione'],0,0,'ps4'],['Horizon Forbidden West',4,70,['openworld','rpg','azione'],0,0,'ps5'],
- ['The Last of Us Part I',5,40,['azione','horror','storia'],0,1,'ps5'],['The Last of Us Part II',5,60,['azione','horror','storia'],0,1,'ps4'],
- ["Uncharted 4: A Thief's End",5,40,['azione','avventura'],0,1,'ps4'],['Uncharted: The Lost Legacy',4,20,['azione','avventura'],0,0,'ps4'],
- ['Days Gone',4,60,['openworld','azione','horror'],0,0,'ps4'],['Returnal',7,40,['roguelike','sparatutto'],0,0,'ps5'],
- ["Demon's Souls",6,60,['souls','rpg'],0,1,'ps5'],['Elden Ring',6,100,['souls','rpg','openworld'],0,1,'ps5'],['Dark Souls III',6,70,['souls','rpg'],0,1,'ps4'],
- ['Bloodborne',6,60,['souls','rpg','horror'],0,1,'ps4'],['Sekiro: Shadows Die Twice',7,60,['souls','azione'],0,1,'ps4'],['Lies of P',6,60,['souls','rpg'],0,1,'ps5'],
- ['Black Myth: Wukong',6,80,['souls','azione'],0,1,'ps5'],['Stellar Blade',4,50,['azione'],0,0,'ps5'],['Rise of the Ronin',4,70,['azione','openworld'],0,0,'ps5'],
- ['Hollow Knight',8,70,['platform','indie','souls'],0,0,'ps4'],['Celeste',7,25,['platform','indie'],0,0,'ps4'],['Cuphead',8,25,['platform','indie','coop'],0,0,'ps4'],
- ['Hades',5,50,['roguelike','indie','azione'],0,0,'ps5'],['Dead Cells',9,150,['roguelike','indie','platform'],0,0,'ps4'],['Cult of the Lamb',3,30,['roguelike','indie'],0,0,'ps5'],
- ['Final Fantasy VII Remake Intergrade',6,100,['rpg'],0,1,'ps5'],['Final Fantasy VII Rebirth',7,130,['rpg','openworld'],0,1,'ps5'],['Final Fantasy XVI',4,80,['rpg','azione'],0,0,'ps5'],
- ['Persona 5 Royal',3,120,['rpg','storia'],0,1,'ps4'],['Yakuza: Like a Dragon',4,100,['rpg'],0,1,'ps5'],['Like a Dragon: Infinite Wealth',4,120,['rpg'],0,1,'ps5'],
- ['Resident Evil 2',6,25,['horror','azione'],0,0,'ps5'],['Resident Evil 3',6,20,['horror','azione'],0,0,'ps5'],['Resident Evil 4',6,50,['horror','azione'],0,0,'ps5'],
- ['Resident Evil Village',5,30,['horror','azione'],0,0,'ps5'],['Resident Evil 7 biohazard',5,25,['horror'],0,0,'ps4'],['Dead Space',5,30,['horror','sparatutto'],0,0,'ps5'],
- ['Alan Wake 2',3,30,['horror','storia'],0,1,'ps5'],['Silent Hill 2',4,40,['horror'],0,1,'ps5'],['Until Dawn',3,20,['horror','storia'],0,1,'ps4'],['The Quarry',3,20,['horror','storia'],0,1,'ps5'],
- ['Detroit: Become Human',2,25,['storia'],0,0,'ps4'],['Heavy Rain',2,15,['storia'],0,0,'ps4'],
- ['A Plague Tale: Innocence',3,15,['avventura','storia'],0,1,'ps5'],['A Plague Tale: Requiem',3,25,['avventura','storia'],0,1,'ps5'],['Kena: Bridge of Spirits',4,25,['avventura','azione'],0,0,'ps5'],
- ['Star Wars Jedi: Fallen Order',4,40,['azione','avventura'],0,0,'ps4'],['Star Wars Jedi: Survivor',4,50,['azione','avventura'],0,0,'ps5'],['Hogwarts Legacy',2,50,['openworld','rpg'],0,0,'ps5'],
- ["Assassin's Creed Valhalla",3,120,['openworld','rpg'],0,0,'ps5'],["Assassin's Creed Odyssey",3,100,['openworld','rpg'],0,0,'ps4'],["Assassin's Creed Mirage",2,30,['openworld','azione'],0,0,'ps5'],
- ['Red Dead Redemption 2',5,150,['openworld','azione','storia'],0,1,'ps4'],['Grand Theft Auto V',6,120,['openworld','azione'],1,0,'ps5'],['Cyberpunk 2077',3,80,['openworld','rpg'],0,1,'ps5'],
- ['The Witcher 3: Wild Hunt',5,120,['openworld','rpg'],0,1,'ps5'],['Batman: Arkham Knight',6,80,['azione','openworld'],0,0,'ps4'],["Marvel's Guardians of the Galaxy",3,40,['azione','avventura'],0,1,'ps5'],
- ['Crash Bandicoot N. Sane Trilogy',6,40,['platform'],0,0,'ps4'],["Crash Bandicoot 4: It's About Time",9,100,['platform'],0,0,'ps5'],['Spyro Reignited Trilogy',3,35,['platform'],0,0,'ps4'],
- ['Rayman Legends',6,45,['platform','coop'],0,0,'ps4'],['Prince of Persia: The Lost Crown',6,50,['platform','azione'],0,0,'ps5'],['Blasphemous',5,35,['platform','indie','souls'],0,1,'ps4'],
- ['Kingdom Hearts III',5,80,['rpg','azione'],0,0,'ps4'],['NieR:Automata',3,50,['rpg','azione'],0,0,'ps4'],['Dragon Quest XI S',4,120,['rpg'],0,0,'ps4'],['Tales of Arise',4,100,['rpg'],0,1,'ps5'],
- ['Monster Hunter: World',5,200,['rpg','azione','coop'],0,0,'ps4'],['Gran Turismo 7',5,120,['corse'],1,0,'ps5'],['Need for Speed Unbound',3,60,['corse','openworld'],1,0,'ps5'],
- ['Inside',3,6,['indie','puzzle','platform'],0,0,'ps4'],['Little Nightmares',3,8,['indie','horror','platform'],0,1,'ps4'],['Little Nightmares II',3,10,['indie','horror','platform'],0,1,'ps4'],
- ['Limbo',6,6,['indie','puzzle','platform'],0,0,'ps4'],['Unpacking',2,5,['indie','puzzle'],0,0,'ps5'],['Tetris Effect: Connected',3,15,['puzzle'],0,0,'ps5'],['Untitled Goose Game',3,8,['indie','puzzle'],0,0,'ps4'],
- ['Spiritfarer',3,35,['indie','avventura'],0,0,'ps4'],['Gris',2,5,['indie','platform'],0,1,'ps4'],['Journey',3,8,['indie','avventura'],0,0,'ps4'],
- ['What Remains of Edith Finch',1,3,['storia','indie'],0,1,'ps4'],['Firewatch',2,6,['storia','indie'],0,1,'ps4'],['Life is Strange',2,15,['storia'],0,1,'ps4'],['Life is Strange: True Colors',2,15,['storia'],0,1,'ps5'],
- ['Death Stranding',5,80,['avventura','openworld'],0,0,'ps5'],['Wolfenstein II: The New Colossus',6,40,['sparatutto'],0,1,'ps4'],['Far Cry 5',3,35,['sparatutto','openworld','coop'],0,0,'ps4'],
- ['Far Cry 6',3,50,['sparatutto','openworld'],0,0,'ps5'],['Borderlands 3',4,60,['sparatutto','rpg','coop'],0,0,'ps5'],['Sifu',7,30,['azione','indie'],0,0,'ps5'],['Ghostrunner',6,20,['azione','platform'],0,0,'ps5'],
- ['Mafia: Definitive Edition',4,25,['azione','storia'],0,1,'ps4'],['Sleeping Dogs: Definitive Edition',3,40,['azione','openworld'],0,0,'ps4'],['Shadow of the Colossus',4,25,['avventura','azione'],0,0,'ps4'],
- ['The Last Guardian',2,15,['avventura','puzzle'],0,0,'ps4'],['Gravity Rush 2',3,50,['azione','openworld'],0,0,'ps4'],['Bugsnax',2,20,['avventura','indie'],0,0,'ps5'],
- ['Dave the Diver',3,40,['indie','avventura'],0,0,'ps5'],['Stardew Valley',4,100,['indie','rpg'],0,0,'ps4'],['Terraria',5,150,['indie','coop'],0,0,'ps4'],
- ['LEGO Star Wars: The Skywalker Saga',2,70,['avventura','coop'],0,0,'ps5'],["LEGO Marvel Super Heroes 2",2,40,['avventura','coop'],0,0,'ps4'],
- ['Overcooked! 2',5,30,['coop','puzzle'],0,0,'ps4'],['Hidden Through Time',2,3,['puzzle','indie'],0,0,'ps4'],['My Name is Mayo',1,1,['indie'],0,0,'ps4'],
-].map(([n,d,h,g,o,m,p])=>({n,d,h,g,o:!!o,m:!!m,p}));
+// il catalogo dei giochi è in js/catalogo.js
 
 const LSG='platini-sugg-v1';
 const SG_DEF={maxD:6,maxH:60,gen:[],noOnline:true,noMiss:false,ps5:false,mood:'bilanciato'};
@@ -116,7 +71,7 @@ function wishView(){
 }
 function wishCard(g){
   const G=g.guide&&g.guide.wish?g.guide:null,loading=!G&&wishBusy.has(g.id);
-  return `<div class="wc"><button class="wct" data-a="open" data-id="${esc(g.id)}">${img(g.icon)?`<img src="${img(g.icon)}" alt="" loading="lazy">`:'<i class="gi">⭐</i>'}<span><b>${esc(g.title)}</b>
+  return `<div class="wc"><button class="wct" data-a="ginfo" data-v="${esc(g.title)}">${img(g.icon)?`<img src="${img(g.icon)}" alt="" loading="lazy">`:'<i class="gi">⭐</i>'}<span><b>${esc(g.title)}</b>
   <span class="wtags">${g.diff?`<em class="d${g.diff>=7?'h':g.diff<=3?'e':''}">Difficoltà ${g.diff}/10</em>`:''}${g.hours?`<em>⏱️ ~${g.hours} h</em>`:''}<em>Priorità ${['','alta','media','bassa'][g.prio]||'media'}</em></span>
   <small>${loading?'Cerco la guida…':G?(G.found?'Dati dalla guida PowerPyx':'Nessuna guida PowerPyx: inserisci tu difficoltà e ore'):''}</small></span></button>
   <div class="row">${G&&G.url?`<a class="btn ghost sm" href="${esc(G.url)}" target="_blank" rel="noopener">Guida</a>`:''}<button class="btn sm" data-a="wstart" data-id="${esc(g.id)}">🎮 Ce l'ho, inizio</button><button class="btn ghost sm" data-a="wdel" data-id="${esc(g.id)}">${wishAsk[g.id]?'Tocca per togliere':'Togli'}</button></div></div>`;
@@ -127,9 +82,9 @@ function sugView(P){
   const frU=[...new Map(fr.map(i=>[fold(i.name),i])).values()].slice(0,6);
   return `<div class="box sugbox"><div class="sgh"><h3>✨ Suggeriti per te</h3><button class="btn ghost sm" data-a="sgopen">Cambia criteri</button></div>
   <p class="hint">${[P.mood==='veloce'?'facili e veloci':P.mood==='lungo'?'lunghi da gustare':P.mood==='sfida'?'per chi ama le sfide':'bilanciati',`difficoltà fino a ${P.maxD}/10`,P.maxH?`fino a ${P.maxH} ore`:'',P.gen.length?P.gen.map(k=>GENERI[k]).join(', '):'',P.noOnline?'niente online':'',P.noMiss?'niente mancabili':'',P.ps5?'solo PS5':''].filter(Boolean).join(' · ')}</p>
-  ${R.length?`<div class="sgl">${R.slice(0,sgMore?12:5).map(x=>`<div class="sg"><div class="sgt"><b>${esc(x.n)}</b><span class="wtags"><em class="d${x.d>=7?'h':x.d<=3?'e':''}">${x.d}/10</em><em>~${x.h} h</em><em>${x.p.toUpperCase()}</em></span></div>
+  ${R.length?`<div class="sgl">${R.slice(0,sgMore?12:5).map(x=>`<div class="sg"><button class="sgt" data-a="ginfo" data-v="${esc(x.n)}"><b>${esc(x.n)} <span class="more">ⓘ</span></b><span class="wtags"><em class="d${x.d>=7?'h':x.d<=3?'e':''}">${x.d}/10</em><em>~${x.h} h</em><em>${x.p.toUpperCase()}</em></span></button>${x.t?`<p class="sgd">${esc(x.t)}</p>`:''}
     <small>${x.g.map(k=>GENERI[k]).join(' · ')}</small>${x.why.length?`<ul>${x.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:''}
-    <button class="btn sm${x.added?' ghost':''}" data-a="sgadd" data-v="${esc(x.n)}"${x.added?' disabled':''}>${x.added?'✓ Aggiunto':'⭐ Aggiungi ai desideri'}</button></div>`).join('')}</div>${R.length>5?`<button class="btn ghost sm" data-a="sgmore" style="width:100%;margin-top:10px">${sgMore?'Mostra meno':`Mostra altri ${R.length-5}`}</button>`:''}`
+    <div class="row"><button class="btn ghost sm" data-a="ginfo" data-v="${esc(x.n)}">Più info</button><button class="btn sm${x.added?' ghost':''}" data-a="sgadd" data-v="${esc(x.n)}"${x.added?' disabled':''}>${x.added?'✓ Aggiunto':'⭐ Aggiungi'}</button></div></div>`).join('')}</div>${R.length>5?`<button class="btn ghost sm" data-a="sgmore" style="width:100%;margin-top:10px">${sgMore?'Mostra meno':`Mostra altri ${R.length-5}`}</button>`:''}`
   :'<p class="hint">Nessun gioco con questi criteri. Prova ad alzare la difficoltà o le ore, o a scegliere più generi.</p>'}
   ${frU.length?`<h3 class="sec" style="margin-top:14px">Platinati dai tuoi amici</h3><div class="chips" style="flex-wrap:wrap">${frU.map(i=>`<button class="chip" data-a="sgaddf" data-v="${esc(i.name)}">⭐ ${esc(i.name)} <small>· ${esc(i.onlineId)}</small></button>`).join('')}</div>`:''}
   <p class="hint" style="margin-top:10px">Difficoltà e ore sono stime indicative: quando aggiungi un gioco controllo i dati sulla guida PowerPyx.</p></div>`;
@@ -148,4 +103,30 @@ function openSugg(){
   <label><input type="checkbox" id="sgp"${P.ps5?' checked':''}><span>Solo giochi PS5</span></label></div>
   <div class="row"><button type="button" class="btn ghost" data-a="mclose">Annulla</button><button class="btn gold">Trova giochi</button></div></form>`;
   $('#miscSheet').hidden=false;
+}
+
+/* ---------- scheda informazioni di un gioco ---------- */
+const ginfoCache={};
+function catFind(name){const f=fold(name);return CAT.find(x=>fold(x.n)===f)||null}
+function openGameInfo(name){
+  const x=catFind(name),mine=list().find(g=>fold(g.title)===fold(name));
+  const fr=[...new Map((soc.feed||[]).filter(i=>i.type==='plat'&&fold(i.name)===fold(name)).map(i=>[i.who,i])).values()];
+  const q=encodeURIComponent(name);
+  $('#miscBody').innerHTML=`<i class="grab"></i><div class="gih">${mine&&img(mine.icon)?`<img src="${img(mine.icon)}" alt="">`:''}<div><h2>${esc(name)}</h2>${x?`<span class="wtags">${x.g.map(k=>`<em>${GENERI[k]}</em>`).join('')}<em>${x.p.toUpperCase()}</em></span>`:''}</div></div>
+  ${x&&x.t?`<p class="gidesc">${esc(x.t)}</p>`:''}
+  ${x?`<div class="gik"><div><b>${x.d}/10</b><span>difficoltà</span></div><div><b>~${x.h} h</b><span>per il platino</span></div><div><b>${x.o?'Sì':'No'}</b><span>trofei online</span></div><div><b>${x.m?'Sì':'No'}</b><span>mancabili</span></div></div><p class="hint">Stime indicative. Qui sotto i dati della guida.</p>`:''}
+  <div class="box gipx" id="gipx"><h3>Dalla guida PowerPyx</h3><p class="hint">Cerco la guida…</p></div>
+  ${fr.length?`<div class="box"><h3>L'hanno platinato i tuoi amici</h3>${fr.map(i=>`<button class="fi" data-a="user" data-v="${esc(i.who)}"><span><b>${esc(i.onlineId)}</b> · ${ago(i.at)}</span></button>`).join('')}</div>`:''}
+  <div class="gilinks"><a class="btn ghost sm" href="https://www.youtube.com/results?search_query=${q}+trailer+ita" target="_blank" rel="noopener">▶ Trailer</a><a class="btn ghost sm" href="https://www.youtube.com/results?search_query=${q}+guida+platino" target="_blank" rel="noopener">▶ Video guida platino</a><a class="btn ghost sm" href="https://store.playstation.com/it-it/search/${q}" target="_blank" rel="noopener">🛒 PlayStation Store</a></div>
+  <div class="row" style="margin-top:12px">${mine?(mine.status==='desideri'?`<button class="btn ghost" data-a="open" data-id="${esc(mine.id)}">✏️ Priorità e note</button><button class="btn" data-a="wstart" data-id="${esc(mine.id)}">🎮 Ce l'ho, inizio</button>`:`<button class="btn" data-a="open" data-id="${esc(mine.id)}">Apri il gioco</button>`):`<button class="btn ghost" data-a="mclose">Chiudi</button><button class="btn gold" data-a="ginfoadd" data-v="${esc(name)}">⭐ Aggiungi ai desideri</button>`}</div>`;
+  $('#miscSheet').hidden=false;
+  ginfoGuide(name);
+}
+async function ginfoGuide(name){
+  let r=ginfoCache[fold(name)];
+  if(!r){try{r=await api('/api/guide?name='+encodeURIComponent(name));ginfoCache[fold(name)]=r}catch(e){r={found:false,err:e.message}}}
+  const el=$('#gipx');if(!el)return;
+  if(!r.found){el.innerHTML=`<h3>Dalla guida PowerPyx</h3><p class="hint">${r.err?esc(r.err):'Non ho trovato una guida PowerPyx per questo gioco.'}</p>`;return}
+  const rows=[['Difficoltà',r.difficulty!=null?r.difficulty+'/10':null],['Tempo per il platino',r.hours],['Trofei offline',r.offline],['Trofei online',r.online],['Partite minime',r.playthroughs],['Trofei mancabili',r.missable],['Trofei buggati',r.glitched],['La difficoltà conta?',r.diffTrophies],['I trucchi bloccano i trofei?',r.cheats]].filter(x=>x[1]);
+  el.innerHTML=`<h3>Dalla guida PowerPyx</h3><dl class="gidl">${rows.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl><p class="hint">Dati in inglese, presi dalla roadmap della guida.</p><a class="btn ghost sm" href="${esc(r.url)}" target="_blank" rel="noopener">Apri la guida completa</a>`;
 }

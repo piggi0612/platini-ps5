@@ -10,7 +10,7 @@ document.addEventListener('click',async e=>{
   if(a!=='leave'&&soc.leaveAsk)soc.leaveAsk=false;
   if(a!=='rmredo'&&a!=='rmdel')rmAsk=null;
   if(a==='filt'){filt=v;renderList()}
-  else if(a==='open'){open=b.dataset.id;tab='trofei';tf='tutti';go('det')}
+  else if(a==='open'){$('#miscSheet').hidden=true;open=b.dataset.id;tab='trofei';tf='tutti';go('det')}
   else if(a==='back')go('giochi');
   else if(a==='nav'){go(v);if(v==='classifica'&&auth)loadSummary()}
   else if(a==='new')openSheet();
@@ -54,10 +54,12 @@ document.addEventListener('click',async e=>{
   else if(a==='newwish'){openSheet();$('#nw').checked=true}
   else if(a==='gseg'){filt=v==='desideri'?'desideri':'tutti';renderList();window.scrollTo(0,0)}
   else if(a==='sgopen')openSugg();
+  else if(a==='ginfo')openGameInfo(v);
+  else if(a==='ginfoadd'){const x=catFind(v);addWish(v,x);const r=sgOut&&sgOut.find(c=>fold(c.n)===fold(v));if(r)r.added=true;openGameInfo(v);renderList()}
   else if(a==='sgmore'){sgMore=!sgMore;renderList()}
   else if(a==='sgadd'){const x=CAT.find(c=>c.n===v);if(x&&addWish(x.n,x)){const r=sgOut&&sgOut.find(c=>c.n===v);if(r)r.added=true}renderList()}
   else if(a==='sgaddf'){addWish(v);renderList()}
-  else if(a==='wstart'){const w=games[b.dataset.id];if(w){w.status='dafare';upd(w);renderList()}}
+  else if(a==='wstart'){const w=games[b.dataset.id];if(w){w.status='dafare';upd(w);$('#miscSheet').hidden=true;renderList()}}
   else if(a==='wdel'){const id=b.dataset.id;if(!wishAsk[id]){wishAsk[id]=1;renderList();return}delete wishAsk[id];const w=games[id];if(w){delete games[id];save();markDirty(id)}renderList()}
   else if(a==='feedall'){soc.feedAll=!soc.feedAll;renderClass()}
   else if(a==='bmode'){soc.bmode=v;if(v==='amici')soc.fboard=null;renderClass()}

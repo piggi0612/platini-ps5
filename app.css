@@ -354,3 +354,12 @@ html[data-theme=light] #hs div{background:#fff;box-shadow:0 2px 10px -6px #1b2b5
 html[data-theme=light] .whero{background:linear-gradient(135deg,#fff3cf,#fff)}html[data-theme=light] .whero b{color:#8a5a00}html[data-theme=light] .whero span{color:#6b5a2a}
 html[data-theme=light] .wopt,html[data-theme=light] .wc{background:#fff}html[data-theme=light] .wopt.hot{background:linear-gradient(160deg,#dbe7ff,#fff)}html[data-theme=light] .wtags em,html[data-theme=light] .sg ul{color:#334}
 .seg.gseg{grid-template-columns:1fr 1fr!important}.seg.gseg button{white-space:nowrap}
+.sgt{width:100%;text-align:left;padding:0}.sgt .more{font-size:16px;color:#8cc0ff;font-family:Figtree,sans-serif}
+.sgd{margin:0;font-size:14px;color:#c4cee6;line-height:1.4}
+.sg .row .btn{flex:1}
+.gih{display:flex;gap:12px;align-items:center;margin-bottom:6px}.gih img{width:72px;height:72px;border-radius:14px;object-fit:cover}.gih h2{font-size:28px;margin-bottom:6px}
+.gidesc{font-size:16px;line-height:1.45;margin:6px 0 12px}
+.gik{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.gik div{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:10px 6px;text-align:center;display:grid;gap:2px}.gik b{font:700 20px/1 "Saira Condensed",sans-serif}.gik span{font-size:11px;color:var(--mut)}
+.gidl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0 0 8px;font-size:14px}.gidl dt{color:var(--mut)}.gidl dd{margin:0;font-weight:600}
+.gilinks{display:flex;flex-wrap:wrap;gap:8px}.gilinks .btn{text-decoration:none;display:inline-grid;place-items:center}
+html[data-theme=light] .sgd{color:#334}

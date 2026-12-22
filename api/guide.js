@@ -95,7 +95,22 @@ export default async function handler(req, res) {
       };
       const diffStr = grab(/Estimated trophy difficulty\s*:\s*([\d.]+)\s*\/\s*10/i);
       const hoursStr = grab(/Approximate amount of time to (?:platinum|100%)\s*:\s*([^\n]+)/i);
-      return send(res, 200, { found: true, title: byName, url: page.url, difficulty: diffStr ? Number(diffStr) : null, hours: hoursStr ? hoursStr.slice(0, 60) : null }, 86400);
+      const short = (v) => (v ? v.replace(/\s+/g, " ").trim().slice(0, 140) : null);
+      return send(res, 200, {
+        found: true,
+        title: byName,
+        url: page.url,
+        difficulty: diffStr ? Number(diffStr) : null,
+        hours: hoursStr ? hoursStr.slice(0, 60) : null,
+        // informazioni in più per la scheda del gioco
+        offline: short(grab(/Offline trophies?\s*:\s*([^\n]+)/i)),
+        online: short(grab(/Online trophies?\s*:\s*([^\n]+)/i)),
+        playthroughs: short(grab(/Minimum number of playthroughs\s*:\s*([^\n]+)/i)),
+        missable: short(grab(/Number of missable trophies\s*:\s*([^\n]+)/i)),
+        glitched: short(grab(/Glitched trophies\s*:\s*([^\n]+)/i)),
+        diffTrophies: short(grab(/Does difficulty affect trophies\?\s*:?\s*([^\n]+)/i)),
+        cheats: short(grab(/Do cheat codes disable trophies\?\s*:?\s*([^\n]+)/i)),
+      }, 86400);
     } catch (err) {
       return fail(res, err);
     }
