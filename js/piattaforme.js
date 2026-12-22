@@ -89,7 +89,7 @@ function accountsBox(){
   if(!auth)return '';
   if(!xst){loadExtStatus();return '<div class="box"><h3>Account collegati</h3><p class="hint">Carico…</p></div>'}
   const row=(p)=>{const P=xst[p],L=P.linked,E=EXTP[p];
-    return `<div class="acc"><span class="acci">${E.i}</span><div><b>${E.n}</b>${L?`<small>${esc(L.name)} <i class="vb">✓</i> collegato e verificato</small>`:P.ready?`<small>${p==='ra'?'Verifica con un codice nel motto del profilo':'Accesso ufficiale '+E.n+': la password la scrivi solo da loro'}</small>`:'<small>In arrivo: non ancora attivo sul sito</small>'}</div>
+    return `<div class="acc"><span class="acci">${E.i}</span><div><b>${E.n}</b>${L?`<small>${esc(L.name)} <i class="vb">✓</i> collegato e verificato</small>`:P.ready?`<small>${CODEP[p]?'Verifica con un codice '+CODEP[p].where:'Accesso ufficiale '+E.n+': la password la scrivi solo da loro'}</small>`:'<small>In arrivo: non ancora attivo sul sito</small>'}</div>
     ${L?`<button class="btn ghost sm" data-a="xsync" data-v="${p}">Aggiorna</button><button class="x" data-a="xunlink" data-v="${p}" aria-label="Scollega ${E.n}">${xUnAsk===p?'Sicuro?':'×'}</button>`:P.ready?`<button class="btn sm" data-a="xlink" data-v="${p}">Collega</button>`:''}</div>`};
   return `<div class="box"><h3>Account collegati</h3>
   <div class="acc"><span class="acci">🎮</span><div><b>PlayStation</b><small>${esc(auth.user.onlineId)}${auth.user.verified?' <i class="vb">✓</i> verificato':' · non verificato'}</small></div></div>
@@ -97,17 +97,25 @@ function accountsBox(){
   <p class="hint">Giochi e obiettivi delle piattaforme collegate compaiono nella lista Giochi insieme ai trofei PlayStation. Nintendo non ha un sistema di trofei, quindi non si può collegare.</p></div>`;
 }
 let xUnAsk=null;
+/* piattaforme che si verificano con un codice scritto nel proprio profilo */
+const CODEP={
+  ra:{where:'nel motto del profilo',ask:'Il tuo nome utente su RetroAchievements',
+    how:'<li>Apri il tuo profilo su <a href="https://retroachievements.org/settings" target="_blank" rel="noopener">retroachievements.org › Impostazioni</a></li><li>Nel campo <b>Motto</b> scrivi questo codice e salva:</li>'},
+  xbox:{where:'nella biografia Xbox',ask:'Il tuo gamertag Xbox',
+    how:'<li>Apri il tuo profilo Xbox (dall\'app Xbox o dalla console) e scegli di modificarlo o personalizzarlo</li><li>Nella <b>Biografia</b> scrivi questo codice e salva:</li>'}
+};
 async function xLink(p){
-  if(p==='ra'){openRaLink();return}
+  if(CODEP[p]){openCodeLink(p);return}
   try{const r=await api('/api/ext?action=start',{body:{p}});location.href=r.url}catch(e){alert(e.message)}
 }
-function openRaLink(step){
-  $('#miscBody').innerHTML=step?`<i class="grab"></i><h2>Verifica RetroAchievements</h2>
-  <ol class="steps"><li>Apri il tuo profilo su <a href="https://retroachievements.org/settings" target="_blank" rel="noopener">retroachievements.org › Impostazioni</a></li><li>Nel campo <b>Motto</b> scrivi questo codice e salva:</li></ol>
-  <div class="codebig">${esc(step.code)}</div><p class="hint">Account: <b>${esc(step.user)}</b>. Dopo la verifica puoi togliere il codice.</p><p class="hint" id="ram"></p>
-  <div class="row"><button class="btn ghost" data-a="mclose">Annulla</button><button class="btn" data-a="racheck">Ho salvato, controlla</button></div>`
-  :`<i class="grab"></i><h2>Collega RetroAchievements</h2><form id="fra" style="display:grid;gap:12px"><label>Il tuo nome utente su RetroAchievements<input id="rau" required autocomplete="off" autocapitalize="off" spellcheck="false"></label>
-  <p class="hint">Per dimostrare che l'account è tuo ti darò un codice da mettere nel motto del profilo.</p><p class="hint" id="ram"></p>
+function openCodeLink(p,step){
+  const C=CODEP[p],N=EXTP[p].n;
+  $('#miscBody').innerHTML=step?`<i class="grab"></i><h2>Verifica ${N}</h2>
+  <ol class="steps">${C.how}</ol>
+  <div class="codebig">${esc(step.code)}</div><p class="hint">Account: <b>${esc(step.user)}</b>. Il codice vale 30 minuti; dopo la verifica puoi toglierlo.</p><p class="hint" id="ram"></p>
+  <div class="row"><button class="btn ghost" data-a="mclose">Annulla</button><button class="btn" data-a="racheck" data-v="${p}">Ho salvato, controlla</button></div>`
+  :`<i class="grab"></i><h2>Collega ${N}</h2><form id="fra" data-p="${p}" style="display:grid;gap:12px"><label>${C.ask}<input id="rau" required autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+  <p class="hint">Per dimostrare che l'account è tuo ti darò un codice da mettere ${C.where}.</p><p class="hint" id="ram"></p>
   <div class="row"><button type="button" class="btn ghost" data-a="mclose">Annulla</button><button class="btn">Continua</button></div></form>`;
   $('#miscSheet').hidden=false;
 }

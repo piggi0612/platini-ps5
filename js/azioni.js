@@ -59,7 +59,7 @@ document.addEventListener('click',async e=>{
   else if(a==='xsync'){b.textContent='Aggiorno…';await syncExt(v);loadExtStatus()}
   else if(a==='xunlink'){if(xUnAsk!==v){xUnAsk=v;renderProf();return}xUnAsk=null;try{await api('/api/ext?action=unlink',{body:{p:v}});const pre=EXTP[v].pre;for(const id in games)if(id.startsWith(pre+':'))delete games[id];save();await loadExtStatus();render()}catch(err){alert(err.message)}}
   else if(a==='xgame'){const gg=games[open];if(gg)syncExtGame(gg,true)}
-  else if(a==='racheck'){b.disabled=true;try{await api('/api/ext?action=racheck',{body:{}});$('#miscSheet').hidden=true;await loadExtStatus();syncExt('ra')}catch(err){$('#ram').textContent=err.message;b.disabled=false}}
+  else if(a==='racheck'){b.disabled=true;try{await api('/api/ext?action=racheck',{body:{p:v}});$('#miscSheet').hidden=true;await loadExtStatus();setSync(EXTP[v].n+' collegato! Carico i tuoi giochi…');syncExt(v)}catch(err){$('#ram').textContent=err.message;b.disabled=false}}
   else if(a==='nvis'){const gg=games[open];if(!gg)return;const k=b.dataset.k;
     if(k==='g'){gg.nvis=v;upd(gg);shareNote(gg,null,true);renderDet()}
     else{const tid=k.slice(2);const n=gg.tnotes[tid]||{t:'',v:'io'};n.v=v;gg.tnotes[tid]=n;upd(gg);shareNote(gg,tid,true);b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))}
@@ -151,7 +151,7 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('submit',async e=>{
   {const f=e.target;
-  if(f.id==='fra'){e.preventDefault();try{const r=await api('/api/ext?action=rastart',{body:{user:$('#rau').value.trim()}});openRaLink(r)}catch(err){$('#ram').textContent=err.message}return}
+  if(f.id==='fra'){e.preventDefault();const cp=f.dataset.p;try{const r=await api('/api/ext?action=rastart',{body:{p:cp,user:$('#rau').value.trim()}});openCodeLink(cp,r)}catch(err){$('#ram').textContent=err.message}return}
   if(f.id==='fsg'){e.preventDefault();
     sgPrefs={mood:(f.querySelector('input[name=mood]:checked')||{}).value||'bilanciato',maxD:+$('#sgd').value,maxH:+$('#sgh').value,gen:[...f.querySelectorAll('input[name=gen]:checked')].map(x=>x.value),noOnline:$('#sgo').checked,noMiss:$('#sgm').checked,ps5:$('#sgp').checked};
     try{localStorage.setItem(LSG,JSON.stringify(sgPrefs))}catch(err){}
