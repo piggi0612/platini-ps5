@@ -1,5 +1,5 @@
 // Service worker di Platini: app installabile, funziona anche senza internet, riceve le notifiche.
-const CACHE = "platini-10a565b4";
+const CACHE = "platini-ebf4dc82";
 const SHELL = ["/", "/manifest.webmanifest", "/app.css", "/js/base.js", "/js/giochi.js", "/js/community.js", "/js/app.js", "/js/piattaforme.js", "/js/catalogo.js", "/js/desideri.js", "/js/azioni.js", "/icon-192.png", "/apple-touch-icon.png",
   "/fonts/saira-condensed-latin-600-normal.woff2", "/fonts/saira-condensed-latin-700-normal.woff2",
   "/fonts/figtree-latin-400-normal.woff2", "/fonts/figtree-latin-600-normal.woff2", "/fonts/figtree-latin-700-normal.woff2"];
