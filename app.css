@@ -381,3 +381,4 @@ html[data-theme=light] .vis button[aria-pressed=true]{background:#0d1426;color:#
 .prc span{font-size:12px;color:var(--mut)}.prc b{font:700 24px/1 "Saira Condensed",sans-serif}.prc em{font-style:normal;font-size:12px;font-weight:800;color:#7ee2a8}
 .prc.hot{border-color:#7ee2a855;background:linear-gradient(180deg,#0f2a1d,#0c1222)}
 html[data-theme=light] .prc.hot{background:#eafaf1}
+.vsw{display:flex;gap:6px;margin:14px 0 0}.vsw button{flex:1;min-height:44px;border-radius:12px;background:var(--bg2);border:1px solid var(--line);font-weight:700;font-size:14px;color:var(--mut)}.vsw button small{font-weight:400;margin-left:6px}.vsw button[aria-pressed=true]{background:var(--card2);color:var(--ink);border-color:var(--blue2)}
