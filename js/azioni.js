@@ -27,15 +27,19 @@ document.addEventListener('click',async e=>{
   else if(a==='rmredo'&&g){if(rmAsk!=='redo'){rmAsk='redo';renderDet();return}rmAsk=null;if(!rmPrefs){openRmPrefs();return}saveRoadmap(g,rmPrefs);renderDet()}
   else if(a==='rmdel'&&g){if(rmAsk!=='del'){rmAsk='del';renderDet();return}rmAsk=null;rmEdit=null;g.rmap=null;upd(g);renderDet()}
   else if(a==='vstart')openVerify();
+  else if(a==='rename')openRename();
+  else if(a==='pic')$('#pfile').click();
+  else if(a==='picdel')savePic('');
+  else if(a==='bplat'){soc.bp=v;soc.board=null;renderClass()}
   else if(a==='vcheck'){
     b.disabled=true;$('#vmsg').style.color='inherit';$('#vmsg').textContent='Controllo il tuo profilo PSN…';
     try{const r=await api('/api/auth?action=vcheck',{method:'POST'});
-      if(r.verified){auth.user=r.user;saveAuth();soc.board=null;soc.group=null;soc.forum=null;$('#miscBody').innerHTML='<i class="grab"></i><h2>Account verificato ✓</h2><p>Ora in classifica e nei gruppi hai il segno di verifica. Puoi togliere il codice dalla descrizione del profilo PSN.</p><button class="btn" data-a="mclose">Fatto</button>';renderProf()}
+      if(r.verified){if(r.stats)auth.stats=r.stats;const nuovo=setUser(r.user);if(nuovo)syncTitles();soc.board=null;soc.fboard=null;soc.group=null;soc.forum=null;$('#miscBody').innerHTML='<i class="grab"></i><h2>PlayStation collegato ✓</h2><p>Il profilo è verificato: giochi e trofei arrivano da soli. Puoi togliere il codice dalla descrizione del profilo PSN.</p><button class="btn" data-a="mclose">Fatto</button>';renderProf()}
       else{$('#vmsg').style.color='#ff8f9a';$('#vmsg').textContent=r.message;b.disabled=false}}
     catch(err){$('#vmsg').style.color='#ff8f9a';$('#vmsg').textContent=err.message;b.disabled=false}
   }
   else if(a==='report')openReport();
-  else if(a==='lclose'){$('#loginSheet').hidden=true;render()}
+  else if(a==='lclose'){$('#loginSheet').hidden=true;if(v)go(v);else render()}
   else if(a==='mclose')$('#miscSheet').hidden=true;
   else if(a==='logout'){$('#miscBody').innerHTML='<i class="grab"></i><h2>Sei sicuro di voler uscire?</h2><p class="hint">I tuoi dati restano salvati: li ritrovi quando rientri con il tuo account.</p><div class="row"><button class="btn ghost" data-a="mclose">Annulla</button><button class="btn danger" data-a="logoutok">Esci</button></div>';$('#miscSheet').hidden=false}
   else if(a==='logoutok'){b.disabled=true;$('#miscSheet').hidden=true;try{await api('/api/auth?action=logout',{method:'POST'})}catch(err){}logoutLocal();render()}
@@ -59,7 +63,7 @@ document.addEventListener('click',async e=>{
   else if(a==='ginfo')openGameInfo(v);
   else if(a==='xlink')xLink(v);
   else if(a==='xsync'){b.textContent='Aggiorno…';await syncExt(v);loadExtStatus()}
-  else if(a==='xunlink'){if(xUnAsk!==v){xUnAsk=v;renderProf();return}xUnAsk=null;try{await api('/api/ext?action=unlink',{body:{p:v}});const pre=EXTP[v].pre;for(const id in games)if(id.startsWith(pre+':'))delete games[id];save();await loadExtStatus();render()}catch(err){alert(err.message)}}
+  else if(a==='xunlink'){if(xUnAsk!==v){xUnAsk=v;renderProf();return}xUnAsk=null;if(v==='psn'){try{const r=await api('/api/auth?action=psnunlink',{method:'POST'});if(r.stats)auth.stats=r.stats;setUser(r.user);soc.board=null;soc.fboard=null;soc.forum=null;render()}catch(err){alert(err.message)}return}try{await api('/api/ext?action=unlink',{body:{p:v}});const pre=EXTP[v].pre;for(const id in games)if(id.startsWith(pre+':'))delete games[id];save();soc.board=null;soc.fboard=null;soc.forum=null;await loadExtStatus();await refreshMe();render()}catch(err){alert(err.message)}}
   else if(a==='xgame'){const gg=games[open];if(gg)syncExtGame(gg,true)}
   else if(a==='racheck'){b.disabled=true;try{await api('/api/ext?action=racheck',{body:{p:v}});$('#miscSheet').hidden=true;await loadExtStatus();setSync(EXTP[v].n+' collegato! Carico i tuoi giochi…');syncExt(v)}catch(err){$('#ram').textContent=err.message;b.disabled=false}}
   else if(a==='nvis'){const gg=games[open];if(!gg)return;const k=b.dataset.k;
@@ -83,7 +87,7 @@ document.addEventListener('click',async e=>{
   else if(a==='fdec')relAction('decline',v);
   else if(a==='fcan')relAction('cancel',v);
   else if(a==='unfriend'){if(soc.unfAsk!==v){soc.unfAsk=v;renderUser();return}soc.unfAsk=null;relAction('remove',v)}
-  else if(a==='psnsync'){soc.psnMsg='Controllo i tuoi amici PSN…';renderClass();psnSync(true)}
+  else if(a==='psnsync'){soc.psnMsg='Controllo i tuoi amici…';renderClass();psnSync(true)}
   else if(a==='chat')openChat(v);
   else if(a==='chback'){soc.chat=null;soc.chatData=null;soc.fr=null;clearInterval(chPoll);renderClass();loadSummary()}
   else if(a==='fcat'){soc.fcat=v;soc.forum=null;renderClass()}
@@ -153,6 +157,10 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('submit',async e=>{
   {const f=e.target;
+  if(f.id==='fpsn'){e.preventDefault();$('#vmsg').textContent='Cerco il profilo…';openVerify($('#psnn').value.trim());return}
+  if(f.id==='frn'){e.preventDefault();$('#rngo').disabled=true;
+    try{const r=await api('/api/auth?action=rename',{body:{user:$('#rnn').value}});setUser(r.user);soc.board=null;soc.fboard=null;soc.fr=null;$('#miscSheet').hidden=true;setSync('Nome cambiato: da ora entri come '+r.user.onlineId+'.');render()}
+    catch(err){$('#rnm').style.color='#ff8f9a';$('#rnm').textContent=err.message;$('#rngo').disabled=false}return}
   if(f.id==='fra'){e.preventDefault();const cp=f.dataset.p;try{const r=await api('/api/ext?action=rastart',{body:{p:cp,user:$('#rau').value.trim()}});openCodeLink(cp,r)}catch(err){$('#ram').textContent=err.message}return}
   if(f.id==='fsg'){e.preventDefault();
     sgPrefs={mood:(f.querySelector('input[name=mood]:checked')||{}).value||'bilanciato',maxD:+$('#sgd').value,maxH:+$('#sgh').value,gen:[...f.querySelectorAll('input[name=gen]:checked')].map(x=>x.value),noOnline:$('#sgo').checked,noMiss:$('#sgm').checked,ps5:$('#sgp').checked};
@@ -234,6 +242,7 @@ document.addEventListener('input',e=>{
   else if(f==='diff')$('#dv').textContent=e.target.value;
 });
 document.addEventListener('change',e=>{
+  if(e.target.id==='pfile'){const f=e.target.files&&e.target.files[0];e.target.value='';if(f)squarePic(f).then(savePic).catch(err=>alert(err.message));return}
   if(e.target.id==='cht'){const tr=e.target.value==='tr';$('#chmet').hidden=!tr;$('#chgame').hidden=tr;$('#chq').required=!tr;return}
   if(e.target.id==='tsort'){tsort=e.target.value;renderDet();return}
   if(e.target.id==='pf'){pf=e.target.value;renderList();return}
@@ -259,7 +268,7 @@ applyTheme();load();render();
 startSummary();if(auth)loadExtStatus().then(()=>{if(xst&&Object.keys(EXTP).some(p=>linked(p))&&!list().some(g=>extOf(g)))syncAllExt()});
 if(/[?&]v=/.test(location.search)){const u=location.href;history.replaceState(null,'','/');setTimeout(()=>openLink(u),50)}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&auth){loadSummary();if(psn&&Date.now()-(psn.last||0)>30*60*1000)syncTitles()}});
-if(auth)pullCloud();
+if(auth){pullCloud();refreshMe()}
 if(psn&&Date.now()-(psn.last||0)>10*60*1000)syncTitles();else{loadAllInBackground();syncStats()}
 
 

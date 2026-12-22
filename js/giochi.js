@@ -16,10 +16,10 @@ function renderHead(){
   const t={giochi:'<svg class="logo" width="32" height="32" viewBox="16 16 68 68" aria-hidden="true"><path d="M30 18h40v7h12c0 15-7 24-17 26-3 7-7 10-10 12v10h10v8H35v-8h10V63c-3-2-7-5-10-12-10-2-17-11-17-26h12zm0 14h-5c1 8 3 12 7 14-1-4-2-9-2-14zm40 0c0 5-1 10-2 14 4-2 6-6 7-14z"/></svg>Platini',stat:'Statistiche',classifica:'Community',profilo:'Profilo'}[view]||'<svg class="logo" width="32" height="32" viewBox="16 16 68 68" aria-hidden="true"><path d="M30 18h40v7h12c0 15-7 24-17 26-3 7-7 10-10 12v10h10v8H35v-8h10V63c-3-2-7-5-10-12-10-2-17-11-17-26h12zm0 14h-5c1 8 3 12 7 14-1-4-2-9-2-14zm40 0c0 5-1 10-2 14 4-2 6-6 7-14z"/></svg>Platini';
   $('#ht').innerHTML=t;
   const me=$('#mebtn');
-  if(psn)me.innerHTML=`${img(psn.avatar)?`<img class="av" src="${img(psn.avatar)}" alt="">`:'<i class="av"></i>'}<span>${esc(psn.user)}${auth?' <span class="v">✓</span>':''}</span>`;
-  else me.innerHTML='<i class="av"></i><span>Collega il PSN</span>';
+  if(auth)me.innerHTML=`${img(auth.user.avatar)?`<img class="av" src="${img(auth.user.avatar)}" alt="">`:'<i class="av"></i>'}<span>${esc(auth.user.onlineId)}${auth.user.verified?' <span class="v">✓</span>':''}</span>`;
+  else me.innerHTML='<i class="av"></i><span>Entra</span>';
   badges2();
-  $('#syncbtn').innerHTML=psn?`<button class="btn ghost" data-a="sync"${busy?' disabled':''}>${busy?'Aggiorno…':'Aggiorna'}</button>`:'';
+  $('#syncbtn').innerHTML=auth?`<button class="btn ghost" data-a="sync"${busy?' disabled':''}>${busy?'Aggiorno…':'Aggiorna'}</button>`:'';
 }
 function renderList(){
   $('#gseg').morph=gamesSeg();
@@ -28,7 +28,7 @@ function renderList(){
   $('#chips').innerHTML=Object.entries({tutti:'Tutti',...ST}).filter(([k])=>k!=='desideri').map(([k,v])=>`<button class="chip" aria-pressed="${filt===k}" data-a="filt" data-v="${k}">${v}</button>`).join('');
   $('#sort').value=sort;
   const el=$('#cards');
-  if(!list().length){el.morph=`<div class="empty"><h3>Nessun gioco ancora</h3><p>${psn?'Tocca Aggiorna per caricare i tuoi giochi dal PSN, oppure aggiungine uno con il +.':'Registrati con il tuo nome PSN: i tuoi giochi arrivano da soli, con tutti i trofei.'}</p><p>${psn?'':'<button class="btn" data-a="login">Entra o registrati</button> '}<button class="btn ghost" data-a="new">Aggiungi a mano</button></p></div>`;return}
+  if(!list().length){el.morph=`<div class="empty"><h3>Nessun gioco ancora</h3><p>${psn?'Tocca Aggiorna per caricare i tuoi giochi dal PSN, oppure aggiungine uno con il +.':auth?'Collega PlayStation, Steam o Xbox dal Profilo: i tuoi giochi arrivano da soli, con tutti i trofei.':'Crea un account e collega PlayStation, Steam o Xbox: i tuoi giochi arrivano da soli, con tutti i trofei.'}</p><p>${psn?'':auth?'<button class="btn" data-a="nav" data-v="profilo">Collega un account</button> ':'<button class="btn" data-a="login">Entra o registrati</button> '}<button class="btn ghost" data-a="new">Aggiungi a mano</button></p></div>`;return}
   pfSelect();
   const F=new Map(families().map(f=>[f[0],f]));
   let L=[...F.keys()].filter(g=>pf==='tutte'||srcOf(g)===pf);L=filt==='tutti'?L.filter(g=>g.status!=='desideri'):L.filter(g=>g.status===filt);
@@ -103,7 +103,7 @@ function renderDet(){
     let gb='';
     if(st&&st.state==='run')gb=`<div class="box gen"><h3>Carico ${extOf(g)?'gli obiettivi da '+PLAT_LBL[srcOf(g)]:'i trofei dal PSN'}…</h3><span class="bar"><i class="run"></i></span></div>`;
     else if(st&&st.state==='err')gb=`<div class="box gen"><h3>Non riesco a caricare i trofei</h3><p class="hint">${esc(st.msg)}</p><button class="btn" data-a="psntr">Riprova</button></div>`;
-    else if(g.np&&!psn)gb=`<div class="box gen"><p class="hint">Entra con il tuo account per vedere i trofei di questo gioco.</p><button class="btn" data-a="login">Entra o registrati</button></div>`;
+    else if(g.np&&!psn)gb=`<div class="box gen"><p class="hint">Entra e collega PlayStation per vedere i trofei di questo gioco.</p><button class="btn" data-a="login">Entra o registrati</button></div>`;
     else if((g.xe||{}).priv)gb=`<div class="box gen"><h3>Progressi privati su Steam</h3><p class="hint">Qui sotto c'è l'elenco completo, segreti compresi, ma Steam non dice quali hai già sbloccato. Su Steam vai in Profilo › Modifica profilo › Privacy, metti "Dettagli dei giochi" su Pubblico, poi tocca Ricarica in fondo alla pagina.</p></div>`;
     let T=g.trophies;if(tf==='mancanti')T=T.filter(x=>!x.done);if(tf==='mancabili')T=T.filter(x=>x.miss);if(tf==='dlc')T=T.filter(x=>!isBase(x));
     if(tsort!=='gioco'){T=[...T].sort((a,b)=>tsort==='rari'?(a.rate??101)-(b.rate??101):(b.rate??-1)-(a.rate??-1))}
@@ -339,7 +339,7 @@ function openTrophy(id){
 /* ---------- statistiche ---------- */
 function renderStats(){
   const A=owned(),L=heads(A),el=$('#vStat'); // A: ogni lista trofei; L: un gioco solo per PS4 e PS5
-  if(!L.length){el.morph='<div class="empty"><h3>Ancora nessun dato</h3><p>Collega il PSN o aggiungi un gioco: qui vedrai i tuoi progressi.</p></div>';return}
+  if(!L.length){el.morph='<div class="empty"><h3>Ancora nessun dato</h3><p>Collega PlayStation, Steam o Xbox: qui vedrai i tuoi progressi.</p></div>';return}
   const pl=A.filter(g=>g.status==='plat').length;
   const tot=A.reduce((a,g)=>a+psnEarned(g),0);
   const left=L.filter(g=>g.status!=='plat').reduce((a,g)=>a+Math.max(0,g.hours-playedH(g)),0);
@@ -377,7 +377,7 @@ const BADGES=[
   {id:'fast',icon:'⚡',name:'Lampo',desc:'Un platino in meno di 7 giorni',t:c=>c.fastest!=null&&c.fastest<7},
   {id:'h100',icon:'⏱️',name:'Maratoneta',desc:'100 ore su un solo gioco',t:c=>c.maxH>=100},
   {id:'h1000',icon:'🕹️',name:'Mille ore',desc:'1.000 ore di gioco in tutto',t:c=>c.totH>=1000},
-  {id:'verified',icon:'✅',name:'Verificato',desc:'Account PSN verificato',t:c=>c.verified},
+  {id:'verified',icon:'✅',name:'Verificato',desc:'Almeno un account collegato e verificato',t:c=>c.verified},
 ];
 function platDate(g){const p=g.trophies.find(x=>x.type==='platino'&&x.done&&x.date);return p?Date.parse(p.date):(g.status==='plat'&&g.psnUpdated?Date.parse(g.psnUpdated):null)}
 function badgeCtx(){
@@ -426,7 +426,7 @@ async function makeWrapped(){
   const T=(t,px,y,col,w='700',f='"Saira Condensed"',al='left',xx=80)=>{x.font=`${w} ${px}px ${f},sans-serif`;x.fillStyle=col;x.textAlign=al;x.fillText(t,xx,y)};
   const fit=(t,max,px)=>{x.font=`700 ${px}px "Saira Condensed",sans-serif`;while(x.measureText(t).width>max&&px>30){px-=2;x.font=`700 ${px}px "Saira Condensed",sans-serif`}return px};
   T('PLATINI',40,110,'#8cc0ff','700');
-  T((psn&&psn.user)||'Il mio profilo',fit((psn&&psn.user)||'Il mio profilo',920,96),200,'#ffffff');
+  T((auth&&auth.user.onlineId)||'Il mio profilo',fit((auth&&auth.user.onlineId)||'Il mio profilo',920,96),200,'#ffffff');
   T('Il mio bottino di trofei · '+new Date().getFullYear(),38,256,'#b9c7e6','600','Figtree');
   const pl=c.plat;
   T(String(pl),300,560,'#e9f0ff');
