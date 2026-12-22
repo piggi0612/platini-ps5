@@ -64,7 +64,7 @@ function wishView(){
   const tot=W.reduce((a,g)=>a+(+g.hours||0),0);
   const P=sgPrefs||SG_DEF;
   return `<div class="whero"><div><b>⭐ Lista desideri</b><span>${W.length?`${W.length} ${W.length===1?'gioco':'giochi'} · circa ${tot.toLocaleString('it-IT')} ore di platini`:'I giochi che vuoi platinare in futuro'}</span></div></div>
-  <div class="wopts"><button class="wopt" data-a="newwish"><i>✍️</i><b>Aggiungi a mano</b><small>Scrivi il nome di un gioco</small></button><button class="wopt hot" data-a="sgopen"><i>✨</i><b>Suggeriscimi dei giochi</b><small>In base a come ti piace platinare</small></button></div>
+  <div class="wopts"><button class="wopt" data-a="newwish"><i>✍️</i><b>Aggiungi un gioco</b><small>Scrivi il nome di un gioco</small></button><button class="wopt hot" data-a="sgopen"><i>✨</i><b>Suggeriscimi dei giochi</b><small>In base a come ti piace platinare</small></button></div>
   ${sgOut?sugView(P):''}
   ${W.length?`<div class="wtools"><h3 class="sec">I tuoi desideri</h3><label class="srt">Ordina<select id="wsort"><option value="prio"${wsort==='prio'?' selected':''}>Priorità</option><option value="facili"${wsort==='facili'?' selected':''}>Più facili</option><option value="brevi"${wsort==='brevi'?' selected':''}>Più brevi</option><option value="recenti"${wsort==='recenti'?' selected':''}>Aggiunti di recente</option></select></label></div>
   <div class="wl">${W.map(wishCard).join('')}</div>`:`<p class="hint" style="text-align:center;margin-top:16px">Ancora nessun desiderio. Scegli una delle due strade qui sopra.</p>`}`;

@@ -138,16 +138,9 @@ document.addEventListener('click',async e=>{
   else if(a==='tr')openTrophy(b.dataset.t);
   else if(a==='tab'){tab=v;renderDet()}
   else if(a==='tf'){tf=v;renderDet()}
-  else if(a==='psntr'){g.guide=null;g.tv=0;syncTrophies(g,true)}
+  else if(a==='psntr'){if(isMine(g)){syncCat(g,true);return}g.guide=null;g.tv=0;syncTrophies(g,true)}
   else if(a==='tog'){const x=g.trophies.find(x=>x.id===b.dataset.t);if(x){x.done=!x.done;if(x.done){x.date=x.date||new Date().toISOString();justDone=x.id;ding(x.type)}autoStatus(g);upd(g);renderDet();justDone=null;if(x.done&&x.type==='platino')setTimeout(()=>celebrate(g,1),450)}}
   else if(a==='miss'){const x=g.trophies.find(x=>x.id===b.dataset.t);if(x){x.miss=!x.miss;x.mu=true;upd(g);renderDet()}}
-  else if(a==='deltr'){g.trophies=g.trophies.filter(x=>x.id!==b.dataset.t);autoStatus(g);upd(g);renderDet()}
-  else if(a==='bulk'){
-    const lines=$('#bulk').value.split('\n').map(s=>s.trim()).filter(Boolean);if(!lines.length)return;
-    lines.forEach((l,i)=>{const p=l.split('|').map(s=>s.trim());const isM=s=>/^m(ancabile)?$/i.test(s||'');let type=(p[1]||'').toLowerCase();if(!TY[type])type='bronzo';
-      g.trophies.push({id:nid()+i,name:p[0]||'Trofeo',nameEn:'',type,desc:isM(p[2])?'':(p[2]||''),miss:isM(p[3])||isM(p[2]),mu:true,done:false,date:null,rate:null,hidden:false,group:'default',icon:''})});
-    autoStatus(g);upd(g);renderDet();
-  }
   else if(a==='dell'){g.links=g.links.filter(l=>l.id!==b.dataset.t);upd(g);renderDet()}
   else if(a==='delg'){if(!delAsk){delAsk=true;renderDet()}else{delAsk=false;for(const x of vers(g)){delete games[x.id];markDirty(x.id)}save();open=null;go('giochi')}}
 });
@@ -219,10 +212,6 @@ document.addEventListener('submit',async e=>{
     const name=$('#chq').value.trim();if(!name)return;
     const mine=list().find(g=>g.np&&fold(g.title)===fold(name));
     try{await api('/api/social?action=challenge',{body:{code:soc.gcode,np:mine?mine.np:null,name:mine?mine.title:name,icon:mine?mine.icon:'',days:+$('#chd').value}});loadGroup(soc.gcode)}catch(err){alert(err.message)}
-  }else if(f.id==='ftr'&&g){
-    const name=$('#trn').value.trim();if(!name)return;const type=$('#trt').value;
-    g.trophies.push({id:nid(),name,nameEn:'',desc:$('#trd').value.trim(),type,miss:$('#trm').checked,mu:true,done:false,date:null,rate:null,hidden:false,group:'default',icon:''});
-    autoStatus(g);upd(g);renderDet();$('#trt').value=type;$('#trn').focus();
   }else if(f.id==='flk'&&g){
     const url=$('#lku').value.trim();if(!/^https:\/\//i.test(url)){$('#lku').setCustomValidity('Il link deve iniziare con https://');$('#lku').reportValidity();return}
     g.links.push({id:nid(),name:$('#lkn').value.trim(),url});upd(g);renderDet();

@@ -28,7 +28,7 @@ function renderList(){
   $('#chips').innerHTML=Object.entries({tutti:'Tutti',...ST}).filter(([k])=>k!=='desideri').map(([k,v])=>`<button class="chip" aria-pressed="${filt===k}" data-a="filt" data-v="${k}">${v}</button>`).join('');
   $('#sort').value=sort;
   const el=$('#cards');
-  if(!list().length){el.morph=`<div class="empty"><h3>Nessun gioco ancora</h3><p>${psn?'Tocca Aggiorna per caricare i tuoi giochi dal PSN, oppure aggiungine uno con il +.':auth?'Collega PlayStation, Steam o Xbox dal Profilo: i tuoi giochi arrivano da soli, con tutti i trofei.':'Crea un account e collega PlayStation, Steam o Xbox: i tuoi giochi arrivano da soli, con tutti i trofei.'}</p><p>${psn?'':auth?'<button class="btn" data-a="nav" data-v="profilo">Collega un account</button> ':'<button class="btn" data-a="login">Entra o registrati</button> '}<button class="btn ghost" data-a="new">Aggiungi a mano</button></p></div>`;return}
+  if(!list().length){el.morph=`<div class="empty"><h3>Nessun gioco ancora</h3><p>${psn?'Tocca Aggiorna per caricare i tuoi giochi dal PSN, oppure aggiungine uno con il +.':auth?'Collega PlayStation, Steam o Xbox dal Profilo: i tuoi giochi arrivano da soli, con tutti i trofei.':'Crea un account e collega PlayStation, Steam o Xbox: i tuoi giochi arrivano da soli, con tutti i trofei.'}</p><p>${psn?'':auth?'<button class="btn" data-a="nav" data-v="profilo">Collega un account</button> ':'<button class="btn" data-a="login">Entra o registrati</button> '}<button class="btn ghost" data-a="new">Aggiungi un gioco</button></p></div>`;return}
   pfSelect();
   const F=new Map(families().map(f=>[f[0],f]));
   let L=[...F.keys()].filter(g=>pf==='tutte'||srcOf(g)===pf);L=filt==='tutti'?L.filter(g=>g.status!=='desideri'):L.filter(g=>g.status===filt);
@@ -66,7 +66,7 @@ function guideBox(g){
   return `<p class="hint">${t} Tocca un trofeo per vedere come si ottiene e la video guida.</p>`;
 }
 function trophySections(g,T,st){
-  const empty=st&&st.state==='run'?'':`<p class="empty">${g.trophies.length?'Nessun trofeo in questo filtro.':g.np?'':'Questo gioco non è ancora collegato al PSN: avvialo sulla PS5 e poi tocca Aggiorna. Oppure aggiungi i trofei a mano qui sotto.'}</p>`;
+  const empty=st&&st.state==='run'?'':`<p class="empty">${g.trophies.length?'Nessun trofeo in questo filtro.':isMine(g)?(auth?'Non ho ancora la lista di questo gioco: compare da sola appena un iscritto lo avvia su PlayStation. Se lo avvii tu, si collega da solo.':'Entra o registrati per vedere i trofei di questo gioco.'):''}</p>`;
   const dlcIds=[...new Set(g.trophies.filter(x=>!isBase(x)).map(x=>x.group))];
   const baseT=T.filter(isBase);
   if(tf==='dlc'){const ids=dlcIds;let h='';ids.forEach((id,i)=>{const vis=T.filter(x=>x.group===id);if(!vis.length)return;const gr=g.groups.find(x=>x.id===id);h+=`<h3 class="sec">DLC · ${esc(gr&&gr.name?gr.name:'DLC '+(i+1))}</h3><div class="tl">${vis.map(x=>trRow(g,x)).join('')}</div>`});return h||empty}
@@ -94,6 +94,7 @@ function renderDet(){
   const p=prog(g),[d,t]=cnt(g);
   const by=g.trophies.length?Object.keys(TY).map(k=>{const a=base(g).filter(x=>x.type===k);return a.length?`<span class="tc">${cup(k,'cupi')}${a.filter(x=>x.done).length}/${a.length}</span>`:''}).join(''):'';
   if(!g.np&&auth)wishFetch([g]);
+  if(isMine(g)&&auth&&!g.trophies.length&&!loading[g.id])syncCat(g);
   if(extOf(g)&&!g.trophies.length&&auth)syncExtGame(g);
   if(shareKey(g)&&auth)loadNotes(g);
   let body='';
@@ -112,15 +113,8 @@ function renderDet(){
     ${hasRate?`<label class="tsort">Ordina<select id="tsort"><option value="gioco"${tsort==='gioco'?' selected':''}>Ordine del gioco</option><option value="rari"${tsort==='rari'?' selected':''}>Più rari prima</option><option value="facili"${tsort==='facili'?' selected':''}>Più facili prima</option></select></label>`:''}
     ${g.np&&g.trophies.length?guideBox(g):''}
     ${trophySections(g,T,st)}`;
-    if(!g.np&&!extOf(g))body+=`<form id="ftr" class="box"><h3>Aggiungi trofeo</h3>
-      <input id="trn" placeholder="Nome del trofeo" required autocomplete="off">
-      <input id="trd" placeholder="Come si ottiene (facoltativo)" autocomplete="off">
-      <div class="row"><select id="trt" aria-label="Tipo di trofeo">${Object.entries(TY).map(([k,v])=>`<option value="${k}"${k==='bronzo'?' selected':''}>${v}</option>`).join('')}</select><label class="cb"><input type="checkbox" id="trm"> Mancabile</label></div>
-      <button class="btn">Aggiungi</button></form>
-    <details class="box"><summary>Incolla una lista di trofei</summary>
-      <p class="hint">Un trofeo per riga: <code>Nome | tipo | descrizione | M</code>. Il tipo è platino, oro, argento o bronzo; aggiungi M alla fine se è mancabile.</p>
-      <textarea id="bulk" rows="6" placeholder="Il platino | platino&#10;Primo boss | bronzo | Sconfiggi il primo boss&#10;Collezionista | oro | Trova tutti gli oggetti | M"></textarea>
-      <button class="btn" data-a="bulk">Importa trofei</button></details>`;
+    if(isMine(g)&&g.cat)body=`<div class="box gen"><h3>${g.cat.src==='psn'?`Trofei PlayStation${g.cat.platform?' · '+esc(g.cat.platform):''}`:'Elenco da Steam'}</h3><p class="hint">${g.cat.src==='psn'?'Quando avvii il gioco sulla console i trofei presi si segnano da soli.':'Nessun iscritto ha ancora questo gioco su PlayStation: questi sono gli obiettivi della versione Steam, su PlayStation possono essere diversi (per esempio il platino qui non c\'è).'}</p></div>`+body;
+    if(isMine(g)&&auth&&!(st&&st.state==='run')&&(g.cat||!g.trophies.length))body+=`<button class="btn ghost" data-a="psntr" style="width:100%;margin-bottom:14px">${g.cat?'Aggiorna la lista':'Cerca di nuovo i trofei'}</button>`;
     else if(extOf(g)&&!(st&&st.state==='run'))body+=`${st&&st.state==='err'?`<p class="hint">${esc(st.msg)}</p>`:''}<button class="btn ghost" data-a="xgame" style="width:100%;margin-bottom:14px">Ricarica gli obiettivi da ${PLAT_LBL[srcOf(g)]}</button>`;
     else if(psn&&g.np&&!(st&&st.state==='run'))body+=`<button class="btn ghost" data-a="psntr" style="width:100%;margin-bottom:14px">Ricarica i trofei dal PSN</button>`;
   }else if(tab==='roadmap'){
@@ -214,7 +208,7 @@ function prefLabel(P){
   return `<b>${lbl}</b>${P.miss==='first'?', mancabili subito':''}${P.online==='first'?', online per primi':P.online==='last'?', online alla fine':''}${P.dlc?', DLC inclusi':''}`;
 }
 function roadmapView(g){
-  if(!g.trophies.length)return `<div class="box"><p class="hint">${g.np?'Sto caricando i trofei: la roadmap arriva appena sono pronti.':'Aggiungi i trofei di questo gioco per avere la roadmap.'}</p></div>`;
+  if(!g.trophies.length)return `<div class="box"><p class="hint">${g.np?'Sto caricando i trofei: la roadmap arriva appena sono pronti.':'Appena ci sono i trofei di questo gioco arriva anche la roadmap.'}</p></div>`;
   const saved=!!g.rmap;
   if(!saved&&!rmPrefs)return `<div class="box"><h3>La tua roadmap</h3><p class="hint">Prima di creare l'ordine dei trofei rispondi a qualche domanda su come ti piace platinare: la roadmap si adatta a te.</p><button class="btn" data-a="rmprefs">Rispondi (30 secondi)</button></div>`;
   const P=saved?g.rmap.prefs:rmPrefs,steps=saved?savedSteps(g):buildRoadmap(g,P),edit=saved&&rmEdit===g.id;
