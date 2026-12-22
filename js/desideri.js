@@ -47,7 +47,7 @@ function suggestGames(P){
 }
 function addWish(title,extra){
   if(list().some(g=>fold(g.title)===fold(title)))return false;
-  const n=norm({title,status:'desideri',diff:extra&&extra.d||'',diffSet:false,hours:extra&&extra.h||'',prio:2},'m:'+nid());
+  const n=norm({title,status:'desideri',diff:extra&&extra.d||0,diffSrc:extra?'cat':'',hours:extra&&extra.h||0,hoursSrc:extra?'cat':'',prio:2},'m:'+nid());
   upd(n);return true;
 }
 
@@ -73,7 +73,7 @@ function wishCard(g){
   const G=g.guide&&g.guide.wish?g.guide:null,loading=!G&&wishBusy.has(g.id);
   return `<div class="wc"><button class="wct" data-a="ginfo" data-v="${esc(g.title)}">${img(g.icon)?`<img src="${img(g.icon)}" alt="" loading="lazy">`:'<i class="gi">⭐</i>'}<span><b>${esc(g.title)}</b>
   <span class="wtags">${g.diff?`<em class="d${g.diff>=7?'h':g.diff<=3?'e':''}">Difficoltà ${g.diff}/10</em>`:''}${g.hours?`<em>⏱️ ~${g.hours} h</em>`:''}<em>Priorità ${['','alta','media','bassa'][g.prio]||'media'}</em></span>
-  <small>${loading?'Cerco la guida…':G?(G.found?'Dati dalla guida PowerPyx':'Nessuna guida PowerPyx: inserisci tu difficoltà e ore'):''}</small></span></button>
+  <small>${loading?'Cerco la guida…':G?(G.found?'Dati dalla guida PowerPyx':'Nessuna guida PowerPyx: uso le stime del catalogo'):''}</small></span></button>
   <div class="row">${G&&G.url?`<a class="btn ghost sm" href="${esc(G.url)}" target="_blank" rel="noopener">Guida</a>`:''}<button class="btn sm" data-a="wstart" data-id="${esc(g.id)}">🎮 Ce l'ho, inizio</button><button class="btn ghost sm" data-a="wdel" data-id="${esc(g.id)}">${wishAsk[g.id]?'Tocca per togliere':'Togli'}</button></div></div>`;
 }
 function sugView(P){

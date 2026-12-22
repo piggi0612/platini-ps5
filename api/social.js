@@ -96,6 +96,35 @@ export default async function handler(req, res) {
       });
     }
 
+    if (action === "notes") {
+      // note degli altri giocatori su un gioco e sui suoi trofei, solo quelle che posso vedere
+      const np = String(req.query.np || "");
+      if (!/^NPWR\d{5}_\d{2}$/.test(np)) throw new PsnError("bad_game", "Gioco non valido.", 400);
+      const raw = (await cmd("HGETALL", "gnotes:" + np)) || [];
+      const ids = [],
+        vals = [];
+      for (let i = 0; i < raw.length; i += 2) if (raw[i] !== accountId) (ids.push(raw[i]), vals.push(raw[i + 1]));
+      if (!ids.length) return send(res, 200, { game: [], trophies: {} });
+      const [fr, st] = await Promise.all([pipe(ids.map((id) => ["HEXISTS", "fr:" + accountId, id])), mgetJSON(ids.map((id) => "stats:" + id))]);
+      const game = [],
+        trophies = {};
+      ids.forEach((id, i) => {
+        let o;
+        try {
+          o = JSON.parse(vals[i]);
+        } catch {
+          return;
+        }
+        const ok = (n) => n && n.t && (n.v === "tutti" || (n.v === "amici" && +fr[i]));
+        const who = { by: id, onlineId: (st[i] && st[i].onlineId) || "?", avatar: (st[i] && st[i].avatar) || "", verified: !!(st[i] && st[i].verified), friend: !!+fr[i] };
+        if (ok(o.g)) game.push({ ...who, text: o.g.t, at: o.g.at, vis: o.g.v });
+        for (const [tid, n] of Object.entries(o.tr || {})) if (ok(n)) (trophies[tid] = trophies[tid] || []).push({ ...who, text: n.t, at: n.at, vis: n.v });
+      });
+      game.sort((a, b) => b.friend - a.friend || b.at - a.at);
+      for (const k in trophies) trophies[k].sort((a, b) => b.friend - a.friend || b.at - a.at);
+      return send(res, 200, { game, trophies });
+    }
+
     if (action === "public") {
       const q = fold(String(req.query.q || "")).slice(0, 40);
       const codes = (await cmd("ZREVRANGE", "pubgroups", 0, q ? 499 : 59)) || [];
@@ -290,6 +319,43 @@ export default async function handler(req, res) {
         await setJSON("group:" + g.code, g);
       }
       await pubIndex(g);
+      return send(res, 200, { ok: true });
+    }
+
+    if (action === "setnote") {
+      // salva (o toglie) la mia nota condivisa su un gioco o su un trofeo
+      const np = String(body.np || "");
+      if (!/^NPWR\d{5}_\d{2}$/.test(np)) throw new PsnError("bad_game", "Gioco non valido.", 400);
+      const tid = body.tid == null || body.tid === "" ? null : String(body.tid).slice(0, 12);
+      const vis = ["tutti", "amici"].includes(body.vis) ? body.vis : "io";
+      const text = String(body.text || "").replace(/\r/g, "").replace(/[\u0000-\u0008\u000b-\u001f]/g, "").trim().slice(0, 2000);
+      const n = +(await cmd("INCR", "rl:note:" + accountId)) || 0;
+      if (n === 1) await cmd("EXPIRE", "rl:note:" + accountId, 600);
+      if (n > 120) throw new PsnError("too_fast", "Stai salvando troppe note: riprova tra qualche minuto.", 429);
+      let o = {};
+      try {
+        o = JSON.parse((await cmd("HGET", "gnotes:" + np, accountId)) || "{}") || {};
+      } catch {}
+      o.tr = o.tr || {};
+      const entry = vis !== "io" && text ? { t: text, v: vis, at: Date.now() } : null;
+      if (tid) {
+        if (entry) o.tr[tid] = entry;
+        else delete o.tr[tid];
+      } else if (entry) o.g = entry;
+      else delete o.g;
+      if (!o.g && !Object.keys(o.tr).length) {
+        await cmd("HDEL", "gnotes:" + np, accountId);
+        await cmd("SREM", "unotes:" + accountId, np);
+      } else {
+        await cmd("HSET", "gnotes:" + np, accountId, JSON.stringify(o));
+        await cmd("SADD", "unotes:" + accountId, np);
+      }
+      return send(res, 200, { ok: true, shared: !!entry });
+    }
+
+    if (action === "reportnote") {
+      await cmd("LPUSH", "reports", JSON.stringify({ type: "note", np: String(body.np || "").slice(0, 20), tid: body.tid ? String(body.tid).slice(0, 12) : null, author: String(body.by || "").slice(0, 25), by: accountId, at: Date.now() }));
+      await cmd("LTRIM", "reports", 0, 999);
       return send(res, 200, { ok: true });
     }
 

@@ -40,7 +40,7 @@ document.addEventListener('click',async e=>{
   else if(a==='sync'){syncTitles();if(auth)syncStats(true)}
   else if(a==='idea'){const i=$('#chq');if(i){i.value=v;i.scrollIntoView({behavior:'smooth',block:'center'});const sg=$('#chsug');if(sg){sg.hidden=true;sg.innerHTML=''}}}
   else if(a==='chpick'){$('#chq').value=v;$('#chsug').hidden=true;$('#chsug').innerHTML=''}
-  else if(a==='pick'){$('#nt').value=v;hideSug();$('#nd').focus()}
+  else if(a==='pick'){$('#nt').value=v;hideSug()}
   else if(a==='copy')copyText(v,b);
   else if(a==='copybk')copyText(JSON.stringify(games),b);
   else if(a==='restore'){
@@ -55,6 +55,11 @@ document.addEventListener('click',async e=>{
   else if(a==='gseg'){filt=v==='desideri'?'desideri':'tutti';renderList();window.scrollTo(0,0)}
   else if(a==='sgopen')openSugg();
   else if(a==='ginfo')openGameInfo(v);
+  else if(a==='nvis'){const gg=games[open];if(!gg)return;const k=b.dataset.k;
+    if(k==='g'){gg.nvis=v;upd(gg);shareNote(gg,null,true);renderDet()}
+    else{const tid=k.slice(2);const n=gg.tnotes[tid]||{t:'',v:'io'};n.v=v;gg.tnotes[tid]=n;upd(gg);shareNote(gg,tid,true);b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))}
+    if(v!=='io'&&!(k==='g'?gg.notes:(gg.tnotes[k.slice(2)]||{}).t))alert('Scrivi la nota: verrà condivisa con '+(v==='tutti'?'tutti':'i tuoi amici')+'.')}
+  else if(a==='nrep'){const gg=games[open];try{await api('/api/social?action=reportnote',{body:{np:gg&&gg.np,by:v,tid:b.dataset.t||null}});b.textContent='Segnalata ✓';b.disabled=true}catch(err){alert(err.message)}}
   else if(a==='ginfoadd'){const x=catFind(v);addWish(v,x);const r=sgOut&&sgOut.find(c=>fold(c.n)===fold(v));if(r)r.added=true;openGameInfo(v);renderList()}
   else if(a==='sgmore'){sgMore=!sgMore;renderList()}
   else if(a==='sgadd'){const x=CAT.find(c=>c.n===v);if(x&&addWish(x.n,x)){const r=sgOut&&sgOut.find(c=>c.n===v);if(r)r.added=true}renderList()}
@@ -123,7 +128,6 @@ document.addEventListener('click',async e=>{
   else if(a==='tab'){tab=v;renderDet()}
   else if(a==='tf'){tf=v;renderDet()}
   else if(a==='psntr'){g.guide=null;g.tv=0;syncTrophies(g,true)}
-  else if(a==='diffauto'){g.diffSet=false;autoDiff(g);upd(g);renderDet()}
   else if(a==='tog'){const x=g.trophies.find(x=>x.id===b.dataset.t);if(x){x.done=!x.done;if(x.done){x.date=x.date||new Date().toISOString();justDone=x.id;ding(x.type)}autoStatus(g);upd(g);renderDet();justDone=null;if(x.done&&x.type==='platino')setTimeout(()=>celebrate(g,1),450)}}
   else if(a==='miss'){const x=g.trophies.find(x=>x.id===b.dataset.t);if(x){x.miss=!x.miss;x.mu=true;upd(g);renderDet()}}
   else if(a==='deltr'){g.trophies=g.trophies.filter(x=>x.id!==b.dataset.t);autoStatus(g);upd(g);renderDet()}
@@ -162,7 +166,7 @@ document.addEventListener('submit',async e=>{
   if(f.id==='fnew'){
     const title=$('#nt').value.trim();if(!title)return;
     const wish=$('#nw').checked;
-    const n=norm({title,status:wish?'desideri':'dafare',diff:$('#nd').value,diffSet:!!$('#nd').value,hours:$('#nh').value,prio:$('#np').value},'m:'+nid());
+    const n=norm({title,status:wish?'desideri':'dafare',diff:0,hours:0,prio:$('#np').value},'m:'+nid());
     upd(n);$('#sheet').hidden=true;if(wish){filt='desideri';go('giochi');return}open=n.id;tab='trofei';tf='tutti';go('det');
   }else if(f.id==='flog'){
     const u=$('#lu').value.trim(),pw=$('#lp').value,reg=login.mode==='register';login.user=u;
@@ -209,6 +213,7 @@ document.addEventListener('submit',async e=>{
   }
 });
 document.addEventListener('input',e=>{
+  if(e.target.id==='trnote'){const g=games[open];if(!g||!trOpen)return;const t=e.target.value;const n=g.tnotes[trOpen]||{t:'',v:'io'};n.t=t;if(t.trim())g.tnotes[trOpen]=n;else delete g.tnotes[trOpen];upd(g);if(n.v!=='io')shareNote(g,trOpen);return}
   if(e.target.id==='sgd'){$('#sgdv').textContent=e.target.value;return}
   const id=e.target.id;
   if(id==='lku')e.target.setCustomValidity('');
@@ -217,7 +222,7 @@ document.addEventListener('input',e=>{
   if(id==='q'){q=e.target.value;renderList();return}
   const f=e.target.dataset&&e.target.dataset.f,g=games[open];if(!f||!g)return;
   if(f==='title'){g.title=e.target.value;$('#dt').textContent=g.title||'Senza titolo';upd(g)}
-  else if(f==='notes'){g.notes=e.target.value;upd(g)}
+  else if(f==='notes'){g.notes=e.target.value;upd(g);if(g.nvis!=='io')shareNote(g,null)}
   else if(f==='diff')$('#dv').textContent=e.target.value;
 });
 document.addEventListener('change',e=>{
@@ -229,9 +234,8 @@ document.addEventListener('change',e=>{
   const f=e.target.dataset&&e.target.dataset.f,g=games[open];if(!f||!g)return;
   if(f==='online')g.online=e.target.checked;
   else if(f==='status'){g.status=ST[e.target.value]?e.target.value:g.status;g.statusSet=true}
-  else if(f==='diff'){g.diff=Math.min(10,Math.max(1,+e.target.value||5));g.diffSet=true}
   else if(f==='prio')g.prio=+e.target.value||2;
-  else if(f==='hours'||f==='played')g[f]=Math.max(0,Math.round(+e.target.value||0));
+  else if(f==='played')g[f]=Math.max(0,Math.round(+e.target.value||0));
   else if(f==='title'){if(!g.title.trim())g.title='Senza titolo'}
   else return;
   upd(g);renderDet();

@@ -37,7 +37,7 @@ function renderList(){
   if(!L.length){el.morph=top+'<p class="empty">Nessun gioco trovato.</p>';return}
   el.morph=top+L.map(g=>{
     const p=prog(g),[d,t]=cnt(g),ph=playedH(g),left=Math.max(0,g.hours-ph),miss=g.trophies.filter(x=>x.miss&&!x.done).length;
-    return `<button class="gc" data-a="open" data-id="${esc(g.id)}">${img(g.icon)?`<img src="${img(g.icon)}" alt="" loading="lazy">`:'<i class="gi"></i>'}<span><span class="gt"><b>${esc(g.title)}</b><span class="pill s-${g.status}">${ST[g.status]}</span></span><span class="bar${g.status==='plat'?' goldbar':''}"><i style="width:${p}%"></i></span><span class="gm"><span>${t?`${d}/${t} · `:''}${p}%</span>${g.platform?`<span>${esc(g.platform.replace(',',' · '))}</span>`:''}${g.diff?`<span>Diff. ${g.diff}/10</span>`:''}${g.status==='desideri'&&g.hours?`<span>⏱️ ~${g.hours} h</span>`:''}${ph?`<span>🎮 ${ph} h</span>`:''}${g.hours&&g.status!=='plat'&&g.status!=='desideri'?`<span>mancano ${left} h</span>`:''}${miss?`<span class="warn">${miss} mancabil${miss===1?'e':'i'}</span>`:''}</span></span></button>`}).join('');
+    return `<button class="gc" data-a="open" data-id="${esc(g.id)}">${img(g.icon)?`<img src="${img(g.icon)}" alt="" loading="lazy">`:'<i class="gi"></i>'}<span><span class="gt"><b>${esc(g.title)}</b><span class="pill s-${g.status}">${ST[g.status]}</span></span><span class="bar${g.status==='plat'?' goldbar':''}"><i style="width:${p}%"></i></span><span class="gm"><span>${t?`${d}/${t} · `:''}${p}%</span>${g.platform?`<span>${esc(g.platform.replace(',',' · '))}</span>`:''}${g.diff?`<span>Diff. ${g.diff}/10</span>`:''}${g.status==='desideri'&&g.hours?`<span>⏱️ ~${g.hours} h</span>`:''}${ph?`<span>🎮 ${ph} h</span>`:''}${g.hours&&left>0&&g.status!=='plat'&&g.status!=='desideri'?`<span>mancano ${left} h</span>`:''}${miss?`<span class="warn">${miss} mancabil${miss===1?'e':'i'}</span>`:''}</span></span></button>`}).join('');
 }
 function trRow(g,x){
   const meta=[];
@@ -46,6 +46,7 @@ function trRow(g,x){
   if(x.rate!=null)meta.push(`<em>${fmtRate(x.rate)}%</em>`);
   if(x.done&&x.date)meta.push(`<em class="ok">${fmtDate(x.date)}</em>`);
   const fresh=newSeen&&newSeen.has(x.id);if(fresh)meta.unshift('<em class="nw">Nuovo!</em>');
+  {const mine=g.tnotes[x.id],others=g.np&&notesCache[g.np]&&notesCache[g.np].data.trophies[x.id];if(mine||others)meta.push(`<em class="nt">📝${others?' '+others.length:''}</em>`)}
   const check=g.np?(img(x.icon)?`<span class="tiw"><img class="ti" src="${img(x.icon)}" alt="" loading="lazy">${cup(x.type,'gem')}</span>`:`<i class="ck" aria-hidden="true" ${x.done?'aria-checked="true"':''}></i>`)
     :`<button class="ck" role="checkbox" aria-checked="${x.done}" aria-label="Ottenuto: ${esc(x.name)}" data-a="tog" data-t="${esc(x.id)}"></button>`;
   return `<div class="tr${x.done?' done':''}${x.id===justDone?' pop':''}${fresh?' fresh':''}" data-a="tr" data-t="${esc(x.id)}" role="button" tabindex="0" aria-label="Dettagli del trofeo ${esc(x.name)}">${check}<div class="tx"><b>${g.np&&img(x.icon)?'':cup(x.type,'cupi')}${esc(x.name)}</b>${x.desc?`<small>${esc(x.desc)}</small>`:''}${meta.length?`<span class="tags">${meta.join('')}</span>`:''}</div><button class="mk" aria-pressed="${x.miss}" data-a="miss" data-t="${esc(x.id)}" aria-label="Segna come mancabile">M</button></div>`;
@@ -82,6 +83,8 @@ function renderDet(){
   if(g.np&&psn&&g.trophies.length&&guideOld(g)&&!guideBusy.has(g.id)&&!loading[g.id])syncGuide(g).then(()=>{if(view==='det'&&open===g.id)renderDet()});
   const p=prog(g),[d,t]=cnt(g);
   const by=g.trophies.length?Object.keys(TY).map(k=>{const a=base(g).filter(x=>x.type===k);return a.length?`<span class="tc">${cup(k,'cupi')}${a.filter(x=>x.done).length}/${a.length}</span>`:''}).join(''):'';
+  if(!g.np&&auth)wishFetch([g]);
+  if(g.np&&auth)loadNotes(g);
   let body='';
   newSeen=tab==='trofei'?seenNew(g):null;
   if(tab==='trofei'){
@@ -114,11 +117,9 @@ function renderDet(){
       <label>Titolo<input data-f="title" value="${esc(g.title)}" autocomplete="off"></label>
       <label>Stato<select data-f="status">${Object.entries(ST).map(([k,v])=>`<option value="${k}"${g.status===k?' selected':''}>${v}</option>`).join('')}</select></label>
       <label>Priorità<select data-f="prio">${Object.entries(PR).map(([k,v])=>`<option value="${k}"${g.prio===+k?' selected':''}>${v}</option>`).join('')}</select></label>
-      <label>Difficoltà del platino: <span><b id="dv">${g.diff||'–'}</b>/10</span><input type="range" min="1" max="10" data-f="diff" value="${g.diff||5}"></label>
-      <p class="hint">${g.diffSet?`Difficoltà scelta da te.${g.diffRate!=null?` <button type="button" data-a="diffauto" style="color:var(--blue2);font-weight:700;padding:0;text-decoration:underline">Torna a quella automatica</button>`:''}`:g.diffRate!=null?`Calcolata in automatico: il ${g.trophies.some(x=>x.type==='platino')?'platino':'trofeo più raro'} ce l'ha il ${fmtRate(g.diffRate)}% dei giocatori. Se non ti torna, spostala tu.`:g.np?'Si calcola da sola appena carico i trofei dal PSN.':'Per i giochi aggiunti a mano scegli tu la difficoltà.'}</p>
-      <div class="row"><label>Ore stimate per il platino<input type="number" inputmode="numeric" min="0" data-f="hours" value="${g.hours||''}"></label>${ptOf(g)?'':`<label>Ore già giocate<input type="number" inputmode="numeric" min="0" data-f="played" value="${g.played||''}"></label>`}</div>
+      ${objBox(g)}
+      ${ptOf(g)?'':`<label>Ore già giocate<input type="number" inputmode="numeric" min="0" data-f="played" value="${g.played||''}"></label>`}
       ${(()=>{const pt=ptOf(g);return pt?`<div class="ptbox"><b>🎮 ${fmtDur(pt.s)}</b><span>di gioco secondo il PSN${pt.n?` · avviato ${pt.n} volt${pt.n===1?'a':'e'}`:''}${pt.l?` · ultima volta ${fmtDate(Date.parse(pt.l))}`:''}</span>${g.hours?`<span class="bar"><i style="width:${Math.min(100,Math.round(pt.s/36/g.hours))}%"></i></span><small>${Math.round(pt.s/3600)} h su circa ${g.hours} h stimate per il platino</small>`:''}</div>`:g.np&&auth?`<p class="hint">${ptErr?esc(ptErr):'Le ore di gioco arrivano dal PSN al prossimo aggiornamento (solo giochi PS4 e PS5 usati da quando esiste il conteggio).'}</p>`:''})()}
-      ${g.guide&&g.guide.hours&&!g.hours?`<p class="hint">Secondo la guida PowerPyx servono circa <b>${esc(g.guide.hours)}</b>.</p>`:''}
       <label class="cb"><input type="checkbox" data-f="online"${g.online?' checked':''}> Ci sono trofei online</label>
     </div>
     <div class="box"><button class="btn danger" data-a="delg">${delAsk?'Tocca di nuovo per toglierlo dalla lista':'Togli questo gioco dalla lista'}</button>${g.np?'<p class="hint">Se lo togli, al prossimo aggiornamento dal PSN tornerà nella lista.</p>':''}</div>`;
@@ -129,7 +130,9 @@ function renderDet(){
       <a href="https://psnprofiles.com/search/guides?q=${qq(tt)}" target="_blank" rel="noopener">PSNProfiles</a>
       <a href="https://www.youtube.com/results?search_query=${qq(tt+' platinum trophy guide')}" target="_blank" rel="noopener">YouTube</a>
       <a href="https://www.google.com/search?q=${qq(g.title+' guida trofei platino')}" target="_blank" rel="noopener">Google</a></div></div>
-    <div class="box"><h3>Le mie note</h3><textarea data-f="notes" rows="8" placeholder="Es. trofei da fare prima del capitolo 5, impostazioni consigliate, ordine delle cose da fare…">${esc(g.notes)}</textarea></div>
+    <div class="box"><h3>📝 Le mie note sul gioco</h3><textarea data-f="notes" rows="7" placeholder="Es. trofei da fare prima del capitolo 5, impostazioni consigliate, ordine delle cose da fare…">${esc(g.notes)}</textarea>
+      ${g.np&&auth?visPick('g',g.nvis):`<p class="hint">${g.np?'Entra con il tuo account per condividere le note.':'Le note dei giochi aggiunti a mano restano solo tue.'}</p>`}</div>
+    ${g.np&&auth?communityNotes(g,null):''}
     <div class="box"><h3>Link salvati</h3>${g.links.map(l=>`<div class="lk"><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name||l.url)}</a><button class="x" data-a="dell" data-t="${esc(l.id)}" aria-label="Elimina link">×</button></div>`).join('')||'<p class="hint">Nessun link salvato. Incolla qui il link della guida che segui.</p>'}
       <form id="flk"><input id="lkn" placeholder="Nome (es. Guida PowerPyx)" autocomplete="off"><input id="lku" type="url" placeholder="https://…" required autocomplete="off"><button class="btn">Salva link</button></form></div>`;
   }
@@ -281,14 +284,15 @@ const wishBusy=new Set();
 function wishHours(h){const n=String(h||'').match(/\d+/g);if(!n)return 0;const a=n.map(Number).slice(0,2);return Math.round(a.reduce((x,y)=>x+y,0)/a.length)}
 async function wishFetch(L){
   for(const g of L){
-    if(g.guide&&g.guide.wish&&Date.now()-(g.guide.at||0)<14*86400000)continue;
+    if(g.guide&&g.guide.wish&&g.diffSrc&&Date.now()-(g.guide.at||0)<14*86400000)continue;
     if(wishBusy.has(g.id))continue;wishBusy.add(g.id);
     api('/api/guide?name='+encodeURIComponent(g.title)).then(r=>{
       const g2=games[g.id];if(!g2)return;
       g2.guide={wish:true,at:Date.now(),found:!!r.found,url:r.url||'',difficulty:r.difficulty??null,hours:r.hours||null};
-      if(!g2.diffSet&&r.difficulty)g2.diff=Math.round(r.difficulty);
-      if(!g2.hours&&r.hours)g2.hours=wishHours(r.hours);
-      upd(g2);if(view==='giochi')renderList();
+      if(r.difficulty){g2.diff=Math.round(r.difficulty);g2.diffSrc='guide'}
+      if(r.hours&&wishHours(r.hours)){g2.hours=wishHours(r.hours);g2.hoursSrc='guide'}
+      if(!r.found){const c=catFind(g2.title);if(c){if(!g2.diff){g2.diff=c.d;g2.diffSrc='cat'}if(!g2.hours){g2.hours=c.h;g2.hoursSrc='cat'}}}
+      upd(g2);if(view==='giochi')renderList();else if(view==='det'&&open===g2.id)renderDet();
     }).catch(()=>{}).finally(()=>wishBusy.delete(g.id));
   }
 }
@@ -309,6 +313,9 @@ function openTrophy(id){
   ${x.rate!=null?`<p class="hint">Lo ha ottenuto il <b>${fmtRate(x.rate)}%</b> dei giocatori${x.rate<5?': è un trofeo raro.':'.'}</p>`:''}
   ${x.done?`<p class="hint" style="color:var(--ok)">✓ Ottenuto${x.date?' il '+fmtDate(x.date):''}</p>`:''}
   ${x.miss?'<p class="hint" style="color:#ff8f9a;font-weight:700">⚠ Mancabile: fallo prima di andare avanti nella storia, controlla la guida.</p>':''}</div>
+  <div class="box"><h3>📝 La tua nota</h3><textarea id="trnote" rows="3" maxlength="2000" placeholder="Es. dove si trova, come l'hai fatto, a cosa stare attenti…">${esc((g.tnotes[x.id]||{}).t||'')}</textarea>
+  ${g.np&&auth?visPick('t:'+x.id,(g.tnotes[x.id]||{}).v||'io'):''}</div>
+  ${g.np&&auth?communityNotes(g,x.id):''}
   <a class="btn" style="display:grid;place-items:center;text-decoration:none;background:linear-gradient(180deg,#ff3b3b,#c8102e);box-shadow:0 6px 24px -8px #ff3b3baa" href="${esc(yt)}" target="_blank" rel="noopener">▶ Video guida su YouTube</a>
   <a class="btn ghost" style="display:grid;place-items:center;text-decoration:none" href="${esc(pp)}" target="_blank" rel="noopener">Guida scritta su PowerPyx</a>
   <div class="row"><button class="btn ghost" data-a="trmiss">${x.miss?'Togli "mancabile"':'Segna come mancabile'}</button>${g.np?'':`<button class="btn ghost" data-a="trtog">${x.done?'Segna come non ottenuto':'Segna come ottenuto'}</button>`}</div>
@@ -458,3 +465,41 @@ function celebrate(g,n){
   el.hidden=false;chime();if(navigator.vibrate)navigator.vibrate([60,40,120]);
 }
 
+
+/* ---------- difficoltà e ore: solo dati calcolati dall'app ---------- */
+function objBox(g){
+  const ds=g.diffSrc==='rarity'&&g.diffRate!=null?`Calcolata dalla rarità: il ${g.trophies.some(x=>x.type==='platino')?'platino':'trofeo più raro'} ce l'ha il ${fmtRate(g.diffRate)}% dei giocatori.`
+    :g.diffSrc==='guide'?'Dalla guida PowerPyx.':g.diffSrc==='cat'?'Stima del catalogo dell\'app.':g.np?'Si calcola appena carico i trofei dal PSN.':'Cerco i dati nella guida PowerPyx…';
+  const pd=g.guide&&g.guide.pdiff!=null&&g.diffSrc==='rarity'?` Secondo PowerPyx: ${g.guide.pdiff}/10.`:'';
+  const hs=g.hoursSrc==='guide'&&g.guide&&g.guide.hours?`Dalla guida PowerPyx: ${esc(g.guide.hours)}.`:g.hoursSrc==='guide'?'Dalla guida PowerPyx.':g.hoursSrc==='cat'?'Stima del catalogo dell\'app.':'Non ancora disponibili: arrivano dalla guida, se esiste.';
+  return `<div class="objd"><div><b>${g.diff?g.diff+'/10':'–'}</b><span>difficoltà del platino</span></div><div><b>${g.hours?'~'+g.hours+' h':'–'}</b><span>ore per il platino</span></div></div>
+  <p class="hint">Difficoltà: ${ds}${pd}<br>Ore: ${hs}</p>`;
+}
+
+/* ---------- note: mie e degli altri giocatori ---------- */
+const notesCache={},noteTimers={};
+const VIS={io:['🔒','Solo io'],amici:['🤝','Amici'],tutti:['🌍','Tutti']};
+function visPick(key,cur){
+  return `<div class="vis" role="group" aria-label="Chi può vedere la nota"><span>Chi la vede:</span>${Object.entries(VIS).map(([k,[i,l]])=>`<button type="button" data-a="nvis" data-k="${esc(key)}" data-v="${k}" aria-pressed="${cur===k}">${i} ${l}</button>`).join('')}</div>`;
+}
+async function loadNotes(g,force){
+  const c=notesCache[g.np];if(!force&&c&&(c.busy||Date.now()-c.at<5*60*1000))return;
+  notesCache[g.np]={...(c||{data:{game:[],trophies:{}}}),busy:true};
+  try{const r=await api('/api/social?action=notes&np='+encodeURIComponent(g.np));notesCache[g.np]={at:Date.now(),data:r}}
+  catch(e){notesCache[g.np]={at:Date.now(),data:{game:[],trophies:{}},err:e.message}}
+  if(view==='det'&&open===g.id){renderDet();if(!$('#trSheet').hidden&&trOpen)openTrophy(trOpen)}
+}
+function communityNotes(g,tid){
+  const c=notesCache[g.np];
+  const L=c?(tid?c.data.trophies[tid]:c.data.game)||[]:null;
+  return `<div class="box cnotes"><h3>💬 Note degli altri giocatori${L&&L.length?` <small class="hint">${L.length}</small>`:''}</h3>
+  ${!L?'<p class="hint">Carico…</p>':L.length?L.map(n=>`<div class="cn"><div class="cmh">${avatar(n.avatar)}<button class="frn" data-a="user" data-v="${esc(n.by)}"><b>${esc(n.onlineId)}${vmark(n.verified)}${n.friend?' <span class="psn">AMICO</span>':''}</b><small>${ago(n.at)} · ${VIS[n.vis]?VIS[n.vis][0]:''}</small></button><button data-a="nrep" data-v="${esc(n.by)}" data-t="${esc(tid||'')}" aria-label="Segnala la nota">⚑</button></div><div class="cmt">${linkify(n.text)}</div></div>`).join('')
+  :`<p class="hint">Ancora nessuna nota condivisa${tid?' su questo trofeo':''}. Scrivi la tua e scegli "Tutti" o "Amici" per aiutare gli altri.</p>`}</div>`;
+}
+function shareNote(g,tid,now){
+  if(!g.np||!auth)return;
+  const k=g.id+'|'+(tid||'');clearTimeout(noteTimers[k]);
+  const go=()=>{const n=tid?g.tnotes[tid]||{t:'',v:'io'}:{t:g.notes,v:g.nvis};
+    api('/api/social?action=setnote',{body:{np:g.np,tid,text:n.t,vis:n.v}}).catch(e=>alert('Nota non condivisa: '+e.message))};
+  if(now)go();else noteTimers[k]=setTimeout(go,1200);
+}
