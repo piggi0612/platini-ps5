@@ -36,7 +36,8 @@ document.addEventListener('click',async e=>{
   else if(a==='report')openReport();
   else if(a==='lclose'){$('#loginSheet').hidden=true;render()}
   else if(a==='mclose')$('#miscSheet').hidden=true;
-  else if(a==='logout'){try{await api('/api/auth?action=logout',{method:'POST'})}catch(err){}logoutLocal();render()}
+  else if(a==='logout'){$('#miscBody').innerHTML='<i class="grab"></i><h2>Sei sicuro di voler uscire?</h2><p class="hint">I tuoi dati restano salvati: li ritrovi quando rientri con il tuo account.</p><div class="row"><button class="btn ghost" data-a="mclose">Annulla</button><button class="btn danger" data-a="logoutok">Esci</button></div>';$('#miscSheet').hidden=false}
+  else if(a==='logoutok'){b.disabled=true;$('#miscSheet').hidden=true;try{await api('/api/auth?action=logout',{method:'POST'})}catch(err){}logoutLocal();render()}
   else if(a==='sync'){syncTitles();if(auth)syncStats(true)}
   else if(a==='idea'){const i=$('#chq');if(i){i.value=v;i.scrollIntoView({behavior:'smooth',block:'center'});const sg=$('#chsug');if(sg){sg.hidden=true;sg.innerHTML=''}}}
   else if(a==='chpick'){$('#chq').value=v;$('#chsug').hidden=true;$('#chsug').innerHTML=''}
