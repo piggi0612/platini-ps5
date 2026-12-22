@@ -46,16 +46,18 @@ async function syncAllExt(){
   if(!xst)await loadExtStatus();
   for(const p of Object.keys(EXTP))if(linked(p))await syncExt(p,true);
 }
+// giochi Steam caricati quando il sito non leggeva ancora la descrizione dei segreti: si ricaricano una volta sola
+const noSecret=g=>g.id.startsWith('st:')&&!(g.xe||{}).sd&&g.trophies.some(x=>x.hidden&&!x.desc);
 async function syncExtGame(g,force){
   const p=extOf(g);if(!p||!auth||extLoading[g.id])return;
-  if(!force&&g.trophies.length&&g.tUpdated)return;
+  if(!force&&g.trophies.length&&g.tUpdated&&!noSecret(g))return;
   extLoading[g.id]=1;loading[g.id]={state:'run',quiet:true};if(view==='det'&&open===g.id)renderDet();
   try{
     const r=await api(`/api/ext?action=game&p=${p}&id=${encodeURIComponent(g.id.split(':')[1])}&e=${(g.xe||{}).earned??''}`);
     const g2=games[g.id];if(!g2)return;
     const miss=new Set(g2.trophies.filter(x=>x.miss).map(x=>x.id)),mu=new Set(g2.trophies.filter(x=>x.mu).map(x=>x.id));
     g2.trophies=(r.trophies||[]).map(x=>({id:String(x.id),name:x.name,nameEn:'',desc:x.desc||'',type:TY[x.type]?x.type:'bronzo',miss:miss.has(String(x.id)),mu:mu.has(String(x.id)),done:!!x.done,date:x.date||null,rate:x.rate,hidden:!!x.hidden,group:'default',icon:x.icon||''}));
-    g2.xe={...(g2.xe||{}),earned:g2.trophies.filter(x=>x.done).length,total:g2.trophies.length};
+    g2.xe={...(g2.xe||{}),sd:1,earned:g2.trophies.filter(x=>x.done).length,total:g2.trophies.length};
     g2.progress=g2.trophies.length?Math.round(g2.xe.earned/g2.xe.total*100):0;
     g2.tUpdated=Date.now();
     autoDiff(g2);autoStatus(g2);save();
@@ -69,7 +71,7 @@ let extBg={};
 async function extBackground(p){
   if(extBg[p])return;extBg[p]=1;
   const pre=EXTP[p].pre,max=p==='xbox'?8:30;
-  const todo=list().filter(g=>g.id.startsWith(pre+':')&&(!g.trophies.length||!g.tUpdated)).sort((a,b)=>String(b.psnUpdated||'').localeCompare(String(a.psnUpdated||''))).slice(0,max);
+  const todo=list().filter(g=>g.id.startsWith(pre+':')&&(!g.trophies.length||!g.tUpdated||noSecret(g))).sort((a,b)=>String(b.psnUpdated||'').localeCompare(String(a.psnUpdated||''))).slice(0,max);
   for(const g of todo){if(!auth)break;await syncExtGame(g);await new Promise(r=>setTimeout(r,800))}
   extBg[p]=0;
 }
