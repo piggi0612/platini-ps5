@@ -9,7 +9,7 @@
 //  GET  ?action=game&p=…&id=…             (login) → obiettivi di un gioco
 import crypto from "node:crypto";
 import { send, fail, PsnError } from "../lib/psn.js";
-import { cmd, getJSON, setJSON } from "../lib/db.js";
+import { cmd, getJSON, setJSON, delMatching } from "../lib/db.js";
 import { requireUser } from "../lib/session.js";
 import * as X from "../lib/ext.js";
 
@@ -193,7 +193,10 @@ export default async function handler(req, res) {
       const link = await getLink(me, p);
       if (link) await cmd("DEL", `extuser:${p}:${link.id}`);
       await cmd("HDEL", "links:" + me, p);
-      if (p === "xbox") await cmd("DEL", "xblkey:" + me);
+      if (p === "xbox") {
+        await cmd("DEL", "xblkey:" + me);
+        await delMatching(`xb[tg]:${me}:*`);
+      }
       const st = await getJSON("stats:" + me);
       if (st && st.links) {
         delete st.links[p];
