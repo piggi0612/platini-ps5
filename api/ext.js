@@ -1,8 +1,8 @@
 // Account collegati: Steam, Xbox, RetroAchievements. Ogni collegamento è verificato.
 //  GET  ?action=status                    (login) → piattaforme attive e account collegati
-//  POST ?action=start {p:"steam"|"xbox"}  (login) → indirizzo dell'accesso ufficiale
-//  GET  ?action=return&p=steam|xbox       ← ritorno dall'accesso (il browser ci arriva da solo)
-//  POST ?action=rastart {user}            (login) → codice da mettere nel motto di RetroAchievements
+//  POST ?action=start {p:"steam"}         (login) → indirizzo dell'accesso ufficiale
+//  GET  ?action=return&p=steam            ← ritorno dall'accesso (il browser ci arriva da solo)
+//  POST ?action=rastart {p,user}          (login) → codice da mettere nel profilo (motto di RetroAchievements o biografia di Xbox)
 //  POST ?action=racheck                   (login) → controlla il codice e collega
 //  POST ?action=unlink {p}                (login)
 //  GET  ?action=titles&p=…                (login) → giochi con obiettivi
@@ -60,10 +60,7 @@ function redirect(res, url) {
 export default async function handler(req, res) {
   const action = String(req.query.action || "");
   const body = (req.body && typeof req.body === "object" ? req.body : {}) || {};
-  let p = String(req.query.p || body.p || "");
-  // se OpenXBL aggiunge "?code=" a un indirizzo che ha già dei parametri, il codice finisce dentro p
-  const glued = /^xbox\?code=(.+)$/.exec(p);
-  if (glued) p = "xbox";
+  const p = String(req.query.p || body.p || "");
   try {
     /* ---------- ritorno dall'accesso ufficiale (senza intestazione di login: si usa lo "stato") ---------- */
     if (action === "return") {
@@ -77,17 +74,6 @@ export default async function handler(req, res) {
           const prof = await X.steamProfile(id);
           await saveLink(acc, "steam", { id, name: prof.name, avatar: prof.avatar });
           return back("ok=steam");
-        }
-        if (p === "xbox") {
-          const cookie = /(?:^|;\s*)pl_state=([a-f0-9]{32})/.exec(req.headers.cookie || "");
-          const acc = cookie && (await cmd("GET", "lstate:" + cookie[1]));
-          if (!acc) return back("err=" + encodeURIComponent("Il collegamento è scaduto: riprova dal Profilo."));
-          await cmd("DEL", "lstate:" + cookie[1]);
-          res.setHeader("Set-Cookie", "pl_state=; Path=/api/ext; Max-Age=0; HttpOnly; Secure; SameSite=Lax");
-          const c = await X.xboxClaim(String(req.query.code || (glued && glued[1]) || ""));
-          await saveLink(acc, "xbox", { id: c.xuid, name: c.gamertag, avatar: c.avatar });
-          await cmd("SET", "xblkey:" + acc, c.key);
-          return back("ok=xbox");
         }
         return back("err=" + encodeURIComponent("Piattaforma sconosciuta."));
       } catch (e) {
@@ -122,12 +108,14 @@ export default async function handler(req, res) {
         let titles;
         if (p === "steam") titles = await X.steamTitles(link.id);
         else if (p === "xbox") {
-          // Xbox ha un limite di richieste all'ora: la lista si rilegge al massimo ogni 15 minuti
+          // Xbox ha un limite di richieste all'ora: la lista si rilegge al massimo ogni 30 minuti
           const tk = `xbt:${me}:${link.id}`; // con l'id Xbox: cambiando account non restano i giochi del precedente
           titles = await getJSON(tk);
           if (!titles || req.query.force === "1") {
-            titles = await X.xboxTitles(await cmd("GET", "xblkey:" + me));
-            if (titles.length) await setJSON(tk, titles, 15 * 60);
+            titles = await X.xboxTitles(link.id);
+            // lista vuota = quasi sempre privacy: meglio dirlo che far sparire i giochi già caricati
+            if (!titles.length) throw new PsnError("private", "Xbox non mostra i tuoi giochi: nelle impostazioni di privacy Xbox permetti a tutti di vedere giochi e obiettivi, poi riprova.", 403);
+            await setJSON(tk, titles, 30 * 60);
           }
         }
         else titles = await X.raTitles(link.name);
@@ -143,7 +131,7 @@ export default async function handler(req, res) {
         const ck = `xbg:${me}:${link.id}:${id}:${String(req.query.e || "")}`;
         trophies = await getJSON(ck);
         if (!trophies) {
-          trophies = await X.xboxGame(await cmd("GET", "xblkey:" + me), link.id, id);
+          trophies = await X.xboxGame(link.id, id);
           if (trophies.length) await setJSON(ck, trophies, 30 * 86400);
         }
       }
@@ -155,35 +143,48 @@ export default async function handler(req, res) {
 
     if (action === "start") {
       if (p === "steam" && !X.steamReady()) throw new PsnError("not_ready", "Steam non è ancora attivo sul sito.", 503);
-      if (p === "xbox" && !X.xboxReady()) throw new PsnError("not_ready", "Xbox non è ancora attivo sul sito.", 503);
-      if (p !== "steam" && p !== "xbox") throw new PsnError("bad", "Piattaforma non valida.", 400);
+      if (p === "xbox") throw new PsnError("reload", "Il collegamento Xbox è cambiato: ricarica la pagina e riprova.", 400);
+      if (p !== "steam") throw new PsnError("bad", "Piattaforma non valida.", 400);
       const st = crypto.randomBytes(16).toString("hex");
       await cmd("SET", "lstate:" + st, me, "EX", 600);
-      if (p === "steam") return send(res, 200, { url: X.steamLoginUrl(`${origin(req)}/api/ext?action=return&p=steam&st=${st}`) });
-      res.setHeader("Set-Cookie", `pl_state=${st}; Path=/api/ext; Max-Age=600; HttpOnly; Secure; SameSite=Lax`);
-      return send(res, 200, { url: X.xboxLoginUrl() });
+      return send(res, 200, { url: X.steamLoginUrl(`${origin(req)}/api/ext?action=return&p=steam&st=${st}`) });
     }
 
+    /* ---------- RetroAchievements e Xbox: si dimostra che il profilo è proprio con un codice ---------- */
+    const cp = p === "xbox" ? "xbox" : "ra";
+    const codeProfile = async (user) => {
+      if (cp === "ra") {
+        const f = await X.raProfile(user);
+        return { ...f, text: f.motto };
+      }
+      const f = await X.xboxProfile(user);
+      return { ...f, text: f.bio };
+    };
+
     if (action === "rastart") {
-      const user = String(body.user || "").trim();
-      if (!/^[A-Za-z0-9_]{2,30}$/.test(user)) throw new PsnError("bad", "Nome utente RetroAchievements non valido.", 400);
-      const prof = await X.raProfile(user);
-      const owner = await cmd("GET", `extuser:ra:${prof.id}`);
-      if (owner && owner !== me) throw new PsnError("taken", "Questo account RetroAchievements è già collegato a un altro utente del sito.", 409);
+      const user = String(body.user || "").replace(cp === "xbox" ? /#/g : /$^/, "").replace(/\s+/g, " ").trim();
+      const good = cp === "xbox" ? /^[\p{L}\p{M}\p{N} ]{1,20}$/u : /^[A-Za-z0-9_]{2,30}$/;
+      if (!good.test(user)) throw new PsnError("bad", cp === "xbox" ? "Gamertag Xbox non valido." : "Nome utente RetroAchievements non valido.", 400);
+      const n = +(await cmd("INCR", "rl:rastart:" + me)) || 0;
+      if (n === 1) await cmd("EXPIRE", "rl:rastart:" + me, 1800);
+      if (n > 10) throw new PsnError("too_many", "Troppi tentativi: riprova tra mezz'ora.", 429);
+      const prof = await codeProfile(user);
+      const owner = await cmd("GET", `extuser:${cp}:${prof.id}`);
+      if (owner && owner !== me) throw new PsnError("taken", `Questo account ${NAMES[cp]} è già collegato a un altro utente del sito.`, 409);
       const code = "PLAT-" + crypto.randomBytes(3).toString("hex").toUpperCase();
-      await cmd("SET", "rapend:" + me, JSON.stringify({ user: prof.name, code }), "EX", 1800);
+      await cmd("SET", "rapend:" + me, JSON.stringify({ p: cp, id: prof.id, user: prof.name, code }), "EX", 1800);
       return send(res, 200, { code, user: prof.name });
     }
 
     if (action === "racheck") {
       const pend = await getJSON("rapend:" + me);
-      if (!pend) throw new PsnError("expired", "Il codice è scaduto: ricomincia.", 400);
+      if (!pend || (pend.p || "ra") !== cp) throw new PsnError("expired", "Il codice è scaduto: ricomincia.", 400);
       const n = +(await cmd("INCR", "rl:racheck:" + me)) || 0;
       if (n === 1) await cmd("EXPIRE", "rl:racheck:" + me, 1800);
       if (n > 15) throw new PsnError("too_many", "Troppi tentativi: riprova tra mezz'ora.", 429);
-      const prof = await X.raProfile(pend.user);
-      if (!prof.motto.includes(pend.code)) throw new PsnError("not_found", `Non trovo il codice ${pend.code} nel motto del profilo. Salvalo e riprova (a volte serve un minuto).`, 400);
-      await saveLink(me, "ra", { id: prof.id, name: prof.name, avatar: prof.avatar });
+      const prof = await codeProfile(pend.user);
+      if ((pend.id && prof.id !== pend.id) || !prof.text.toUpperCase().includes(pend.code)) throw new PsnError("not_found", `Non trovo il codice ${pend.code} ${cp === "xbox" ? "nella biografia Xbox" : "nel motto del profilo"}. Salvalo e riprova (a volte serve un minuto).`, 400);
+      await saveLink(me, cp, { id: prof.id, name: prof.name, avatar: prof.avatar });
       await cmd("DEL", "rapend:" + me);
       return send(res, 200, { ok: true, name: prof.name });
     }
