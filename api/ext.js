@@ -136,7 +136,7 @@ export default async function handler(req, res) {
         }
       }
       else trophies = await X.raGame(link.name, id);
-      return send(res, 200, { trophies });
+      return send(res, 200, { trophies, priv: !!trophies.priv });
     }
 
     if (req.method !== "POST") throw new PsnError("method", "Richiesta non valida.", 405);
