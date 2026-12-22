@@ -162,7 +162,7 @@ export default async function handler(req, res) {
         ["HSET", "fout:" + me, id, now],
       ]);
       const st = (await getJSON("stats:" + me)) || {};
-      await notify(id, "amici", { title: "Richiesta di amicizia 👋", body: `${st.onlineId || "Un utente"} vuole essere tuo amico su Platini PS5.`, url: "/?v=amici", tag: "amici" });
+      await notify(id, "amici", { title: "Richiesta di amicizia 👋", body: `${st.onlineId || "Un utente"} vuole essere tuo amico su Platini.`, url: "/?v=amici", tag: "amici" });
       return send(res, 200, { ok: true, rel: "out" });
     }
 
