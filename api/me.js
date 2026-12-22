@@ -40,7 +40,7 @@ export default async function handler(req, res) {
       if (!incoming || typeof incoming !== "object") throw new PsnError("bad_data", "Dati non validi.", 400);
       const data = (await getJSON(key)) || { games: {}, updated: 0 };
       for (const [id, g] of Object.entries(incoming)) {
-        if (!/^(np:NPWR\d{5}_\d{2}|m:[a-z0-9]{4,30})$/.test(id)) continue;
+        if (!/^(np:NPWR\d{5}_\d{2}|m:[a-z0-9]{4,30}|st:\d{1,10}|xb:\d{1,12}|ra:\d{1,10})$/.test(id)) continue;
         const cur = data.games[id];
         if (g === null) {
           // gioco tolto dalla lista

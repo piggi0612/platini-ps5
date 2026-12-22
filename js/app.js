@@ -64,6 +64,7 @@ function openLink(u){
   let p;try{p=new URL(u,location.origin).searchParams}catch(e){return}
   const v=p.get('v'),id=p.get('id'),code=p.get('code');
   if(!v||!auth)return;
+  if(v==='link'){const ok=p.get('ok'),err=p.get('err');view='profilo';render();if(err)alert(err);loadExtStatus().then(()=>{if(ok&&EXTP[ok]){setSync(EXTP[ok].n+' collegato! Carico i tuoi giochi…');syncExt(ok)}});return}
   if(v==='amici'){view='classifica';soc.seg='amici';soc.chat=null;soc.fr=null;render()}
   else if(v==='chat'&&id)openChat(id);
   else if(v==='forum'){if(id)openPost(id);else{view='classifica';soc.seg='forum';soc.fpost=null;render()}}
@@ -123,7 +124,7 @@ function renderProf(){
     <div class="row"><button class="btn" data-a="login" data-v="login">Entra</button><button class="btn ghost" data-a="login" data-v="register">Registrati</button></div>
     <p class="hint">Qualcuno ha registrato il tuo profilo? <button data-a="report" style="color:var(--blue2);font-weight:700;padding:0;text-decoration:underline">Segnala</button></p></div>`;
   if(auth&&!pushState.asked){pushState.asked=true;pushInfo()}
-  el.morph=acc+installBox()+notifBox()+themeBox()+`<div class="box"><h3>Backup</h3><p class="hint">Copia tutti i dati di questo profilo per conservarli, oppure incolla un backup per ripristinarlo (non cancella niente).</p>
+  el.morph=acc+accountsBox()+installBox()+notifBox()+themeBox()+`<div class="box"><h3>Backup</h3><p class="hint">Copia tutti i dati di questo profilo per conservarli, oppure incolla un backup per ripristinarlo (non cancella niente).</p>
   <button class="btn ghost" data-a="copybk">Copia backup</button>
   <textarea id="bk" rows="4" placeholder="Incolla qui un backup"></textarea>
   <button class="btn ghost" data-a="restore">Ripristina backup</button><p class="hint" id="bmsg"></p></div>

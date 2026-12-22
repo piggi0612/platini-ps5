@@ -2,8 +2,13 @@
 import { getUserTitles } from "psn-api";
 import { getAuth, send, fail, LANG, PsnError } from "../lib/psn.js";
 import { requireUser } from "../lib/session.js";
+import playtime from "../lib/h-playtime.js";
+import profile from "../lib/h-profile.js";
 
 export default async function handler(req, res) {
+  // più funzioni nello stesso indirizzo (Vercel gratuito ne permette al massimo 12)
+  if (req.query.action === "playtime") return playtime(req, res);
+  if (req.query.action === "profile") return profile(req, res);
   const accountId = String(req.query.accountId || "");
   if (!/^\d{5,25}$/.test(accountId)) return send(res, 400, { error: "bad_account", message: "Account non valido." });
   try {

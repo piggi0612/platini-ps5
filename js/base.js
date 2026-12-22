@@ -43,7 +43,7 @@ const PT={platinum:'platino',gold:'oro',silver:'argento',bronze:'bronzo'};
 const ST={dafare:'Da iniziare',corso:'In corso',pausa:'In pausa',plat:'Platinato',desideri:'Desideri'};
 const PR={1:'Alta',2:'Media',3:'Bassa'};
 const LS='platini-ps5-v1',LP='platini-psn-v1',LA='platini-auth-v1';
-let games={},psn=null,auth=null,view='giochi',open=null,tab='trofei',filt='tutti',sort='recenti',tf='tutti',tsort='gioco',q='',delAsk=false,busy=false,nextIdx=0,justDone=null;
+let pf='tutte',games={},psn=null,auth=null,view='giochi',open=null,tab='trofei',filt='tutti',sort='recenti',tf='tutti',tsort='gioco',q='',delAsk=false,busy=false,nextIdx=0,justDone=null;
 let soc={seg:'tutti',board:null,boardErr:'',groups:null,group:null,gcode:null,err:'',leaveAsk:false};
 const loading={};
 const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -53,10 +53,14 @@ const fold=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLo
 const sumC=c=>c?(+c.bronze||0)+(+c.silver||0)+(+c.gold||0)+(+c.platinum||0):0;
 const isBase=x=>!x.group||x.group==='default';
 const base=g=>g.trophies.filter(isBase);
-const stale=g=>!!g.np&&!g.trophies.length;
-const psnEarned=g=>g.np?sumC(g.earned):g.trophies.filter(x=>x.done).length;
+const extOf=g=>{const m=/^(st|xb|ra):/.exec(g.id||'');return m?{st:'steam',xb:'xbox',ra:'ra'}[m[1]]:null};
+const PLAT_LBL={psn:'PlayStation',steam:'Steam',xbox:'Xbox',ra:'Retro',manual:'A mano'};
+const srcOf=g=>g.np?'psn':extOf(g)||'manual';
+const shareKey=g=>g.np||(extOf(g)?g.id:null);
+const stale=g=>(!!g.np||!!extOf(g))&&!g.trophies.length;
+const psnEarned=g=>g.np?sumC(g.earned):extOf(g)&&!g.trophies.length?((g.xe||{}).earned||0):g.trophies.filter(x=>x.done).length;
 function cnt(g){
-  if(stale(g))return [sumC(g.earned),sumC(g.defined)];
+  if(stale(g))return g.np?[sumC(g.earned),sumC(g.defined)]:[(g.xe||{}).earned||0,(g.xe||{}).total||0];
   if(g.trophies.length){const b=base(g);return [b.filter(x=>x.done).length,b.length]}
   return [0,0];
 }
@@ -87,7 +91,7 @@ function norm0(g,id){
   return {id,title:String(g.title||'Senza titolo'),status:ST[g.status]?g.status:'dafare',statusSet:!!g.statusSet,diffSet:false,diffRate:g.diffRate==null?null:+g.diffRate,diff:Math.min(10,Math.max(0,Math.round(+g.diff||0))),hours:Math.max(0,+g.hours||0),played:Math.max(0,+g.played||0),prio:PR[g.prio]?+g.prio:2,online:!!g.online,notes:String(g.notes||''),nvis:['amici','tutti'].includes(g.nvis)?g.nvis:'io',tnotes:cleanTnotes(g.tnotes),diffSrc:String(g.diffSrc||''),hoursSrc:String(g.hoursSrc||''),
     links:(Array.isArray(g.links)?g.links:[]).filter(l=>/^https:\/\//i.test(l&&l.url||'')).map(l=>({id:String(l.id||nid()),name:String(l.name||''),url:String(l.url)})),
     trophies:(Array.isArray(g.trophies)?g.trophies:[]).map(x=>({id:String(x.id??nid()),name:String(x.name||'Trofeo'),nameEn:String(x.nameEn||''),desc:String(x.desc||''),type:TY[x.type]?x.type:'bronzo',miss:!!x.miss,mu:!!x.mu,done:!!x.done,date:x.date||null,rate:x.rate==null?null:+x.rate,hidden:!!x.hidden,group:String(x.group||'default'),icon:String(x.icon||'')})),
-    np:g.np||null,svc:g.svc==='trophy'?'trophy':'trophy2',icon:String(g.icon||''),platform:String(g.platform||''),progress:+g.progress||0,defined:g.defined||null,earned:g.earned||null,psnUpdated:g.psnUpdated||null,tUpdated:g.tUpdated||null,
+    np:g.np||null,svc:g.svc==='trophy'?'trophy':'trophy2',icon:String(g.icon||''),platform:String(g.platform||''),progress:+g.progress||0,defined:g.defined||null,earned:g.earned||null,psnUpdated:g.psnUpdated||null,tUpdated:g.tUpdated||null,xe:g.xe&&typeof g.xe==='object'?g.xe:null,
     guide:g.guide&&typeof g.guide==='object'?g.guide:null,groups:Array.isArray(g.groups)?g.groups.map(x=>({id:String(x.id),name:String(x.name||''),icon:String(x.icon||'')})):[],
     cmiss:Array.isArray(g.cmiss)?g.cmiss.map(String):null,cmu:Array.isArray(g.cmu)?g.cmu.map(String):null,
     rmap:cleanRmap(g.rmap),
@@ -235,6 +239,7 @@ const ptKey=()=>psn&&psn.accountId?LT+':'+psn.accountId:null;
 function ptLoad(){ptMap=null;const k=ptKey();if(!k)return;try{ptMap=JSON.parse(localStorage.getItem(k)||'null')}catch(e){}}
 const ptClean=s=>fold(String(s||'').replace(/[™®©]/g,'').replace(/\b(ps4|ps5|playstation ?[45]|edition|remastered|digital deluxe|deluxe|standard|trophies|trofei)\b/gi,' '));
 function ptOf(g){
+  if(g.xe&&g.xe.secs)return {s:g.xe.secs,n:0,l:g.xe.last};
   if(!ptMap||!ptMap.g)return null;
   const a=ptClean(g.title);if(!a)return null;
   if(ptMap.g[a])return ptMap.g[a];
@@ -247,7 +252,7 @@ function fmtDur(s){const h=Math.floor(s/3600),m=Math.round(s%3600/60);return h?`
 async function syncPlaytime(){
   const k=ptKey();if(!auth||!k)return;
   try{
-    const r=await api('/api/playtime');
+    const r=await api('/api/titles?action=playtime');
     if(ptKey()!==k)return;
     const g={};
     for(const x of r.games||[])for(const n of [x.name,x.lname,x.concept]){const c=ptClean(n);if(!c)continue;const o=g[c];if(!o||x.secs>o.s)g[c]={s:x.secs,n:x.plays,f:x.first,l:x.last}}
@@ -258,7 +263,7 @@ async function syncPlaytime(){
 
 /* ---------- PSN ---------- */
 async function connect(user){
-  const p=await api('/api/profile?user='+encodeURIComponent(user));
+  const p=await api('/api/titles?action=profile&user='+encodeURIComponent(user));
   const prev=psn&&psn.accountId===p.accountId?psn:null;
   switchProfile({user:p.onlineId,accountId:p.accountId,avatar:p.avatar,last:prev?prev.last:0});
   render();await syncTitles();
@@ -292,7 +297,7 @@ async function syncTitles(){
     setSync(`Aggiornato dal PSN alle ${new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}${nuovi?` · ${nuovi} giochi nuovi`:''}${tolti?` · tolti ${tolti} giochi di un altro profilo`:''}`);
   }catch(e){setSync(e.message,1)}
   busy=false;render();syncPlaytime();checkNewPlats();
-  loadAllInBackground();syncStats();
+  loadAllInBackground();syncStats();syncAllExt();
 }
 async function syncTrophies(g,force,quiet){
   if(!g.np||!psn||loading[g.id])return;

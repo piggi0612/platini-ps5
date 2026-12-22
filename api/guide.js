@@ -83,6 +83,7 @@ const NOT_MISSABLE = /(cannot|can'?t|can ?not|won'?t|impossible to) be missed|no
 export default async function handler(req, res) {
   const np = String(req.query.np || "");
   const svc = req.query.svc === "trophy" ? "trophy" : "trophy2";
+  if (req.query.action === "prices") return prices(req, res);
   const byName = String(req.query.name || "").trim().slice(0, 100);
   if (!/^NPWR\d{5}_\d{2}$/.test(np) && byName.length >= 2) {
     // lista desideri: solo difficoltà e ore stimate, cercando la guida per nome
@@ -209,5 +210,61 @@ export default async function handler(req, res) {
     );
   } catch (err) {
     fail(res, err);
+  }
+}
+
+/* ---------- prezzi: Steam e miglior prezzo trovato da gg.deals (negozi ufficiali e keyshop) ---------- */
+import { cmd as dbcmd, hasDb as dbReady } from "../lib/db.js";
+const foldName = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[™®©]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+async function cached(key, secs, fn) {
+  if (dbReady()) {
+    const hit = await dbcmd("GET", key).catch(() => null);
+    if (hit) return JSON.parse(hit);
+  }
+  const v = await fn();
+  if (dbReady() && v !== undefined) await dbcmd("SET", key, JSON.stringify(v), "EX", secs).catch(() => null);
+  return v;
+}
+async function steamFind(name) {
+  return cached("pfind:" + foldName(name).slice(0, 80), 7 * 86400, async () => {
+    const r = await fetch(`https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(name)}&l=italian&cc=IT`, { signal: AbortSignal.timeout(8000) });
+    const j = await r.json().catch(() => ({}));
+    const want = foldName(name).replace(/ (ps4|ps5|remastered|edition)\b/g, "");
+    const items = (j.items || []).filter((i) => i.type === "app" || !i.type);
+    const best = items.find((i) => foldName(i.name) === want) || items.find((i) => foldName(i.name).startsWith(want) || want.startsWith(foldName(i.name)));
+    return best ? { appid: best.id, name: best.name } : null;
+  });
+}
+async function prices(req, res) {
+  try {
+    let appid = /^\d{1,10}$/.test(String(req.query.appid || "")) ? +req.query.appid : null;
+    let name = String(req.query.name || "").trim().slice(0, 100);
+    if (!appid && name.length >= 2) {
+      const f = await steamFind(name);
+      if (f) (appid = f.appid), (name = f.name);
+    }
+    if (!appid) return send(res, 200, { found: false }, 3600);
+    const steam = await cached("psteam:" + appid, 6 * 3600, async () => {
+      const r = await fetch(`https://store.steampowered.com/api/appdetails?appids=${appid}&cc=it&l=italian&filters=price_overview,basic`, { signal: AbortSignal.timeout(8000) });
+      const j = await r.json().catch(() => ({}));
+      const d = j[appid] && j[appid].success ? j[appid].data : null;
+      if (!d) return null;
+      const po = d.price_overview;
+      return { appid, name: d.name || name, free: !!d.is_free, final: po ? po.final / 100 : d.is_free ? 0 : null, initial: po ? po.initial / 100 : null, discount: po ? po.discount_percent : 0, url: `https://store.steampowered.com/app/${appid}/` };
+    });
+    let best = null;
+    if (process.env.GGDEALS_API_KEY) {
+      best = await cached("pgg:" + appid, 6 * 3600, async () => {
+        const r = await fetch(`https://api.gg.deals/v1/prices/by-steam-app-id/?ids=${appid}&key=${encodeURIComponent(process.env.GGDEALS_API_KEY)}&region=it`, { signal: AbortSignal.timeout(8000) });
+        const j = await r.json().catch(() => ({}));
+        const d = j && j.success && j.data && j.data[appid];
+        if (!d || !d.prices) return null;
+        const n = (v) => (v == null || v === "" ? null : +v);
+        return { url: d.url, retail: n(d.prices.currentRetail), keyshops: n(d.prices.currentKeyshops), histRetail: n(d.prices.historicalRetail), histKeyshops: n(d.prices.historicalKeyshops), currency: d.prices.currency || "EUR" };
+      });
+    }
+    return send(res, 200, { found: true, appid, name, steam, best, compare: !!process.env.GGDEALS_API_KEY }, 3600);
+  } catch (err) {
+    return fail(res, err);
   }
 }

@@ -99,7 +99,7 @@ export default async function handler(req, res) {
     if (action === "notes") {
       // note degli altri giocatori su un gioco e sui suoi trofei, solo quelle che posso vedere
       const np = String(req.query.np || "");
-      if (!/^NPWR\d{5}_\d{2}$/.test(np)) throw new PsnError("bad_game", "Gioco non valido.", 400);
+      if (!/^(NPWR\d{5}_\d{2}|st:\d{1,10}|xb:\d{1,12}|ra:\d{1,10})$/.test(np)) throw new PsnError("bad_game", "Gioco non valido.", 400);
       const raw = (await cmd("HGETALL", "gnotes:" + np)) || [];
       const ids = [],
         vals = [];
@@ -325,7 +325,7 @@ export default async function handler(req, res) {
     if (action === "setnote") {
       // salva (o toglie) la mia nota condivisa su un gioco o su un trofeo
       const np = String(body.np || "");
-      if (!/^NPWR\d{5}_\d{2}$/.test(np)) throw new PsnError("bad_game", "Gioco non valido.", 400);
+      if (!/^(NPWR\d{5}_\d{2}|st:\d{1,10}|xb:\d{1,12}|ra:\d{1,10})$/.test(np)) throw new PsnError("bad_game", "Gioco non valido.", 400);
       const tid = body.tid == null || body.tid === "" ? null : String(body.tid).slice(0, 12);
       const vis = ["tutti", "amici"].includes(body.vis) ? body.vis : "io";
       const text = String(body.text || "").replace(/\r/g, "").replace(/[\u0000-\u0008\u000b-\u001f]/g, "").trim().slice(0, 2000);

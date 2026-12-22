@@ -110,7 +110,7 @@ export default async function handler(req, res) {
         .map((t) => ({ name: t[0], progress: t[1], icon: /^https:\/\//.test(t[4] || "") ? t[4] : "" }));
       const rel = id === me ? "me" : fr ? "friend" : rin ? "in" : rout ? "out" : "none";
       const nfr = await cmd("HLEN", "fr:" + id);
-      return send(res, 200, { user: publicStats(st), badges: st.badges || [], plats: plats.slice(0, 60), platCount: plats.length, inProgress, friends: +nfr || 0, rel });
+      return send(res, 200, { user: publicStats(st), links: st.links || {}, badges: st.badges || [], plats: plats.slice(0, 60), platCount: plats.length, inProgress, friends: +nfr || 0, rel });
     }
 
     if (action === "search") {
