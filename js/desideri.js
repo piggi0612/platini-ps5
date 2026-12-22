@@ -128,5 +128,5 @@ async function ginfoGuide(name){
   const el=$('#gipx');if(!el)return;
   if(!r.found){el.innerHTML=`<h3>Dalla guida PowerPyx</h3><p class="hint">${r.err?esc(r.err):'Non ho trovato una guida PowerPyx per questo gioco.'}</p>`;return}
   const rows=[['Difficoltà',r.difficulty!=null?r.difficulty+'/10':null],['Tempo per il platino',r.hours],['Trofei offline',r.offline],['Trofei online',r.online],['Partite minime',r.playthroughs],['Trofei mancabili',r.missable],['Trofei buggati',r.glitched],['La difficoltà conta?',r.diffTrophies],['I trucchi bloccano i trofei?',r.cheats]].filter(x=>x[1]);
-  el.innerHTML=`<h3>Dalla guida PowerPyx</h3><dl class="gidl">${rows.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl><p class="hint">Dati in inglese, presi dalla roadmap della guida.</p><a class="btn ghost sm" href="${esc(r.url)}" target="_blank" rel="noopener">Apri la guida completa</a>`;
+  el.innerHTML=`<h3>Dalla guida PowerPyx</h3><dl class="gidl">${rows.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl><p class="hint">Presi dalla roadmap della guida PowerPyx.</p><a class="btn ghost sm" href="${esc(r.url)}" target="_blank" rel="noopener">Apri la guida completa</a>`;
 }

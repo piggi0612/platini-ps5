@@ -1,6 +1,7 @@
 // /api/guide?np=NPWR12345_00&svc=trophy2
 //   →  { url, title, missableCount, missable: [trophyId, ...], difficulty, hours }
 // Trova la guida ai trofei di PowerPyx del gioco e legge quali trofei sono mancabili.
+import { toItalian, fieldsToItalian } from "../lib/translate.js";
 import { getTitleTrophies, getTitleTrophyGroups } from "psn-api";
 import { getAuth, send, fail } from "../lib/psn.js";
 
@@ -96,7 +97,7 @@ export default async function handler(req, res) {
       const diffStr = grab(/Estimated trophy difficulty\s*:\s*([\d.]+)\s*\/\s*10/i);
       const hoursStr = grab(/Approximate amount of time to (?:platinum|100%)\s*:\s*([^\n]+)/i);
       const short = (v) => (v ? v.replace(/\s+/g, " ").trim().slice(0, 140) : null);
-      return send(res, 200, {
+      const info = {
         found: true,
         title: byName,
         url: page.url,
@@ -110,7 +111,10 @@ export default async function handler(req, res) {
         glitched: short(grab(/Glitched trophies\s*:\s*([^\n]+)/i)),
         diffTrophies: short(grab(/Does difficulty affect trophies\?\s*:?\s*([^\n]+)/i)),
         cheats: short(grab(/Do cheat codes disable trophies\?\s*:?\s*([^\n]+)/i)),
-      }, 86400);
+      };
+      // tutto in italiano
+      await fieldsToItalian(info, ["hours", "offline", "online", "playthroughs", "missable", "glitched", "diffTrophies", "cheats"]);
+      return send(res, 200, info, 86400);
     } catch (err) {
       return fail(res, err);
     }
@@ -195,10 +199,10 @@ export default async function handler(req, res) {
         title,
         url: page.url,
         missableCount: Number.isFinite(missableCount) ? missableCount : null,
-        missableNote: missStr.slice(0, 200),
+        missableNote: await toItalian(missStr.slice(0, 200)),
         missable: finalIds,
         difficulty: diffStr ? Number(diffStr) : null,
-        hours: hoursStr ? hoursStr.slice(0, 60) : null,
+        hours: hoursStr ? await toItalian(hoursStr.slice(0, 60)) : null,
         ...(debug ? { trail, sample: text.slice(text.search(/Trophy Roadmap/i), text.search(/Trophy Roadmap/i) + 600) } : {}),
       },
       debug ? 0 : 86400

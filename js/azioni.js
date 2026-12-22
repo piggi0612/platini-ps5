@@ -247,3 +247,15 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 if(auth)pullCloud();
 if(psn&&Date.now()-(psn.last||0)>10*60*1000)syncTitles();else{loadAllInBackground();syncStats()}
 
+
+/* iPhone: dopo aver aperto un link esterno (Store, YouTube, guida) e essere tornati,
+   a volte la pagina non scorre più. Chiudiamo il pannello prima di uscire e, al ritorno, sistemiamo lo scorrimento. */
+document.addEventListener('click',e=>{const l=e.target.closest&&e.target.closest('a[target=_blank]');const s=l&&l.closest('.sheet');if(s)setTimeout(()=>{s.hidden=true},50)},true);
+function fixScroll(){
+  const y=window.scrollY;
+  document.body.style.overflow='hidden';document.documentElement.style.overflow='hidden';
+  requestAnimationFrame(()=>{document.body.style.overflow='';document.documentElement.style.overflow='';void document.body.offsetHeight;window.scrollTo(0,y)});
+}
+window.addEventListener('pageshow',fixScroll);
+window.addEventListener('focus',fixScroll);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')fixScroll()});
