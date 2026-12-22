@@ -22,7 +22,10 @@ function renderHead(){
   $('#syncbtn').innerHTML=psn?`<button class="btn ghost" data-a="sync"${busy?' disabled':''}>${busy?'Aggiorno…':'Aggiorna'}</button>`:'';
 }
 function renderList(){
-  $('#chips').innerHTML=Object.entries({tutti:'Tutti',...ST}).map(([k,v])=>`<button class="chip" aria-pressed="${filt===k}" data-a="filt" data-v="${k}">${v}</button>`).join('');
+  $('#gseg').morph=gamesSeg();
+  $('#vGiochi .tools').hidden=filt==='desideri';
+  if(filt==='desideri'){$('#cards').morph=wishView();return}
+  $('#chips').innerHTML=Object.entries({tutti:'Tutti',...ST}).filter(([k])=>k!=='desideri').map(([k,v])=>`<button class="chip" aria-pressed="${filt===k}" data-a="filt" data-v="${k}">${v}</button>`).join('');
   $('#sort').value=sort;
   const el=$('#cards');
   if(!list().length){el.morph=`<div class="empty"><h3>Nessun gioco ancora</h3><p>${psn?'Tocca Aggiorna per caricare i tuoi giochi dal PSN, oppure aggiungine uno con il +.':'Registrati con il tuo nome PSN: i tuoi giochi arrivano da soli, con tutti i trofei.'}</p><p>${psn?'':'<button class="btn" data-a="login">Entra o registrati</button> '}<button class="btn ghost" data-a="new">Aggiungi a mano</button></p></div>`;return}
@@ -30,9 +33,8 @@ function renderList(){
   if(q){const f=fold(q);L=L.filter(g=>fold(g.title).includes(f))}
   const so={recenti:(a,b)=>String(b.psnUpdated||new Date(b.created).toISOString()).localeCompare(String(a.psnUpdated||new Date(a.created).toISOString())),prio:(a,b)=>(a.prio-b.prio)||(prog(b)-prog(a)),prog:(a,b)=>prog(b)-prog(a),diff:(a,b)=>(a.diff||11)-(b.diff||11),nome:(a,b)=>a.title.localeCompare(b.title,'it')}[sort];
   L.sort((a,b)=>(sort!=='recenti'&&((a.status==='plat')-(b.status==='plat')))||so(a,b));
-  if(filt==='desideri')wishFetch(L);
-  const top=filt==='tutti'&&!q?nextCard():filt==='desideri'?wishHead():'';
-  if(!L.length){el.morph=top+(filt==='desideri'?'':'<p class="empty">Nessun gioco trovato.</p>');return}
+  const top=filt==='tutti'&&!q?nextCard():'';
+  if(!L.length){el.morph=top+'<p class="empty">Nessun gioco trovato.</p>';return}
   el.morph=top+L.map(g=>{
     const p=prog(g),[d,t]=cnt(g),ph=playedH(g),left=Math.max(0,g.hours-ph),miss=g.trophies.filter(x=>x.miss&&!x.done).length;
     return `<button class="gc" data-a="open" data-id="${esc(g.id)}">${img(g.icon)?`<img src="${img(g.icon)}" alt="" loading="lazy">`:'<i class="gi"></i>'}<span><span class="gt"><b>${esc(g.title)}</b><span class="pill s-${g.status}">${ST[g.status]}</span></span><span class="bar${g.status==='plat'?' goldbar':''}"><i style="width:${p}%"></i></span><span class="gm"><span>${t?`${d}/${t} · `:''}${p}%</span>${g.platform?`<span>${esc(g.platform.replace(',',' · '))}</span>`:''}${g.diff?`<span>Diff. ${g.diff}/10</span>`:''}${g.status==='desideri'&&g.hours?`<span>⏱️ ~${g.hours} h</span>`:''}${ph?`<span>🎮 ${ph} h</span>`:''}${g.hours&&g.status!=='plat'&&g.status!=='desideri'?`<span>mancano ${left} h</span>`:''}${miss?`<span class="warn">${miss} mancabil${miss===1?'e':'i'}</span>`:''}</span></span></button>`}).join('');

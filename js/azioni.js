@@ -52,6 +52,13 @@ document.addEventListener('click',async e=>{
   else if(a==='nextother'){nextIdx++;renderList()}
   else if(a==='nexttr'){open=b.dataset.id;tab='trofei';tf='tutti';go('det');openTrophy(b.dataset.t)}
   else if(a==='newwish'){openSheet();$('#nw').checked=true}
+  else if(a==='gseg'){filt=v==='desideri'?'desideri':'tutti';renderList();window.scrollTo(0,0)}
+  else if(a==='sgopen')openSugg();
+  else if(a==='sgmore'){sgMore=!sgMore;renderList()}
+  else if(a==='sgadd'){const x=CAT.find(c=>c.n===v);if(x&&addWish(x.n,x)){const r=sgOut&&sgOut.find(c=>c.n===v);if(r)r.added=true}renderList()}
+  else if(a==='sgaddf'){addWish(v);renderList()}
+  else if(a==='wstart'){const w=games[b.dataset.id];if(w){w.status='dafare';upd(w);renderList()}}
+  else if(a==='wdel'){const id=b.dataset.id;if(!wishAsk[id]){wishAsk[id]=1;renderList();return}delete wishAsk[id];const w=games[id];if(w){delete games[id];save();markDirty(id)}renderList()}
   else if(a==='feedall'){soc.feedAll=!soc.feedAll;renderClass()}
   else if(a==='bmode'){soc.bmode=v;if(v==='amici')soc.fboard=null;renderClass()}
   else if(a==='pjoin'){try{const r=await api('/api/social?action=join',{body:{code:v}});soc.pub=null;soc.groups=null;loadGroup(r.code)}catch(err){alert(err.message)}}
@@ -133,6 +140,12 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('submit',async e=>{
   {const f=e.target;
+  if(f.id==='fsg'){e.preventDefault();
+    sgPrefs={mood:(f.querySelector('input[name=mood]:checked')||{}).value||'bilanciato',maxD:+$('#sgd').value,maxH:+$('#sgh').value,gen:[...f.querySelectorAll('input[name=gen]:checked')].map(x=>x.value),noOnline:$('#sgo').checked,noMiss:$('#sgm').checked,ps5:$('#sgp').checked};
+    try{localStorage.setItem(LSG,JSON.stringify(sgPrefs))}catch(err){}
+    sgOut=suggestGames(sgPrefs);sgMore=false;$('#miscSheet').hidden=true;filt='desideri';go('giochi');window.scrollTo(0,0);
+    if(auth&&!soc.feed)loadFeed().then(()=>{if(view==='giochi'&&filt==='desideri')renderList()});
+    return}
   if(f.id==='fpg'){e.preventDefault();soc.pubq=$('#pgq').value.trim();soc.pub=null;loadPub();return}
   if(f.id==='ffs'){e.preventDefault();const q=$('#fq').value.trim();if(!q)return;try{soc.fs=(await api('/api/friends?action=search&q='+encodeURIComponent(q))).results}catch(err){soc.fs=[]}renderClass();return}
   if(f.id==='fmsg'){e.preventDefault();const ta=$('#mtext'),text=ta.value.trim();if(!text||!soc.chat)return;const bt=f.querySelector('.btn');bt.disabled=true;
@@ -194,6 +207,7 @@ document.addEventListener('submit',async e=>{
   }
 });
 document.addEventListener('input',e=>{
+  if(e.target.id==='sgd'){$('#sgdv').textContent=e.target.value;return}
   const id=e.target.id;
   if(id==='lku')e.target.setCustomValidity('');
   if(id==='nt'){suggest();return}
@@ -207,6 +221,7 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',e=>{
   if(e.target.id==='cht'){const tr=e.target.value==='tr';$('#chmet').hidden=!tr;$('#chgame').hidden=tr;$('#chq').required=!tr;return}
   if(e.target.id==='tsort'){tsort=e.target.value;renderDet();return}
+  if(e.target.id==='wsort'){wsort=e.target.value;renderList();return}
   if(e.target.dataset&&e.target.dataset.np&&pushState.prefs){pushState.prefs[e.target.dataset.np]=e.target.checked;api('/api/push?action=prefs',{body:{prefs:pushState.prefs}}).catch(err=>alert(err.message));return}
   if(e.target.id==='sort'){sort=e.target.value;renderList();return}
   const f=e.target.dataset&&e.target.dataset.f,g=games[open];if(!f||!g)return;

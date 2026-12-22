@@ -20,6 +20,9 @@ for(const p of perFile){
     if(st.type==='VariableDeclaration')for(const d of st.declarations)walk.simple(d.id,{Identifier(n){known.add(n.name)}},null);
   }
 }
+// nomi dichiarati due volte (in file diversi il secondo cancella il primo senza errori)
+const seen=new Map();
+for(const p of perFile)for(const n of [...p.fn,...p.lex]){if(seen.has(n)&&seen.get(n)!==p.f)problems.push(`"${n}" dichiarato sia in ${seen.get(n)} sia in ${p.f}`);else seen.set(n,p.f)}
 // nomi globali pericolosi
 const bad=['top','window','document','location','self','name','status','close','open','print','stop','focus','blur','find','alert','confirm','prompt','history','event','parent','frames','length','origin','scroll','navigator','external','screen'];
 for(const p of perFile){for(const n of [...p.fn,...p.lex])if(bad.includes(n))problems.push(`${p.f}: nome globale rischioso "${n}"`)}
