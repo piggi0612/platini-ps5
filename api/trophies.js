@@ -12,7 +12,7 @@ export default async function handler(req, res) {
   if (!/^NPWR\d{5}_\d{2}$/.test(np)) return send(res, 400, { error: "bad_game", message: "Gioco non valido." });
   try {
     const me = await requireUser(req);
-    if (me.accountId !== accountId) throw new PsnError("forbidden", "Puoi vedere solo i giochi del tuo profilo.", 403);
+    if (!me.psn || String(me.psn.id) !== accountId) throw new PsnError("forbidden", "Puoi vedere solo i giochi del tuo profilo.", 403);
   } catch (e) {
     return fail(res, e);
   }

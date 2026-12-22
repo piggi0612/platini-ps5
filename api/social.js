@@ -1,5 +1,5 @@
 // Classifica, gruppi di amici e sfide.
-//  GET  /api/social?action=board                       → classifica generale (top 50) + la tua posizione
+//  GET  /api/social?action=board&p=all|psn|steam|xbox|ra → classifica (top 50) + la tua posizione
 //  GET  /api/social?action=groups              (login) → i tuoi gruppi
 //  GET  /api/social?action=group&code=XXXXXX   (login) → membri, classifica del gruppo, sfide
 //  POST /api/social?action=create {name}       (login) → crea un gruppo
@@ -10,7 +10,7 @@
 import crypto from "node:crypto";
 import { send, fail, PsnError } from "../lib/psn.js";
 import { cmd, pipe, getJSON, setJSON, mgetJSON } from "../lib/db.js";
-import { requireUser, refreshStats, publicStats } from "../lib/session.js";
+import { requireUser, refreshStats, publicStats, ensureBoards, PLATFORMS } from "../lib/session.js";
 import { notifyMany } from "../lib/notify.js";
 import { challengeRows, pubIndex, METRICS } from "../lib/community.js";
 
@@ -69,15 +69,17 @@ export default async function handler(req, res) {
   const body = (req.body && typeof req.body === "object" ? req.body : {}) || {};
   try {
     if (action === "board") {
-      const ids = (await cmd("ZREVRANGE", "board", 0, 49)) || [];
+      await ensureBoards();
+      const p = PLATFORMS.includes(req.query.p) ? req.query.p : "all";
+      const ids = (await cmd("ZREVRANGE", "board:" + p, 0, 49)) || [];
       const stats = await mgetJSON(ids.map((id) => "stats:" + id));
       let me = null;
       const h = String(req.headers.authorization || "");
       if (h.startsWith("Bearer ")) {
         try {
           const { accountId } = await requireUser(req);
-          const rank = await cmd("ZREVRANK", "board", accountId);
-          const total = await cmd("ZCARD", "board");
+          const rank = await cmd("ZREVRANK", "board:" + p, accountId);
+          const total = await cmd("ZCARD", "board:" + p);
           me = { rank: rank == null ? null : +rank + 1, total: +total || 0 };
         } catch {
           /* classifica visibile anche senza accesso */
@@ -142,7 +144,7 @@ export default async function handler(req, res) {
       // aggiorna dal PSN i membri con dati vecchi (al massimo 6 per volta)
       const old = g.members.filter((id, i) => !stats[i] || Date.now() - (stats[i].updated || 0) > STALE).slice(0, 6);
       if (old.length) {
-        await Promise.all(old.map((id) => refreshStats(id, null).catch(() => null)));
+        await Promise.all(old.map((id) => refreshStats(id).catch(() => null)));
         stats = await mgetJSON(g.members.map((id) => "stats:" + id));
       }
       const members = stats.map((s, i) => publicStats(s) || { accountId: g.members[i], onlineId: "?", plat: 0, total: 0, points: 0 });
@@ -379,7 +381,7 @@ export default async function handler(req, res) {
         let stats = await mgetJSON(g.members.map((id) => "stats:" + id));
         const old = g.members.filter((id, i) => !stats[i] || Date.now() - (stats[i].updated || 0) > STALE).slice(0, 6);
         if (old.length) {
-          await Promise.all(old.map((id) => refreshStats(id, null).catch(() => null)));
+          await Promise.all(old.map((id) => refreshStats(id).catch(() => null)));
           stats = await mgetJSON(g.members.map((id) => "stats:" + id));
         }
         const base = {};

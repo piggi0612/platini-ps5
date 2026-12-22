@@ -10,7 +10,7 @@
 import crypto from "node:crypto";
 import { send, fail, PsnError } from "../lib/psn.js";
 import { cmd, getJSON, setJSON, delMatching } from "../lib/db.js";
-import { requireUser } from "../lib/session.js";
+import { requireUser, rankUser, isVerified } from "../lib/session.js";
 import * as X from "../lib/ext.js";
 
 const P = ["steam", "xbox", "ra"];
@@ -32,23 +32,41 @@ async function saveLink(acc, p, info) {
   if (old && old.id !== info.id) await cmd("DEL", `extuser:${p}:${old.id}`);
   await cmd("SET", `extuser:${p}:${info.id}`, acc);
   await cmd("HSET", "links:" + acc, p, JSON.stringify({ ...info, at: Date.now() }));
+  await markVerified(acc);
 }
 /** Riepilogo pubblico per il profilo (lo vedono gli altri utenti registrati). */
 async function saveSummary(acc, p, link, titles) {
   const st = await getJSON("stats:" + acc);
   if (!st) return;
-  const done = titles.filter((t) => (t.total ? t.earned >= t.total : t.progress >= 100) || t.mastered).length;
+  // progressi letti gioco per gioco: Steam non li dà nella lista, Xbox non sempre
+  const raw = (await cmd("HGETALL", `xprog:${acc}:${p}`)) || [];
+  const seen = {};
+  for (let i = 0; i < raw.length; i += 2) seen[raw[i]] = String(raw[i + 1]).split("/").map(Number);
+  let done = 0,
+    earned = 0;
+  for (const t of titles) {
+    const s = seen[String(t.id).split(":")[1]];
+    const e = Math.max(t.earned || 0, s ? s[0] : 0);
+    earned += e;
+    if (t.mastered || (s && s[1] ? s[0] >= s[1] : t.total ? t.earned >= t.total : t.progress >= 100)) done++;
+  }
   st.links = st.links || {};
   st.links[p] = {
     name: link.name,
     avatar: link.avatar || "",
     games: titles.length,
     completed: done,
-    earned: titles.reduce((a, t) => a + (t.earned || 0), 0),
+    earned,
     gs: p === "xbox" ? titles.reduce((a, t) => a + (t.gs || 0), 0) : undefined,
     at: Date.now(),
   };
   await setJSON("stats:" + acc, st);
+  await rankUser(st);
+}
+/** Segna nel profilo se c'è almeno un account collegato e verificato. */
+async function markVerified(acc) {
+  const st = await getJSON("stats:" + acc);
+  if (st) await setJSON("stats:" + acc, { ...st, verified: await isVerified(acc, await getJSON("puser:" + acc)) });
 }
 function redirect(res, url) {
   res.statusCode = 302;
@@ -136,6 +154,7 @@ export default async function handler(req, res) {
         }
       }
       else trophies = await X.raGame(link.name, id);
+      if (trophies.length && !trophies.priv) await cmd("HSET", `xprog:${me}:${p}`, id, trophies.filter((t) => t.done).length + "/" + trophies.length);
       return send(res, 200, { trophies, priv: !!trophies.priv });
     }
 
@@ -198,11 +217,14 @@ export default async function handler(req, res) {
         await cmd("DEL", "xblkey:" + me);
         await delMatching(`xb[tg]:${me}:*`);
       }
+      await cmd("DEL", `xprog:${me}:${p}`);
       const st = await getJSON("stats:" + me);
       if (st && st.links) {
         delete st.links[p];
         await setJSON("stats:" + me, st);
+        await rankUser(st);
       }
+      await markVerified(me);
       return send(res, 200, { ok: true });
     }
 

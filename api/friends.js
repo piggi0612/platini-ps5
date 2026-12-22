@@ -2,17 +2,17 @@
 //  GET  ?action=summary                → richieste ricevute e messaggi non letti (per i pallini rossi)
 //  GET  ?action=list                   → amici, richieste ricevute e inviate
 //  GET  ?action=user&id=ACCOUNT        → profilo pubblico di un utente registrato
-//  GET  ?action=search&q=NOME          → cerca un utente registrato per nome PSN
+//  GET  ?action=search&q=NOME          → cerca un utente registrato per nome
 //  GET  ?action=chat&id=ACCOUNT        → messaggi con un amico (e li segna come letti)
 //  POST ?action=request|accept|decline|cancel|remove {id}
 //  POST ?action=send {id,text}         → manda un messaggio a un amico
-//  POST ?action=psnsync                → collega in automatico gli amici PSN già registrati
+//  POST ?action=psnsync                → aggiunge gli amici di tutte le piattaforme collegate già registrati
 import crypto from "node:crypto";
 import { send, fail, PsnError } from "../lib/psn.js";
 import { cmd, pipe, getJSON, mgetJSON } from "../lib/db.js";
-import { requireUser, publicStats } from "../lib/session.js";
+import { requireUser, publicStats, nameKey } from "../lib/session.js";
 import { notify } from "../lib/notify.js";
-import { parse, cleanText, rateLimit, areFriends, makeFriends, unfriend, chatKey, psnFriendSync } from "../lib/community.js";
+import { parse, cleanText, rateLimit, areFriends, makeFriends, unfriend, chatKey, friendSync } from "../lib/community.js";
 
 const okId = (id) => /^\d{5,25}$/.test(String(id || ""));
 const hashObj = (raw) => {
@@ -58,7 +58,7 @@ export default async function handler(req, res) {
       const friends = (await statsList(fids)).map((s, i) => {
         const meta = parse(F[fids[i]]) || {};
         const last = parse((lasts[i] || [])[0]);
-        return { ...s, since: meta.since, psn: !!meta.psn, unread: +U[fids[i]] || 0, last: last ? { text: last.text.slice(0, 80), at: last.at, mine: last.by === me } : null };
+        return { ...s, since: meta.since, via: meta.via || (meta.psn ? "psn" : ""), unread: +U[fids[i]] || 0, last: last ? { text: last.text.slice(0, 80), at: last.at, mine: last.by === me } : null };
       });
       friends.sort((a, b) => (b.last ? b.last.at : 0) - (a.last ? a.last.at : 0) || b.plat - a.plat);
       return send(res, 200, {
@@ -114,11 +114,11 @@ export default async function handler(req, res) {
     }
 
     if (action === "search") {
-      const q = String(req.query.q || "").trim().toLowerCase();
-      if (!/^[a-z0-9_-]{3,16}$/.test(q)) return send(res, 200, { results: [] });
-      const id = await cmd("GET", "name:" + q);
-      if (!id || !+(await cmd("EXISTS", "pw:" + id))) return send(res, 200, { results: [] });
-      return send(res, 200, { results: await statsList([String(id)]) });
+      const q = String(req.query.q || "").trim().slice(0, 40);
+      if (q.length < 3) return send(res, 200, { results: [] });
+      const id = String((await cmd("GET", nameKey(q))) || "");
+      if (!okId(id) || !+(await cmd("EXISTS", "pw:" + id))) return send(res, 200, { results: [] });
+      return send(res, 200, { results: await statsList([id]) });
     }
 
     if (action === "chat") {
@@ -138,8 +138,8 @@ export default async function handler(req, res) {
 
     if (action === "psnsync") {
       const last = +(await cmd("GET", "psnfsync:" + me)) || 0;
-      if (Date.now() - last < 5 * 60 * 1000 && !body.force) return send(res, 200, { added: [], hidden: false, skipped: true });
-      return send(res, 200, await psnFriendSync(me));
+      if (Date.now() - last < 5 * 60 * 1000 && !body.force) return send(res, 200, { added: [], hidden: [], failed: [], checked: [], skipped: true });
+      return send(res, 200, await friendSync(me));
     }
 
     if (!okId(id) || id === me) throw new PsnError("bad", "Utente non valido.", 400);
