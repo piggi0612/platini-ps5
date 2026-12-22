@@ -37,7 +37,7 @@ async function saveLink(acc, p, info) {
 async function saveSummary(acc, p, link, titles) {
   const st = await getJSON("stats:" + acc);
   if (!st) return;
-  const done = titles.filter((t) => (t.total ? t.earned >= t.total : false) || t.mastered).length;
+  const done = titles.filter((t) => (t.total ? t.earned >= t.total : t.progress >= 100) || t.mastered).length;
   st.links = st.links || {};
   st.links[p] = {
     name: link.name,
@@ -60,7 +60,10 @@ function redirect(res, url) {
 export default async function handler(req, res) {
   const action = String(req.query.action || "");
   const body = (req.body && typeof req.body === "object" ? req.body : {}) || {};
-  const p = String(req.query.p || body.p || "");
+  let p = String(req.query.p || body.p || "");
+  // se OpenXBL aggiunge "?code=" a un indirizzo che ha già dei parametri, il codice finisce dentro p
+  const glued = /^xbox\?code=(.+)$/.exec(p);
+  if (glued) p = "xbox";
   try {
     /* ---------- ritorno dall'accesso ufficiale (senza intestazione di login: si usa lo "stato") ---------- */
     if (action === "return") {
@@ -81,7 +84,7 @@ export default async function handler(req, res) {
           if (!acc) return back("err=" + encodeURIComponent("Il collegamento è scaduto: riprova dal Profilo."));
           await cmd("DEL", "lstate:" + cookie[1]);
           res.setHeader("Set-Cookie", "pl_state=; Path=/api/ext; Max-Age=0; HttpOnly; Secure; SameSite=Lax");
-          const c = await X.xboxClaim(String(req.query.code || ""));
+          const c = await X.xboxClaim(String(req.query.code || (glued && glued[1]) || ""));
           await saveLink(acc, "xbox", { id: c.xuid, name: c.gamertag, avatar: c.avatar });
           await cmd("SET", "xblkey:" + acc, c.key);
           return back("ok=xbox");
@@ -120,10 +123,11 @@ export default async function handler(req, res) {
         if (p === "steam") titles = await X.steamTitles(link.id);
         else if (p === "xbox") {
           // Xbox ha un limite di richieste all'ora: la lista si rilegge al massimo ogni 15 minuti
-          titles = await getJSON("xbt:" + me);
+          const tk = `xbt:${me}:${link.id}`; // con l'id Xbox: cambiando account non restano i giochi del precedente
+          titles = await getJSON(tk);
           if (!titles || req.query.force === "1") {
             titles = await X.xboxTitles(await cmd("GET", "xblkey:" + me));
-            await setJSON("xbt:" + me, titles, 15 * 60);
+            if (titles.length) await setJSON(tk, titles, 15 * 60);
           }
         }
         else titles = await X.raTitles(link.name);
@@ -136,11 +140,11 @@ export default async function handler(req, res) {
       if (p === "steam") trophies = await X.steamGame(link.id, id);
       else if (p === "xbox") {
         // gli obiettivi di un gioco si rileggono solo se nel frattempo ne hai sbloccati di nuovi
-        const ck = `xbg:${me}:${id}:${String(req.query.e || "")}`;
+        const ck = `xbg:${me}:${link.id}:${id}:${String(req.query.e || "")}`;
         trophies = await getJSON(ck);
         if (!trophies) {
           trophies = await X.xboxGame(await cmd("GET", "xblkey:" + me), link.id, id);
-          await setJSON(ck, trophies, 30 * 86400);
+          if (trophies.length) await setJSON(ck, trophies, 30 * 86400);
         }
       }
       else trophies = await X.raGame(link.name, id);
