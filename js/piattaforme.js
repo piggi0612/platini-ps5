@@ -51,7 +51,7 @@ async function syncExtGame(g,force){
   if(!force&&g.trophies.length&&g.tUpdated)return;
   extLoading[g.id]=1;loading[g.id]={state:'run',quiet:true};if(view==='det'&&open===g.id)renderDet();
   try{
-    const r=await api(`/api/ext?action=game&p=${p}&id=${encodeURIComponent(g.id.split(':')[1])}`);
+    const r=await api(`/api/ext?action=game&p=${p}&id=${encodeURIComponent(g.id.split(':')[1])}&e=${(g.xe||{}).earned??''}`);
     const g2=games[g.id];if(!g2)return;
     const miss=new Set(g2.trophies.filter(x=>x.miss).map(x=>x.id)),mu=new Set(g2.trophies.filter(x=>x.mu).map(x=>x.id));
     g2.trophies=(r.trophies||[]).map(x=>({id:String(x.id),name:x.name,nameEn:'',desc:x.desc||'',type:TY[x.type]?x.type:'bronzo',miss:miss.has(String(x.id)),mu:mu.has(String(x.id)),done:!!x.done,date:x.date||null,rate:x.rate,hidden:!!x.hidden,group:'default',icon:x.icon||''}));

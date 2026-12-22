@@ -118,7 +118,14 @@ export default async function handler(req, res) {
       if (action === "titles") {
         let titles;
         if (p === "steam") titles = await X.steamTitles(link.id);
-        else if (p === "xbox") titles = await X.xboxTitles(await cmd("GET", "xblkey:" + me));
+        else if (p === "xbox") {
+          // Xbox ha un limite di richieste all'ora: la lista si rilegge al massimo ogni 15 minuti
+          titles = await getJSON("xbt:" + me);
+          if (!titles || req.query.force === "1") {
+            titles = await X.xboxTitles(await cmd("GET", "xblkey:" + me));
+            await setJSON("xbt:" + me, titles, 15 * 60);
+          }
+        }
         else titles = await X.raTitles(link.name);
         await saveSummary(me, p, link, titles);
         return send(res, 200, { titles });
@@ -127,7 +134,15 @@ export default async function handler(req, res) {
       if (!/^\d{1,12}$/.test(id)) throw new PsnError("bad", "Gioco non valido.", 400);
       let trophies;
       if (p === "steam") trophies = await X.steamGame(link.id, id);
-      else if (p === "xbox") trophies = await X.xboxGame(await cmd("GET", "xblkey:" + me), link.id, id);
+      else if (p === "xbox") {
+        // gli obiettivi di un gioco si rileggono solo se nel frattempo ne hai sbloccati di nuovi
+        const ck = `xbg:${me}:${id}:${String(req.query.e || "")}`;
+        trophies = await getJSON(ck);
+        if (!trophies) {
+          trophies = await X.xboxGame(await cmd("GET", "xblkey:" + me), link.id, id);
+          await setJSON(ck, trophies, 30 * 86400);
+        }
+      }
       else trophies = await X.raGame(link.name, id);
       return send(res, 200, { trophies });
     }
