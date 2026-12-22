@@ -11,7 +11,7 @@ function render(){
 }
 function renderHead(){
   const L=owned();
-  const pl=L.filter(g=>g.status==='plat').length,co=L.filter(g=>g.status==='corso').length,tr=L.reduce((a,g)=>a+psnEarned(g),0);
+  const pl=L.filter(g=>g.status==='plat').length,co=heads(L).filter(g=>g.status==='corso').length,tr=L.reduce((a,g)=>a+psnEarned(g),0);
   $('#hs').morph=[[pl,pl===1?'Platino':'Platini'],[co,'In corso'],[tr,'Trofei presi']].map(([n,l])=>`<div><b>${n}</b><span>${l}</span></div>`).join('');
   const t={giochi:'<svg class="logo" width="32" height="32" viewBox="16 16 68 68" aria-hidden="true"><path d="M30 18h40v7h12c0 15-7 24-17 26-3 7-7 10-10 12v10h10v8H35v-8h10V63c-3-2-7-5-10-12-10-2-17-11-17-26h12zm0 14h-5c1 8 3 12 7 14-1-4-2-9-2-14zm40 0c0 5-1 10-2 14 4-2 6-6 7-14z"/></svg>Platini',stat:'Statistiche',classifica:'Community',profilo:'Profilo'}[view]||'<svg class="logo" width="32" height="32" viewBox="16 16 68 68" aria-hidden="true"><path d="M30 18h40v7h12c0 15-7 24-17 26-3 7-7 10-10 12v10h10v8H35v-8h10V63c-3-2-7-5-10-12-10-2-17-11-17-26h12zm0 14h-5c1 8 3 12 7 14-1-4-2-9-2-14zm40 0c0 5-1 10-2 14 4-2 6-6 7-14z"/></svg>Platini';
   $('#ht').innerHTML=t;
@@ -30,15 +30,17 @@ function renderList(){
   const el=$('#cards');
   if(!list().length){el.morph=`<div class="empty"><h3>Nessun gioco ancora</h3><p>${psn?'Tocca Aggiorna per caricare i tuoi giochi dal PSN, oppure aggiungine uno con il +.':'Registrati con il tuo nome PSN: i tuoi giochi arrivano da soli, con tutti i trofei.'}</p><p>${psn?'':'<button class="btn" data-a="login">Entra o registrati</button> '}<button class="btn ghost" data-a="new">Aggiungi a mano</button></p></div>`;return}
   pfSelect();
-  let L=list().filter(g=>pf==='tutte'||srcOf(g)===pf);L=filt==='tutti'?L.filter(g=>g.status!=='desideri'):L.filter(g=>g.status===filt);
+  const F=new Map(families().map(f=>[f[0],f]));
+  let L=[...F.keys()].filter(g=>pf==='tutte'||srcOf(g)===pf);L=filt==='tutti'?L.filter(g=>g.status!=='desideri'):L.filter(g=>g.status===filt);
   if(q){const f=fold(q);L=L.filter(g=>fold(g.title).includes(f))}
-  const so={recenti:(a,b)=>String(b.psnUpdated||new Date(b.created).toISOString()).localeCompare(String(a.psnUpdated||new Date(a.created).toISOString())),prio:(a,b)=>(a.prio-b.prio)||(prog(b)-prog(a)),prog:(a,b)=>prog(b)-prog(a),diff:(a,b)=>(a.diff||11)-(b.diff||11),nome:(a,b)=>a.title.localeCompare(b.title,'it')}[sort];
+  const when=g=>F.get(g).map(x=>String(x.psnUpdated||new Date(x.created).toISOString())).sort().pop();
+  const so={recenti:(a,b)=>when(b).localeCompare(when(a)),prio:(a,b)=>(a.prio-b.prio)||(prog(b)-prog(a)),prog:(a,b)=>prog(b)-prog(a),diff:(a,b)=>(a.diff||11)-(b.diff||11),nome:(a,b)=>a.title.localeCompare(b.title,'it')}[sort];
   L.sort((a,b)=>(sort!=='recenti'&&((a.status==='plat')-(b.status==='plat')))||so(a,b));
   const top=filt==='tutti'&&!q?nextCard():'';
   if(!L.length){el.morph=top+'<p class="empty">Nessun gioco trovato.</p>';return}
   el.morph=top+L.map(g=>{
     const p=prog(g),[d,t]=cnt(g),ph=playedH(g),left=Math.max(0,g.hours-ph),miss=g.trophies.filter(x=>x.miss&&!x.done).length;
-    return `<button class="gc" data-a="open" data-id="${esc(g.id)}">${img(g.icon)?`<img src="${img(g.icon)}" alt="" loading="lazy">`:'<i class="gi"></i>'}<span><span class="gt"><b>${esc(g.title)}</b><span class="pill s-${g.status}">${ST[g.status]}</span></span><span class="bar${g.status==='plat'?' goldbar':''}"><i style="width:${p}%"></i></span><span class="gm"><span>${t?`${d}/${t} · `:''}${p}%</span>${g.platform?`<span class="pf pf-${srcOf(g)}">${esc(g.platform.replace(',',' · '))}</span>`:''}${g.diff?`<span>Diff. ${g.diff}/10</span>`:''}${g.status==='desideri'&&g.hours?`<span>⏱️ ~${g.hours} h</span>`:''}${ph?`<span>🎮 ${ph} h</span>`:''}${g.hours&&left>0&&g.status!=='plat'&&g.status!=='desideri'?`<span>mancano ${left} h</span>`:''}${miss?`<span class="warn">${miss} mancabil${miss===1?'e':'i'}</span>`:''}</span></span></button>`}).join('');
+    return `<button class="gc" data-a="open" data-id="${esc(g.id)}">${img(g.icon)?`<img src="${img(g.icon)}" alt="" loading="lazy">`:'<i class="gi"></i>'}<span><span class="gt"><b>${esc(verTitle(g,F.get(g)))}</b><span class="pill s-${g.status}">${ST[g.status]}</span></span><span class="bar${g.status==='plat'?' goldbar':''}"><i style="width:${p}%"></i></span><span class="gm"><span>${t?`${d}/${t} · `:''}${p}%</span>${g.platform?`<span class="pf pf-${srcOf(g)}">${esc(verPlat(F.get(g)))}</span>`:''}${g.diff?`<span>Diff. ${g.diff}/10</span>`:''}${g.status==='desideri'&&g.hours?`<span>⏱️ ~${g.hours} h</span>`:''}${ph?`<span>🎮 ${ph} h</span>`:''}${g.hours&&left>0&&g.status!=='plat'&&g.status!=='desideri'?`<span>mancano ${left} h</span>`:''}${miss?`<span class="warn">${miss} mancabil${miss===1?'e':'i'}</span>`:''}</span></span></button>`}).join('');
 }
 function trRow(g,x){
   const meta=[];
@@ -76,6 +78,13 @@ function trophySections(g,T,st){
     h+=`<details class="dlc"${vis.length&&tf!=='tutti'?' open':''}><summary>${img(gr&&gr.icon)?`<img src="${img(gr.icon)}" alt="" loading="lazy">`:''}<span><b>DLC · ${esc(name)}</b><small>${d}/${all.length} trofei · non serve per il platino</small><span class="bar"><i style="width:${all.length?d/all.length*100:0}%"></i></span></span></summary><div class="tl">${vis.length?vis.map(x=>trRow(g,x)).join(''):'<p class="empty">Nessun trofeo in questo filtro.</p>'}</div></details>`;
   });
   return h;
+}
+// dentro il gioco: scelta tra la lista trofei PS5 e quella PS4
+function verSwitch(g){
+  const f=vers(g);if(f.length<2)return '';
+  const V=[...f].sort((a,b)=>platOrd(verPlat([a]).split(' ')[0])-platOrd(verPlat([b]).split(' ')[0])||(a.id<b.id?1:-1));
+  const n={},tot={};V.forEach(x=>{const k=verPlat([x]);tot[k]=(tot[k]||0)+1});
+  return `<div class="vsw" role="group" aria-label="Versione del gioco">${V.map(x=>{const k=verPlat([x]);n[k]=(n[k]||0)+1;return `<button aria-pressed="${x===g}" data-a="ver" data-id="${esc(x.id)}">${esc(k)}${tot[k]>1?' · lista '+n[k]:''}<small>${x.status==='plat'?'🏆 ':''}${prog(x)}%</small></button>`}).join('')}</div>`;
 }
 function renderDet(){
   const g=games[open];
@@ -140,7 +149,7 @@ function renderDet(){
     <div class="box"><h3>Link salvati</h3>${g.links.map(l=>`<div class="lk"><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name||l.url)}</a><button class="x" data-a="dell" data-t="${esc(l.id)}" aria-label="Elimina link">×</button></div>`).join('')||'<p class="hint">Nessun link salvato. Incolla qui il link della guida che segui.</p>'}
       <form id="flk"><input id="lkn" placeholder="Nome (es. Guida PowerPyx)" autocomplete="off"><input id="lku" type="url" placeholder="https://…" required autocomplete="off"><button class="btn">Salva link</button></form></div>`;
   }
-  $('#vDet').morph=`<div class="dh">${img(g.icon)?`<div class="bgimg" style="background-image:url('${img(g.icon)}')"></div>`:''}<button class="back" data-a="back">‹ Giochi</button><div class="dtop">${img(g.icon)?`<img src="${img(g.icon)}" alt="">`:''}<div><h2 id="dt">${esc(g.title)}</h2>${g.platform?`<small>${esc(g.platform.replace(',',' · '))}${g.np?' · dal PSN':''}</small>`:''}</div></div><div class="big"><b>${p}%</b><span>${t?`${d} di ${t} trofei · `:''}${ST[g.status]}</span></div><div class="bar${g.status==='plat'?' goldbar':''}"><i style="width:${p}%"></i></div><div class="tcs">${by}</div></div>
+  $('#vDet').morph=`<div class="dh">${img(g.icon)?`<div class="bgimg" style="background-image:url('${img(g.icon)}')"></div>`:''}<button class="back" data-a="back">‹ Giochi</button><div class="dtop">${img(g.icon)?`<img src="${img(g.icon)}" alt="">`:''}<div><h2 id="dt">${esc(verTitle(g,vers(g)))}</h2>${g.platform?`<small>${esc(g.platform.replace(',',' · '))}${g.np?' · dal PSN':''}</small>`:''}</div></div><div class="big"><b>${p}%</b><span>${t?`${d} di ${t} trofei · `:''}${ST[g.status]}</span></div><div class="bar${g.status==='plat'?' goldbar':''}"><i style="width:${p}%"></i></div><div class="tcs">${by}</div></div>${verSwitch(g)}
   <nav class="tabs">${[['trofei','Trofei'],['roadmap','Roadmap'],['info','Info'],['note','Guide']].map(([k,v])=>`<button aria-pressed="${tab===k}" data-a="tab" data-v="${k}">${v}</button>`).join('')}</nav>${body}`;
 }
 
@@ -261,7 +270,7 @@ function openRmPrefs(){
 /* ---------- stasera fai questo ---------- */
 const RM_DEFAULT={style:'story',miss:'first',online:'first',dlc:false};
 function nextList(){
-  const L=owned().filter(g=>g.status!=='plat'&&g.trophies.length&&g.trophies.some(x=>!x.done&&isBase(x)));
+  const L=heads(owned()).filter(g=>g.status!=='plat'&&g.trophies.length&&g.trophies.some(x=>!x.done&&isBase(x)));
   const last=g=>{const p=ptOf(g);return Math.max(p&&p.l?Date.parse(p.l):0,Date.parse(g.psnUpdated||'')||0,g.updated||0)};
   L.sort((a,b)=>(b.status==='corso')-(a.status==='corso')||last(b)-last(a));
   const out=[];
@@ -329,16 +338,16 @@ function openTrophy(id){
 
 /* ---------- statistiche ---------- */
 function renderStats(){
-  const L=owned(),el=$('#vStat');
+  const A=owned(),L=heads(A),el=$('#vStat'); // A: ogni lista trofei; L: un gioco solo per PS4 e PS5
   if(!L.length){el.morph='<div class="empty"><h3>Ancora nessun dato</h3><p>Collega il PSN o aggiungi un gioco: qui vedrai i tuoi progressi.</p></div>';return}
-  const pl=L.filter(g=>g.status==='plat').length;
-  const tot=L.reduce((a,g)=>a+psnEarned(g),0);
+  const pl=A.filter(g=>g.status==='plat').length;
+  const tot=A.reduce((a,g)=>a+psnEarned(g),0);
   const left=L.filter(g=>g.status!=='plat').reduce((a,g)=>a+Math.max(0,g.hours-playedH(g)),0);
   const ptL=L.map(g=>[g,ptOf(g)]).filter(x=>x[1]&&x[1].s>0).sort((a,b)=>b[1].s-a[1].s),ptTot=ptL.reduce((a,x)=>a+x[1].s,0);
   const topP=ptL.slice(0,8).map(([g,pt])=>`<button class="br brl" data-a="open" data-id="${esc(g.id)}" aria-label="Apri ${esc(g.title)}"><span class="t">${esc(g.title)}</span><span class="bar"><i style="width:${Math.round(pt.s/ptL[0][1].s*100)}%"></i></span><em>${Math.round(pt.s/3600)} h ›</em></button>`).join('');
   const platPt=ptL.filter(x=>x[0].status==='plat'),avgPlat=platPt.length?Math.round(platPt.reduce((a,x)=>a+x[1].s,0)/platPt.length/3600):0;
   const cand=L.filter(g=>g.status!=='plat'&&cnt(g)[1]).sort((a,b)=>prog(b)-prog(a))[0];
-  const tcount=k=>{let d=0,t=0;const map={platino:'platinum',oro:'gold',argento:'silver',bronzo:'bronze'}[k];for(const g of L){if(g.np){t+=+(g.defined||{})[map]||0;d+=+(g.earned||{})[map]||0}else{const a=g.trophies.filter(x=>x.type===k);t+=a.length;d+=a.filter(x=>x.done).length}}return [d,t]};
+  const tcount=k=>{let d=0,t=0;const map={platino:'platinum',oro:'gold',argento:'silver',bronzo:'bronze'}[k];for(const g of A){if(g.np){t+=+(g.defined||{})[map]||0;d+=+(g.earned||{})[map]||0}else{const a=g.trophies.filter(x=>x.type===k);t+=a.length;d+=a.filter(x=>x.done).length}}return [d,t]};
   const byT=Object.keys(TY).map(k=>{const [d,t]=tcount(k);return `<div class="br"><span class="t"><i class="dot t-${k}"></i>${TY[k]}</span><span class="bar"><i style="width:${t?d/t*100:0}%"></i></span><em>${d}/${t}</em></div>`}).join('');
   const byG=[...L].filter(g=>g.status!=='plat'&&prog(g)>0).sort((a,b)=>prog(b)-prog(a)).slice(0,15).map(g=>`<button class="br brl" data-a="open" data-id="${esc(g.id)}" aria-label="Apri ${esc(g.title)}"><span class="t">${esc(g.title)}</span><span class="bar"><i style="width:${prog(g)}%"></i></span><em>${prog(g)}% ›</em></button>`).join('');
   let nx='';
@@ -350,7 +359,7 @@ function renderStats(){
   ${nx}
   <div class="box"><h3>Trofei per tipo</h3>${byT}</div>
   ${ptTot?`<div class="box"><h3>Ore di gioco</h3><div class="kp" style="margin:0 0 10px"><div><b>${Math.round(ptTot/3600).toLocaleString('it-IT')}</b><span>ore in totale</span></div><div><b>${avgPlat||'–'}</b><span>ore medie per platino</span></div><div><b>${ptL.length}</b><span>giochi con ore</span></div></div>${topP}</div>`:''}
-  ${byG?`<div class="box"><h3>Platini in corso</h3>${byG}</div>`:''}`+statsExtra(L);
+  ${byG?`<div class="box"><h3>Platini in corso</h3>${byG}</div>`:''}`+statsExtra(A);
   syncBadges();
 }
 
@@ -380,7 +389,7 @@ function badgeCtx(){
     const ds=g.trophies.filter(x=>x.done&&x.date).map(x=>Date.parse(x.date)).filter(Boolean);
     if(p&&p.date&&ds.length){const d=(Date.parse(p.date)-Math.min(...ds))/86400000;if(fastest==null||d<fastest)fastest=d}
   }
-  const hs=L.map(g=>{const p=ptOf(g);return p?p.s/3600:0});
+  const hs=heads(L).map(g=>{const p=ptOf(g);return p?p.s/3600:0});
   return {plat:s?s.plat:pl.length,total:s?s.total:L.reduce((a,g)=>a+psnEarned(g),0),rarest,fastest,maxH:Math.max(0,...hs),totH:hs.reduce((a,b)=>a+b,0),verified:!!(auth&&auth.user.verified),platGames:pl};
 }
 function myBadges(){const c=badgeCtx();return BADGES.map(b=>({...b,on:!!b.t(c)}))}
@@ -408,7 +417,7 @@ function statsExtra(L){
 }
 async function makeWrapped(){
   $('#miscBody').innerHTML='<i class="grab"></i><h2>Preparo l\'immagine…</h2><span class="bar"><i class="run"></i></span>';$('#miscSheet').hidden=false;
-  const L=owned(),c=badgeCtx(),s=auth&&auth.stats;
+  const L=heads(owned()),c=badgeCtx(),s=auth&&auth.stats;
   const W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
   try{await document.fonts.load('700 80px "Saira Condensed"');await document.fonts.load('600 40px Figtree')}catch(e){}
   const bg=x.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#0b2a6b');bg.addColorStop(.55,'#070d22');bg.addColorStop(1,'#05070f');x.fillStyle=bg;x.fillRect(0,0,W,H);

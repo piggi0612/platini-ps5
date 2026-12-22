@@ -199,7 +199,7 @@ function chSuggest(){
   const qq=fold(inp.value);
   if(qq.length<2){el.hidden=true;el.innerHTML='';inp.setAttribute('aria-expanded','false');return}
   const words=qq.split(' '),match=f=>words.every(w=>f.includes(w));
-  const own=list().filter(g=>g.np&&match(fold(g.title))).sort((a,b)=>a.title.length-b.title.length).slice(0,5).map(g=>g.title);
+  const own=heads(list()).filter(g=>g.np&&match(fold(g.title))).sort((a,b)=>a.title.length-b.title.length).slice(0,5).map(g=>g.title);
   const seen=new Set(own.map(fold));
   let more=[];
   if(cat){for(const [n,f] of cat){if(seen.has(f)||!match(f))continue;more.push([f.startsWith(qq)?0:1,n.length,n])}more.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);more=more.slice(0,8-own.length).map(x=>x[2])}

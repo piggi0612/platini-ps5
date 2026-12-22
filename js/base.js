@@ -65,6 +65,38 @@ function cnt(g){
   return [0,0];
 }
 function prog(g){const [d,t]=cnt(g);return t?Math.round(d/t*100):0}
+/* ---------- versioni PS4 e PS5 dello stesso gioco ----------
+   Sul PSN sono due liste di trofei separate: restano separate nei dati, ma nell'app sono un gioco solo. */
+const verKeys=new Map();
+function verKey(t){
+  let k=verKeys.get(t);
+  if(k==null){k=fold(String(t||'').replace(/[™®©]/g,'')).replace(/\b(ps ?[45]|playstation ?[45])( edition)?\b/g,' ').replace(/^(trofei|trophies)( di| per| of)? /,'').replace(/\s+/g,' ').trim();verKeys.set(t,k)}
+  return k;
+}
+// stesso titolo ma trofei diversi (per esempio originale e remake) = giochi diversi
+function sameGame(a,b){
+  if(!a.trophies.length||!b.trophies.length)return true;
+  const [x,y]=a.trophies.length<b.trophies.length?[a,b]:[b,a],N=new Set(y.trophies.map(t=>fold(t.name)));
+  return x.trophies.filter(t=>N.has(fold(t.name))).length>=x.trophies.length/2;
+}
+// gruppi di versioni: la prima è quella più avanti (platinata, poi percentuale più alta)
+function families(){
+  const by=new Map(),out=[];
+  for(const g of list()){
+    if(!g.np||g.status==='desideri'){out.push([g]);continue}
+    const k=verKey(g.title)||g.id,A=by.get(k)||[];by.set(k,A);
+    const f=A.find(f=>sameGame(f[0],g));
+    if(f)f.push(g);else{const n=[g];A.push(n);out.push(n)}
+  }
+  for(const f of out)if(f.length>1)f.sort((a,b)=>((b.status==='plat')-(a.status==='plat'))||prog(b)-prog(a)||String(b.psnUpdated||'').localeCompare(String(a.psnUpdated||'')));
+  return out;
+}
+const vers=g=>families().find(f=>f.includes(g))||[g];
+const heads=L=>{const H=new Set(families().map(f=>f[0]));return L.filter(g=>H.has(g))};
+// nome senza "PlayStation 4 Edition", solo quando le versioni sono unite
+const verTitle=(g,f)=>f.length<2?g.title:g.title.replace(/\s*[:–-]?\s*\(?\b(PlayStation\s*®?\s*[45]|PS[45])(?![0-9])(\s+Edition)?\)?/gi,'').trim()||g.title;
+const platOrd=p=>({PS5:0,PS4:1}[p]??2);
+const verPlat=f=>[...new Set(f.flatMap(g=>String(g.platform||'').split(',')).filter(Boolean))].sort((a,b)=>platOrd(a)-platOrd(b)).join(' · ');
 const setSync=(t,err)=>{const e=$('#sync');e.textContent=t||'';e.className=err?'err':''};
 const fmtRate=r=>r.toLocaleString('it-IT',{maximumFractionDigits:r<1?2:1});
 const fmtDate=d=>new Date(d).toLocaleDateString('it-IT',{day:'numeric',month:'short',year:'numeric'});

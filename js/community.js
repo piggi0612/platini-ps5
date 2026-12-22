@@ -325,7 +325,7 @@ function renderClass(){
     const G=soc.group;
     if(!G){el.morph=seg+'<p class="empty">Carico il gruppo…</p>';return}
     const share=`Entra nel mio gruppo "${G.name}" su Platini! Vai su https://platini-ps5.vercel.app › Community › Sfide › Entra in un gruppo, codice: ${G.code}`;
-    const myNp=list().filter(g=>g.np).sort((a,b)=>a.title.localeCompare(b.title,'it'));
+    const myNp=heads(list()).filter(g=>g.np).sort((a,b)=>a.title.localeCompare(b.title,'it'));
     el.morph=seg+`<button class="back" data-a="gback">‹ I miei gruppi</button>
     <div class="box"><h3>${esc(G.name)}${G.public?' <span class="pill">🌍 pubblico</span>':''}</h3>${G.owner?`<button class="btn ghost sm" data-a="gpub" style="margin-bottom:8px">${G.public?'Rendilo privato (solo con codice)':'🌍 Rendilo pubblico'}</button>`:''}<p class="hint">Codice invito</p><div class="codebig">${esc(G.code)}</div><button class="btn" data-a="copy" data-v="${esc(share)}">Copia l'invito da mandare agli amici</button></div>
     <h3 class="sec">Classifica del gruppo</h3><div class="lb">${G.members.map((s,i)=>lrow(s,i,meAcc)).join('')}</div>

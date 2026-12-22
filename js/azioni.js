@@ -11,6 +11,7 @@ document.addEventListener('click',async e=>{
   if(a!=='rmredo'&&a!=='rmdel')rmAsk=null;
   if(a==='filt'){filt=v;renderList()}
   else if(a==='open'){$('#miscSheet').hidden=true;open=b.dataset.id;tab='trofei';tf='tutti';go('det')}
+  else if(a==='ver'){if(games[b.dataset.id]){open=b.dataset.id;delAsk=false;renderDet()}}
   else if(a==='back')go('giochi');
   else if(a==='nav'){go(v);if(v==='classifica'&&auth)loadSummary()}
   else if(a==='new')openSheet();
@@ -144,7 +145,7 @@ document.addEventListener('click',async e=>{
     autoStatus(g);upd(g);renderDet();
   }
   else if(a==='dell'){g.links=g.links.filter(l=>l.id!==b.dataset.t);upd(g);renderDet()}
-  else if(a==='delg'){if(!delAsk){delAsk=true;renderDet()}else{delAsk=false;delete games[g.id];save();markDirty(g.id);open=null;go('giochi')}}
+  else if(a==='delg'){if(!delAsk){delAsk=true;renderDet()}else{delAsk=false;for(const x of vers(g)){delete games[x.id];markDirty(x.id)}save();open=null;go('giochi')}}
 });
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){for(const s of ['#sheet','#loginSheet','#trSheet','#miscSheet'])$(s).hidden=true}
@@ -246,6 +247,8 @@ document.addEventListener('change',e=>{
   else if(f==='played')g[f]=Math.max(0,Math.round(+e.target.value||0));
   else if(f==='title'){if(!g.title.trim())g.title='Senza titolo'}
   else return;
+  // stato, priorità e "online" valgono per il gioco, quindi anche per l'altra versione
+  if(['status','prio','online'].includes(f))for(const x of vers(g)){if(x===g)continue;x.prio=g.prio;x.online=g.online;if(f==='status'&&x.status!=='plat'&&!['plat','desideri'].includes(g.status)){x.status=g.status;x.statusSet=true}upd(x)}
   upd(g);renderDet();
 });
 for(const id of ['#sheet','#loginSheet','#trSheet','#miscSheet'])$(id).addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.hidden=true});
