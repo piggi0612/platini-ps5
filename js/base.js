@@ -54,7 +54,7 @@ const sumC=c=>c?(+c.bronze||0)+(+c.silver||0)+(+c.gold||0)+(+c.platinum||0):0;
 const isBase=x=>!x.group||x.group==='default';
 const base=g=>g.trophies.filter(isBase);
 const extOf=g=>{const m=/^(st|xb|ra):/.exec(g.id||'');return m?{st:'steam',xb:'xbox',ra:'ra'}[m[1]]:null};
-const PLAT_LBL={psn:'PlayStation',steam:'Steam',xbox:'Xbox',ra:'Retro',manual:'A mano'};
+const PLAT_LBL={psn:'PlayStation',steam:'Steam',xbox:'Xbox',ra:'Retro',manual:'Aggiunti da te'};
 const srcOf=g=>g.np?'psn':extOf(g)||'manual';
 const shareKey=g=>g.np||(extOf(g)?g.id:null);
 const stale=g=>(!!g.np||!!extOf(g))&&!g.trophies.length;
@@ -127,6 +127,7 @@ function norm0(g,id){
     guide:g.guide&&typeof g.guide==='object'?g.guide:null,groups:Array.isArray(g.groups)?g.groups.map(x=>({id:String(x.id),name:String(x.name||''),icon:String(x.icon||'')})):[],
     cmiss:Array.isArray(g.cmiss)?g.cmiss.map(String):null,cmu:Array.isArray(g.cmu)?g.cmu.map(String):null,
     rmap:cleanRmap(g.rmap),
+    cat:g.cat&&typeof g.cat==='object'?{src:g.cat.src==='steam'?'steam':'psn',id:String(g.cat.id||''),platform:String(g.cat.platform||'')}:null,catNo:+g.catNo||0,cdone:Array.isArray(g.cdone)?g.cdone.map(String):null,
     tv:+g.tv||0,created:+g.created||Date.now(),updated:+g.updated||0};
 }
 
@@ -194,6 +195,9 @@ async function api(path,opts={}){
 const dirty=new Set();let pushT=null;
 function markDirty(id){if(!auth)return;dirty.add(id);clearTimeout(pushT);pushT=setTimeout(pushCloud,1500)}
 function overlay(g){
+  // i trofei del catalogo non si salvano nei dati personali: bastano quelli segnati
+  if(!g.np&&g.cat)return {...g,trophies:[],groups:[],guide:null,cdone:g.trophies.length?g.trophies.filter(x=>x.done).map(x=>x.id):g.cdone,
+    cmiss:g.trophies.length?g.trophies.filter(x=>x.miss).map(x=>x.id):g.cmiss,cmu:g.trophies.length?g.trophies.filter(x=>x.mu).map(x=>x.id):g.cmu};
   if(!g.np)return {...g,trophies:g.trophies,guide:null};
   return {np:g.np,title:g.title,status:g.status,statusSet:g.statusSet,diff:g.diff,diffSet:g.diffSet,hours:g.hours,played:g.played,prio:g.prio,online:g.online,notes:g.notes,nvis:g.nvis,tnotes:g.tnotes,links:g.links,rmap:g.rmap||null,
     cmiss:g.trophies.length?g.trophies.filter(x=>x.miss).map(x=>x.id):(g.cmiss||[]),cmu:g.trophies.length?g.trophies.filter(x=>x.mu).map(x=>x.id):(g.cmu||[]),updated:g.updated};
@@ -338,7 +342,7 @@ async function syncTitles(){
       let g=games[id];
       if(!g){
         const m=byName[fold(t.name)];
-        if(m){delete games[m.id];g=m;g.id=id;dirty.add(m.id)}
+        if(m){delete games[m.id];if(m.cat&&m.cat.id!==t.np)m.trophies=[];m.cat=null;m.cdone=null;m.guide=null;g=m;g.id=id;dirty.add(m.id)}
         else{g=norm({title:t.name,status:'dafare',prio:2},id);nuovi++}
       }
       Object.assign(g,{np:t.np,svc:t.svc,icon:t.icon||g.icon,platform:t.platform,progress:+t.progress||0,defined:t.defined,earned:t.earned,psnUpdated:t.updated});
@@ -351,6 +355,28 @@ async function syncTitles(){
   }catch(e){setSync(e.message,1)}
   busy=false;render();syncPlaytime();checkNewPlats();
   loadAllInBackground();syncStats();syncAllExt();
+}
+/* ---------- trofei dal catalogo del sito, per i giochi non ancora avviati ---------- */
+const isMine=g=>!g.np&&!extOf(g);
+async function syncCat(g,force){
+  if(!isMine(g)||!auth||loading[g.id])return;
+  if(g.trophies.length&&!g.cat)return; // liste scritte a mano in passato: non si toccano
+  if(!force&&(g.trophies.length||Date.now()-g.catNo<86400000))return;
+  loading[g.id]={state:'run'};if(view==='det'&&open===g.id)renderDet();
+  try{
+    const r=await api('/api/titles?action=catalog&name='+encodeURIComponent(g.title));
+    const g2=games[g.id];if(!g2){delete loading[g.id];return}
+    if(r.found){
+      const same=!g2.cat||g2.cat.id===r.id,ids=(f,k)=>new Set(!same?[]:g2.trophies.length?g2.trophies.filter(x=>x[f]).map(x=>x.id):(g2[k]||[]));
+      const done=ids('done','cdone'),miss=ids('miss','cmiss'),mu=ids('mu','cmu'),dates=new Map(g2.trophies.map(x=>[x.id,x.date]));
+      g2.trophies=r.trophies.map(x=>{const id=String(x.id);return {id,name:x.name,nameEn:x.nameEn||'',desc:x.desc||'',type:PT[x.type]||'bronzo',miss:miss.has(id),mu:mu.has(id),done:done.has(id),date:done.has(id)?dates.get(id)||null:null,rate:x.rate,hidden:!!x.hidden,group:x.group||'default',icon:x.icon||''}});
+      g2.groups=(r.groups||[]).map(x=>({id:String(x.id),name:String(x.name||''),icon:String(x.icon||'')}));
+      g2.cat={src:r.src,id:r.id,platform:r.platform};g2.catNo=0;g2.cdone=null;g2.cmiss=null;g2.cmu=null;
+      if(!g2.diff)autoDiff(g2);
+    }else g2.catNo=Date.now();
+    save();delete loading[g.id];
+  }catch(e){loading[g.id]={state:'err',msg:e.message}}
+  if(view==='det'&&open===g.id)renderDet();else if(view==='giochi')renderList();
 }
 async function syncTrophies(g,force,quiet){
   if(!g.np||!psn||loading[g.id])return;

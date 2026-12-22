@@ -225,6 +225,7 @@ export default async function handler(req, res) {
       const psn = psnOf(user);
       if (psn && (await cmd("GET", "extuser:psn:" + psn.id)) === accountId) await cmd("DEL", "extuser:psn:" + psn.id);
       await cmd("DEL", "pic:" + accountId);
+      await cmd("HDEL", "catseen", accountId);
       if (user.onlineId && (await cmd("GET", nameKey(user.onlineId))) === accountId) await cmd("DEL", nameKey(user.onlineId));
       for (const b of ["board", "board:all", ...PLATFORMS.map((p) => "board:" + p)]) await cmd("ZREM", b, accountId);
       return send(res, 200, { ok: true });
@@ -274,6 +275,7 @@ export default async function handler(req, res) {
       }
       await cmd("SET", "extuser:psn:" + pend.id, accountId);
       await cmd("DEL", "vpend:" + accountId);
+      await cmd("HDEL", "catseen", accountId);
       const avatar = pickAvatar(profile);
       const updated = { ...user, psn: { id: pend.id, name: profile.onlineId, avatar, verified: true }, verified: true, verifiedAt: Date.now(), avatar: user.pic ? user.avatar : avatar };
       await setJSON("puser:" + accountId, updated);
