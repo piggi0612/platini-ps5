@@ -29,7 +29,7 @@ const rsum = (r, me) => Object.fromEntries(Object.entries(r || {}).map(([e, ids]
 async function authors(ids) {
   const u = [...new Set(ids)];
   const st = await mgetJSON(u.map((id) => "stats:" + id));
-  return Object.fromEntries(u.map((id, i) => [id, { onlineId: (st[i] && st[i].onlineId) || "?", avatar: (st[i] && st[i].avatar) || "", verified: !!(st[i] && st[i].verified) }]));
+  return Object.fromEntries(u.map((id, i) => [id, { onlineId: (st[i] && st[i].onlineId) || "?", avatar: (st[i] && st[i].avatar) || "", verified: !!(st[i] && st[i].verified), ban: !!(st[i] && st[i].ban) }]));
 }
 
 async function loadPost(id) {
@@ -50,9 +50,10 @@ export default async function handler(req, res) {
       const cat = CATS[req.query.cat] ? String(req.query.cat) : "";
       const off = Math.max(0, Math.min(2000, +req.query.offset || 0));
       const ids = (await cmd("ZREVRANGE", cat ? "fposts:" + cat : "fposts", off, off + 29)) || [];
-      const posts = (await mgetJSON(ids.map((id) => "fpost:" + id))).filter(Boolean).filter((p) => !p.hidden || p.by === me);
+      const found = (await mgetJSON(ids.map((id) => "fpost:" + id))).filter(Boolean).filter((p) => !p.hidden || p.by === me);
+      const who = await authors(found.map((p) => p.by));
+      const posts = found.filter((p) => !who[p.by].ban);
       const counts = posts.length ? await pipe(posts.map((p) => ["HLEN", "fpc:" + p.id])) : [];
-      const who = await authors(posts.map((p) => p.by));
       return send(res, 200, {
         cats: CATS,
         more: ids.length === 30,
@@ -83,9 +84,10 @@ export default async function handler(req, res) {
       }
       list.sort((a, b) => a.at - b.at);
       const who = await authors([p.by, ...list.map((c) => c.by)]);
+      if (who[p.by].ban) throw new PsnError("not_found", "Questo post non esiste più.", 404);
       return send(res, 200, {
         post: { id: p.id, title: p.title, cat: p.cat, text: p.text, by: p.by, ...who[p.by], at: p.at, reactions: rsum(p.r, me), mine: p.by === me, hidden: !!p.hidden },
-        comments: list.map((c) => ({ id: c.id, text: c.text, by: c.by, ...who[c.by], at: c.at, reactions: rsum(c.r, me), mine: c.by === me, canDelete: c.by === me || p.by === me })),
+        comments: list.filter((c) => !who[c.by].ban).map((c) => ({ id: c.id, text: c.text, by: c.by, ...who[c.by], at: c.at, reactions: rsum(c.r, me), mine: c.by === me, canDelete: c.by === me || p.by === me })),
       });
     }
 

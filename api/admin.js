@@ -3,12 +3,15 @@
 //  GET  ?action=home                → segnalazioni, iscritti, numeri, stato del sito
 //  POST ?action=done   { id }       → segnalazione vista: sparisce dall'elenco
 //  POST ?action=remove { id }       → cancella il contenuto segnalato (post, risposta o nota condivisa)
+//  POST ?action=suspend { account, reason } → sospende un account; restore { account } lo riattiva
+//  POST ?action=erase  { account, name }    → cancella un account per sempre (il nome serve a essere sicuri che sia quello giusto)
 // Non legge mai chat private né note personali.
 import crypto from "node:crypto";
 import { getAuth, send, fail, PsnError } from "../lib/psn.js";
 import { cmd, pipe, getJSON, mgetJSON } from "../lib/db.js";
 import { requireUser, isAdmin, psnOf, publicStats } from "../lib/session.js";
-import { parse, deletePost } from "../lib/community.js";
+import { parse, deletePost, cleanText } from "../lib/community.js";
+import { deleteAccount, suspendAccount, restoreAccount } from "../lib/account.js";
 import * as X from "../lib/ext.js";
 
 const rid = (raw) => crypto.createHash("sha256").update(String(raw)).digest("hex").slice(0, 16);
@@ -66,8 +69,8 @@ async function groupsCount() {
 }
 
 async function home() {
-  const [reps, ids] = await Promise.all([loadReports(), cmd("ZREVRANGE", "board:all", 0, 199)]);
-  const list = ids || [];
+  const [reps, ids, banned] = await Promise.all([loadReports(), cmd("ZREVRANGE", "board:all", 0, 199), cmd("SMEMBERS", "banned")]);
+  const list = [...new Set([...(banned || []), ...(ids || [])])]; // prima chi è sospeso
   const [cont, users, stats, links, counts, groups, services] = await Promise.all([
     Promise.all(reps.map((x) => content(x.r).catch(() => null))),
     mgetJSON(list.map((id) => "puser:" + id)),
@@ -109,10 +112,10 @@ async function home() {
           s = publicStats(stats[i]);
         if (!u) return null;
         const psn = psnOf(u);
-        return { accountId: id, onlineId: u.onlineId, avatar: u.avatar || "", since: u.since || null, plat: s ? s.plat : 0, total: s ? s.total : 0, updated: s ? s.updated : null, links: [...(psn ? ["psn"] : []), ...(links[i] || [])] };
+        return { accountId: id, onlineId: u.onlineId, avatar: u.avatar || "", since: u.since || null, plat: s ? s.plat : 0, total: s ? s.total : 0, updated: s ? s.updated : null, links: [...(psn ? ["psn"] : []), ...(links[i] || [])], me: isAdmin(id) || undefined, ban: u.ban || undefined };
       })
       .filter(Boolean),
-    numbers: { users: +counts[0] || 0, posts: +counts[1] || 0, groups, catalog: +counts[2] || 0 },
+    numbers: { users: (+counts[0] || 0) + (banned || []).length, posts: +counts[1] || 0, groups, catalog: +counts[2] || 0 },
     services,
     cron: parse(counts[3]),
   };
@@ -124,6 +127,21 @@ export default async function handler(req, res) {
     if (!isAdmin(accountId)) throw new PsnError("not_found", "Questa pagina non esiste.", 404);
     const action = String(req.query.action || "home");
     if (req.method === "GET" && action === "home") return send(res, 200, await home());
+    if (req.method === "POST" && ["suspend", "restore", "erase"].includes(action)) {
+      const b = req.body || {};
+      const target = String(b.account || "");
+      if (!okId(target)) throw new PsnError("bad", "Account non valido.", 400);
+      if (isAdmin(target)) throw new PsnError("self", "Questo è il tuo account: da qui non si può toccare.", 400);
+      const user = await getJSON("puser:" + target);
+      if (!user) throw new PsnError("gone", "Questo account non esiste più.", 404);
+      if (action === "suspend") await suspendAccount(target, user, cleanText(b.reason, 200).replace(/\n/g, " "));
+      else if (action === "restore") await restoreAccount(target, user);
+      else {
+        if (cleanText(b.name, 40) !== String(user.onlineId)) throw new PsnError("name", "Il nome scritto non corrisponde: l'account non è stato cancellato.", 400);
+        await deleteAccount(target, user);
+      }
+      return send(res, 200, { ok: true });
+    }
     if (req.method !== "POST" || !["done", "remove"].includes(action)) throw new PsnError("bad_action", "Azione non valida.", 400);
 
     const id = String((req.body || {}).id || "");
