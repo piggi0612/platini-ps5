@@ -5,6 +5,7 @@
 import { send, fail, PsnError } from "../lib/psn.js";
 import { getJSON, setJSON } from "../lib/db.js";
 import { requireUser, refreshStats, publicStats } from "../lib/session.js";
+import { announcePlats } from "../lib/community.js";
 
 const MAX_BYTES = 900_000;
 
@@ -32,6 +33,7 @@ export default async function handler(req, res) {
 
     if (req.method === "POST" && req.query.action === "sync") {
       const stats = await refreshStats(accountId);
+      await announcePlats(accountId, stats).catch((e) => console.error("platini", accountId, e && e.message));
       return send(res, 200, { stats: publicStats(stats) });
     }
 

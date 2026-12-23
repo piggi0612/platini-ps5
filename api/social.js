@@ -12,7 +12,7 @@ import { send, fail, PsnError } from "../lib/psn.js";
 import { cmd, pipe, getJSON, setJSON, mgetJSON } from "../lib/db.js";
 import { requireUser, refreshStats, publicStats, ensureBoards, PLATFORMS } from "../lib/session.js";
 import { notifyMany } from "../lib/notify.js";
-import { challengeRows, pubIndex, METRICS } from "../lib/community.js";
+import { challengeRows, pubIndex, METRICS, trBase, needBase } from "../lib/community.js";
 
 const STALE = 30 * 60 * 1000;
 const EMOJIS = ["👍", "🔥", "😂", "🏆", "😮", "💪"];
@@ -155,8 +155,9 @@ export default async function handler(req, res) {
         if (c.type !== "tr" || (c.ends && Date.now() > c.ends)) continue;
         c.base = c.base || {};
         g.members.forEach((id, i) => {
-          if (!c.base[id] && stats[i]) {
-            c.base[id] = { points: stats[i].points || 0, gold: stats[i].gold || 0, total: stats[i].total || 0 };
+          // solo con dati appena letti: altrimenti conterebbero anche trofei presi prima della sfida
+          if (needBase(c.base[id], stats[i]) && Date.now() - (stats[i].updated || 0) <= STALE) {
+            c.base[id] = trBase(stats[i]);
             snap = true;
           }
         });
@@ -379,14 +380,15 @@ export default async function handler(req, res) {
         const metric = METRICS[body.metric] ? body.metric : "points";
         const tdays = Math.min(60, Math.max(1, Math.round(+body.days || 7)));
         let stats = await mgetJSON(g.members.map((id) => "stats:" + id));
-        const old = g.members.filter((id, i) => !stats[i] || Date.now() - (stats[i].updated || 0) > STALE).slice(0, 6);
+        const old = g.members.filter((id, i) => !stats[i] || Date.now() - (stats[i].updated || 0) > STALE).slice(0, 15);
         if (old.length) {
           await Promise.all(old.map((id) => refreshStats(id).catch(() => null)));
           stats = await mgetJSON(g.members.map((id) => "stats:" + id));
         }
         const base = {};
         g.members.forEach((id, i) => {
-          if (stats[i]) base[id] = { points: stats[i].points || 0, gold: stats[i].gold || 0, total: stats[i].total || 0 };
+          const b = trBase(stats[i]);
+          if (b && Date.now() - (stats[i].updated || 0) <= STALE) base[id] = b;
         });
         const label = { points: "Più punti trofeo", gold: "Più trofei d'oro", total: "Più trofei" }[metric];
         g.challenges.unshift({ id: crypto.randomBytes(5).toString("hex"), type: "tr", metric, name: `${label} in ${tdays} giorn${tdays === 1 ? "o" : "i"}`, icon: "", by: accountId, created: Date.now(), ends: Date.now() + tdays * 86400000, base });

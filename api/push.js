@@ -11,7 +11,7 @@ import { send, fail, PsnError } from "../lib/psn.js";
 import { cmd, pipe, getJSON, setJSON, mgetJSON } from "../lib/db.js";
 import { requireUser, refreshStats, ensureBoards } from "../lib/session.js";
 import { vapid, notify, notifyMany, CATS } from "../lib/notify.js";
-import { challengeRows, friendSync } from "../lib/community.js";
+import { challengeRows, friendSync, announcePlats } from "../lib/community.js";
 
 
 const hash = (s) => crypto.createHash("sha256").update(String(s)).digest("hex").slice(0, 32);
@@ -80,18 +80,8 @@ async function cron(req) {
     const id = ids[(cur + done) % n];
     done++;
     try {
-      const prev = await getJSON("stats:" + id);
       const st = await refreshStats(id);
-      // nuovi platini: lo diciamo agli amici
-      if (prev && prev.titles) {
-        const fresh = Object.entries(st.titles).filter(([np, t]) => t[2] && !(prev.titles[np] && prev.titles[np][2]));
-        if (fresh.length) {
-          const raw = (await cmd("HGETALL", "fr:" + id)) || [];
-          const friends = raw.filter((_, i) => i % 2 === 0);
-          const names = fresh.map(([, t]) => t[0]).slice(0, 3).join(", ");
-          await notifyMany(friends, id, "amici", { title: "🏆 Nuovo platino!", body: `${st.onlineId} ha platinato ${names}`, url: "/?v=user&id=" + id, tag: "plat-" + id });
-        }
-      }
+      await announcePlats(id, st); // nuovi platini: lo diciamo agli amici
       const last = +(await cmd("GET", "psnfsync:" + id)) || 0;
       if (Date.now() - last > 20 * 3600 * 1000) await friendSync(id).catch(() => null);
       for (const c of (await cmd("SMEMBERS", "ugroups:" + id)) || []) groups.add(c);
