@@ -136,7 +136,7 @@ function seenNew(g){
    setPg: '' = profilo, 'menu' = elenco, altrimenti la pagina aperta */
 let setPg='';
 const SETP={account:'Account',collegati:'Account collegati',aspetto:'Aspetto',notifiche:'Notifiche',installa:"Installa l'app",backup:'Backup',aiuto:'Aiuto e privacy'};
-function setGo(p){setPg=p;xUnAsk=null;renderProf();window.scrollTo(0,0)}
+function setGo(p){const su=!p||(p==='menu'&&!!SETP[setPg]);setPg=p;xUnAsk=null;renderProf();play($('#vProf'),su?'a-back':'a-fwd');window.scrollTo(0,0)}
 function linkedNames(){
   if(!auth)return [];
   const P=auth.user.psn,L=P?[`PlayStation${P.verified?'':' (da verificare)'}`]:[];
