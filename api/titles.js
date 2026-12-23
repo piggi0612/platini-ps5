@@ -1,6 +1,6 @@
 // /api/titles?accountId=123  →  { titles: [...] }  tutti i giochi con trofei del profilo
 import { getUserTitles } from "psn-api";
-import { getAuth, send, fail, LANG, PsnError } from "../lib/psn.js";
+import { getAuth, send, fail, LANG, PsnError, psnOk } from "../lib/psn.js";
 import { requireUser } from "../lib/session.js";
 import playtime from "../lib/h-playtime.js";
 import profile from "../lib/h-profile.js";
@@ -35,7 +35,7 @@ export default async function handler(req, res) {
     const titles = [];
     let offset = 0;
     for (let page = 0; page < 8; page++) {
-      const r = await getUserTitles(auth, accountId, { limit: 800, offset, ...LANG });
+      const r = psnOk(await getUserTitles(auth, accountId, { limit: 800, offset, ...LANG }));
       for (const t of r.trophyTitles || []) {
         titles.push({
           np: t.npCommunicationId,

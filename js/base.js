@@ -176,7 +176,7 @@ function load(){
   games=readGames(gkey());ptLoad();
   if(auth&&!Object.keys(games).length){const old=readGames(LS);if(Object.keys(old).length){games=old;save();try{localStorage.removeItem(LS)}catch(e){}}}
 }
-function switchProfile(next){
+function switchProfile(next){psnNo='';
   save();psn=next;ownerId=auth?auth.user.accountId:null;
   try{next?localStorage.setItem(LP,JSON.stringify(next)):localStorage.removeItem(LP)}catch(e){}
   games=readGames(gkey());ptLoad();
@@ -211,7 +211,7 @@ async function api(path,opts={}){
   let r;try{r=await fetch(path,{method:opts.method||(opts.body?'POST':'GET'),headers:h,body:opts.body?JSON.stringify(opts.body):undefined})}catch(e){throw new Error('Nessuna connessione a internet.')}
   let j={};try{j=await r.json()}catch(e){}
   if(r.status===401&&auth){logoutLocal();render()}
-  if(!r.ok)throw new Error(j.message||'Il server non ha risposto. Riprova tra poco.');
+  if(!r.ok)throw Object.assign(new Error(j.message||'Il server non ha risposto. Riprova tra poco.'),{code:j.error});
   return j;
 }
 
@@ -353,6 +353,7 @@ async function connect(user){
   switchProfile({user:p.onlineId,accountId:p.accountId,avatar:p.avatar,last:prev?prev.last:0});
   render();await syncTitles();
 }
+let psnNo=''; // perché l'elenco è vuoto: 'hid' trofei nascosti, 'zero' nessun gioco
 async function syncTitles(){
   if(!psn){if(auth){syncAllExt();syncStats()}return}
   if(busy)return;
@@ -362,6 +363,7 @@ async function syncTitles(){
     const acc=psn.accountId;
     const {titles}=await api('/api/titles?accountId='+encodeURIComponent(acc));
     if(!psn||psn.accountId!==acc){busy=false;return}
+    psnNo=titles.length?'':'zero';
     let nuovi=0,tolti=0,presi=0;
     const mine=new Set(titles.map(t=>'np:'+t.np));
     for(const id in games)if(games[id].np&&!mine.has(id)){delete games[id];tolti++}
@@ -384,7 +386,7 @@ async function syncTitles(){
     psn.last=Date.now();try{localStorage.setItem(LP,JSON.stringify(psn))}catch(e){}
     save();
     setSync(`Aggiornato dal PSN alle ${new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}${nuovi?` · ${nuovi} giochi nuovi`:''}${tolti?` · tolti ${tolti} giochi di un altro profilo`:''}`);
-  }catch(e){setSync(e.message,1)}
+  }catch(e){if(e.code==='private')psnNo='hid';setSync(e.message,1)}
   busy=false;render();syncPlaytime();checkNewPlats();
   loadAllInBackground();syncStats(novita);syncAllExt();
 }

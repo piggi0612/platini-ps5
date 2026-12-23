@@ -1,7 +1,7 @@
 // /api/trophies?accountId=123&np=NPWR12345_00&svc=trophy2
 //   →  { trophies: [...] }  lista completa dei trofei del gioco, con quelli già ottenuti
 import { getTitleTrophies, getUserTrophiesEarnedForTitle, getTitleTrophyGroups } from "psn-api";
-import { getAuth, send, fail, LANG, PsnError } from "../lib/psn.js";
+import { getAuth, send, fail, LANG, PsnError, psnOk } from "../lib/psn.js";
 import { requireUser } from "../lib/session.js";
 import { saveList, indexTitles } from "../lib/catalog.js";
 
@@ -21,7 +21,7 @@ export default async function handler(req, res) {
     const auth = await getAuth();
     const opts = { npServiceName: svc, ...LANG };
     const [list, mine, groupsRes, listEn] = await Promise.all([
-      getTitleTrophies(auth, np, "all", opts),
+      getTitleTrophies(auth, np, "all", opts).then(psnOk),
       getUserTrophiesEarnedForTitle(auth, accountId, np, "all", opts),
       getTitleTrophyGroups(auth, np, opts).catch(() => null),
       getTitleTrophies(auth, np, "all", { npServiceName: svc, headerOverrides: { "Accept-Language": "en-US" } }).catch(() => null),
