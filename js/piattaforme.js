@@ -1,5 +1,5 @@
 // Phantom Trophy: account collegati (Steam, Xbox, RetroAchievements) e prezzi nei negozi
-const EXTP={steam:{n:'Steam',i:'🖥️',pre:'st'},xbox:{n:'Xbox',i:'🟩',pre:'xb'},ra:{n:'RetroAchievements',i:'👾',pre:'ra'}};
+const EXTP={steam:{n:'Steam',i:'St',pre:'st'},xbox:{n:'Xbox',i:'Xb',pre:'xb'},ra:{n:'RetroAchievements',i:'RA',pre:'ra'}};
 let xst=null; // stato delle piattaforme dal server
 const extBusy={},extLoading={};
 
@@ -89,7 +89,7 @@ function pfSelect(){
   const have=new Set(list().map(srcOf));
   const w=$('#pfw');if(!w)return;
   w.hidden=have.size<2;
-  const opts=[['tutte','Tutte'],...['psn','steam','xbox','ra','manual'].filter(k=>have.has(k)).map(k=>[k,PLAT_LBL[k]])];
+  const opts=[['tutte','Tutte le piattaforme'],...['psn','steam','xbox','ra','manual'].filter(k=>have.has(k)).map(k=>[k,PLAT_LBL[k]])];
   if(pf!=='tutte'&&!have.has(pf))pf='tutte';
   $('#pf').innerHTML=opts.map(([k,v])=>`<option value="${k}"${pf===k?' selected':''}>${v}</option>`).join('');
 }
@@ -104,7 +104,7 @@ function accountsBox(){
     ${L?`<button class="btn ghost sm" data-a="xsync" data-v="${p}">Aggiorna</button><button class="x" data-a="xunlink" data-v="${p}" aria-label="Scollega ${E.n}">${xUnAsk===p?'Sicuro?':'×'}</button>`:P.ready?`<button class="btn sm" data-a="xlink" data-v="${p}">Collega</button>`:''}</div>`};
   return `<div class="box"><h3>Account collegati</h3>
   <p class="hint">Collegane almeno uno e verificalo per entrare nel forum. In classifica contano i platini di tutti.</p>
-  ${(()=>{const P=auth.user.psn;return `<div class="acc"><span class="acci">🎮</span><div><b>PlayStation</b><small>${P?`${esc(P.name)}${P.verified?' <i class="vb">✓</i> collegato e verificato':' · non verificato'}`:'Verifica con un codice nella descrizione del profilo'}</small></div>
+  ${(()=>{const P=auth.user.psn;return `<div class="acc"><span class="acci">PS</span><div><b>PlayStation</b><small>${P?`${esc(P.name)}${P.verified?' <i class="vb">✓</i> collegato e verificato':' · non verificato'}`:'Verifica con un codice nella descrizione del profilo'}</small></div>
     ${P?`${P.verified?'<button class="btn ghost sm" data-a="sync">Aggiorna</button>':'<button class="btn sm" data-a="vstart">Verifica</button>'}<button class="x" data-a="xunlink" data-v="psn" aria-label="Scollega PlayStation">${xUnAsk==='psn'?'Sicuro?':'×'}</button>`:'<button class="btn sm" data-a="vstart">Collega</button>'}</div>`})()}
   ${['steam','xbox','ra'].map(row).join('')}
   <p class="hint">Giochi e obiettivi delle piattaforme collegate compaiono nella lista Giochi. Nintendo non ha un sistema di trofei, quindi non si può collegare.</p></div>`;
@@ -154,7 +154,7 @@ function pricesBox(name,appid,src){
   const c=priceCache[k];
   if(!c){priceCache[k]={loading:1};api(`/api/guide?action=prices&name=${encodeURIComponent(name)}${appid?'&appid='+appid:''}`).then(r=>{priceCache[k]=r}).catch(e=>{priceCache[k]={err:e.message}}).finally(()=>{if(view==='det')renderDet();const b=$('#gpr');if(b)b.outerHTML=pricesBox(name,appid,src)})}
   const P=c&&!c.loading?c:null,S=P&&P.steam,B=P&&P.best;
-  return `<div class="box prices" id="gpr"><h3>🛒 Dove comprarlo e a quanto</h3>
+  return `<div class="box prices" id="gpr"><h3>Dove comprarlo e a quanto</h3>
   ${!P?'<p class="hint">Cerco i prezzi…</p>':P.err?`<p class="hint">${esc(P.err)}</p>`:!P.found?'<p class="hint">Non ho trovato questo gioco su Steam, quindi niente confronto prezzi: usa i link qui sotto.</p>'
   :`<div class="pr">${S?`<a class="prc" href="${esc(S.url)}" target="_blank" rel="noopener"><span>Steam${src==='psn'?' (versione PC)':''}</span><b>${eur(S.final)}</b>${S.discount?`<em>-${S.discount}%</em>`:''}</a>`:''}
     ${B&&B.retail!=null?`<a class="prc" href="${esc(B.url)}" target="_blank" rel="noopener"><span>Miglior negozio ufficiale</span><b>${eur(B.retail)}</b></a>`:''}

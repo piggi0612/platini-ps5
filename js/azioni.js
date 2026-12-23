@@ -1,14 +1,15 @@
 // Phantom Trophy: tocchi, moduli e avvio (va caricato per ultimo)
 /* ---------- tasto Indietro del telefono ----------
    Ogni schermata o pannello aperto è un passo nella cronologia: Indietro chiude l'ultimo aperto, e solo dalla prima schermata si esce. */
-function uBack(){uprof=null;view=prevView==='utente'?'classifica':prevView;render()}
+function uBack(){uprof=null;view=prevView==='utente'?'classifica':prevView;render();window.scrollTo(0,userY)}
+function dBack(){view=detFrom;delAsk=false;render();window.scrollTo(0,detY)}
 function chBack(){soc.chat=null;soc.chatData=null;soc.fr=null;clearInterval(chPoll);renderClass();loadSummary()}
 function fBack(){soc.fpost=null;soc.fpd=null;soc.forum=null;renderClass()}
 function gBack(){soc.thread=null;soc.gcode=null;soc.group=null;soc.groups=null;renderClass()}
 function thBack(){soc.thread=null;soc.th=null;clearInterval(thPoll);loadGroup(soc.gcode)}
 const PANELS=['#cel','#miscSheet','#trSheet','#loginSheet','#sheet'];
 const classLayers=()=>soc.seg==='amici'&&soc.chat?[chBack]:soc.seg==='forum'&&soc.fpost?[fBack]:soc.seg==='gruppi'&&soc.gcode?(soc.thread?[gBack,thBack]:[gBack]):[];
-const viewLayers=v=>v==='giochi'?[]:v==='utente'?[...viewLayers(prevView==='utente'?'classifica':prevView),uBack]:[()=>go('giochi'),...(v==='classifica'?classLayers():v==='profilo'&&setPg?[()=>setGo(''),...(SETP[setPg]?[()=>setGo('menu')]:[])]:[])];
+const viewLayers=v=>v==='giochi'?[]:v==='det'?[...viewLayers(detFrom),dBack]:v==='utente'?[...viewLayers(prevView==='utente'?'classifica':prevView),uBack]:[()=>go('giochi'),...(v==='classifica'?classLayers():v==='profilo'&&setPg?[()=>setGo(''),...(SETP[setPg]?[()=>setGo('menu')]:[])]:[])];
 const layers=()=>[...viewLayers(view),...PANELS.filter(s=>!$(s).hidden).reverse().map(s=>()=>{$(s).hidden=true})];
 const navDepth=()=>(history.state&&history.state.d)||0;
 let navAt=navDepth(),navWait=0,navT=0;
@@ -52,7 +53,8 @@ function navStart(){
   navLater();
 }
 /* ---------- azioni ---------- */
-function go(v){view=v;setPg='';delAsk=false;render();window.scrollTo(0,0)}
+let detFrom='giochi',detY=0; // da quale pagina si è aperto il gioco, e a che punto era
+function go(v){if(v==='det'&&view!=='det'){detFrom=view==='utente'&&prevView==='det'?'giochi':view;detY=window.scrollY}view=v;if(v!=='det')setPg='';delAsk=false;render();window.scrollTo(0,0)}
 function openSheet(){$('#fnew').reset();hideSug();$('#sheet').hidden=false;$('#nt').focus();loadCat()}
 async function copyText(t,btn){try{await navigator.clipboard.writeText(t);if(btn){const o=btn.textContent;btn.textContent='Copiato ✓';setTimeout(()=>btn.textContent=o,1800)}}catch(e){prompt('Copia questo testo:',t)}}
 document.addEventListener('click',async e=>{
@@ -64,7 +66,7 @@ document.addEventListener('click',async e=>{
   if(a==='filt'){filt=v;renderList()}
   else if(a==='open'){$('#miscSheet').hidden=true;open=b.dataset.id;tab='trofei';tf='tutti';go('det')}
   else if(a==='ver'){if(games[b.dataset.id]){open=b.dataset.id;delAsk=false;renderDet()}}
-  else if(a==='back')go('giochi');
+  else if(a==='back')dBack();
   else if(a==='nav'){go(v);if(v==='classifica'&&auth)loadSummary()}
   else if(a==='new')openSheet();
   else if(a==='close')$('#sheet').hidden=true;
