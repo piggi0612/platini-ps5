@@ -543,7 +543,7 @@ html[data-theme=light] .psn{color:var(--tintink)}
 .wct .gi{display:grid;place-items:center;color:var(--mut)}.wtags em{border:0;background:var(--card2)}.gik div,.prc{border-color:transparent}
 /* barra in basso e finestre */
 .nav{border-color:var(--hair)}.nav button[aria-current=page]{color:var(--tintink)}.nav button[aria-current=page] svg{filter:none}
-.nav .add{background:var(--blue);box-shadow:0 0 0 5px var(--bg);width:54px;height:54px;font-weight:400}
+.nav .add{background:var(--blue);box-shadow:none;width:52px;height:52px;min-height:0;margin:0 6px;padding:0;gap:0}.nav .add svg{width:28px;height:28px;display:block}
 .sh{background:var(--card);border:0;padding-inline:20px}.sh .box{background:var(--card2)}html[data-theme=light] .sh{background:#fff}html[data-theme=light] .sh .box{background:var(--card2)}
 .norec{border:0;text-align:left}.setl button{border-color:var(--hair)!important}
 .colp button{border-color:transparent;background:var(--card2)}.sh .colp button{background:var(--bg2)}
