@@ -1,5 +1,5 @@
 // Service worker di Phantom Trophy: app installabile, funziona anche senza internet, riceve le notifiche.
-const CACHE = "platini-c74aab5f";
+const CACHE = "platini-85ed4608";
 const SHELL = ["/", "/manifest.webmanifest", "/app.css", "/js/base.js", "/js/giochi.js", "/js/community.js", "/js/app.js", "/js/piattaforme.js", "/js/catalogo.js", "/js/desideri.js", "/js/azioni.js", "/icon-192.png", "/apple-touch-icon.png",
   "/fonts/saira-condensed-latin-600-normal.woff2", "/fonts/saira-condensed-latin-700-normal.woff2",
   "/fonts/figtree-latin-400-normal.woff2", "/fonts/figtree-latin-600-normal.woff2", "/fonts/figtree-latin-700-normal.woff2"];
@@ -22,8 +22,10 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(
       fetch(req)
         .then((r) => {
-          const copy = r.clone();
-          caches.open(CACHE).then((c) => c.put("/", copy));
+          if (r.ok && url.pathname === "/") {
+            const copy = r.clone();
+            caches.open(CACHE).then((c) => c.put("/", copy));
+          }
           return r;
         })
         .catch(() => caches.match("/").then((r) => r || caches.match(req)))
