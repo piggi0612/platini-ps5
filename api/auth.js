@@ -17,7 +17,7 @@ import { getProfileFromUserName } from "psn-api";
 import crypto from "node:crypto";
 import { getAuth, send, fail, PsnError } from "../lib/psn.js";
 import { cmd, pipe, getJSON, setJSON, mgetJSON } from "../lib/db.js";
-import { createSession, requireUser, refreshStats, publicStats, hashPassword, checkPassword, nameKey, psnOf, isVerified, PLATFORMS } from "../lib/session.js";
+import { createSession, requireUser, refreshStats, publicStats, hashPassword, checkPassword, nameKey, psnOf, isVerified, isAdmin, PLATFORMS } from "../lib/session.js";
 
 const pickAvatar = (p) => {
   const a = p.avatarUrls || [];
@@ -25,7 +25,7 @@ const pickAvatar = (p) => {
 };
 const SITE = "https://platini-ps5.vercel.app";
 const COLORS = ["verde", "blu", "steam", "retro"];
-const publicUser = async (u) => ({ color: u.color || undefined, accountId: u.accountId, onlineId: u.onlineId, avatar: u.avatar || "", pic: !!u.pic, since: u.since, psn: psnOf(u), verified: await isVerified(u.accountId, u) });
+const publicUser = async (u) => ({ color: u.color || undefined, admin: isAdmin(u.accountId) || undefined, accountId: u.accountId, onlineId: u.onlineId, avatar: u.avatar || "", pic: !!u.pic, since: u.since, psn: psnOf(u), verified: await isVerified(u.accountId, u) });
 
 /** Id nuovi: 20 cifre che iniziano per 77. Quelli del PSN ne hanno al massimo 19, quindi non si confondono. */
 function newId() {
@@ -312,7 +312,7 @@ export default async function handler(req, res) {
     }
 
     if (action === "report" && req.method === "POST") {
-      // segnalazione: qualcuno ha registrato il mio profilo PSN (la legge chi gestisce il sito, dal database)
+      // segnalazione: qualcuno ha registrato il mio profilo PSN (la legge chi gestisce il sito, nella pagina Admin)
       const name = cleanName(body.user);
       const msg = String(body.message || "").replace(/[\u0000-\u001f]/g, " ").slice(0, 500);
       const n = +(await cmd("INCR", "reportrate")) || 0;

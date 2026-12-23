@@ -96,6 +96,9 @@ document.addEventListener('click',async e=>{
   else if(a==='report')openReport();
   else if(a==='lclose'){$('#loginSheet').hidden=true;if(v){go(v);if(v==='profilo')setGo('collegati')}else render()}
   else if(a==='setpg')setGo(v);
+  else if(a==='admload'){b.disabled=true;adm=null;admAsk=null;loadAdm(true);renderProf()}
+  else if(a==='admdone')admDo('done',v);
+  else if(a==='admdel'){if(admAsk!==v){admAsk=v;renderProf();return}admAsk=null;admDo('remove',v)}
   else if(a==='color'){setColor(v);b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));if(view==='profilo')renderProf()}
   else if(a==='mclose')$('#miscSheet').hidden=true;
   else if(a==='logout'){$('#miscBody').innerHTML='<i class="grab"></i><h2>Sei sicuro di voler uscire?</h2><p class="hint">I tuoi dati restano salvati: li ritrovi quando rientri con il tuo account.</p><div class="row"><button class="btn ghost" data-a="mclose">Annulla</button><button class="btn danger" data-a="logoutok">Esci</button></div>';$('#miscSheet').hidden=false}
