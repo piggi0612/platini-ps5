@@ -3,9 +3,11 @@ const EXTP={steam:{n:'Steam',i:'🖥️',pre:'st'},xbox:{n:'Xbox',i:'🟩',pre:'
 let xst=null; // stato delle piattaforme dal server
 const extBusy={},extLoading={};
 
+let xstErr='';
 async function loadExtStatus(){
   if(!auth)return;
-  try{xst=(await api('/api/ext?action=status')).providers;if(auth&&!auth.user.verified&&Object.keys(EXTP).some(linked)){auth.user.verified=true;saveAuth();soc.forum=null}}catch(e){xst=null}
+  xstErr='';
+  try{xst=(await api('/api/ext?action=status')).providers;if(auth&&!auth.user.verified&&Object.keys(EXTP).some(linked)){auth.user.verified=true;saveAuth();soc.forum=null}}catch(e){xst=null;xstErr=e.message||'Il server non ha risposto.'}
   if(view==='profilo')renderProf();
 }
 const linked=p=>xst&&xst[p]&&xst[p].linked;
@@ -48,9 +50,11 @@ async function syncAllExt(){
 }
 // giochi Steam caricati quando il sito non leggeva ancora la descrizione dei segreti: si ricaricano una volta sola
 const noSecret=g=>g.id.startsWith('st:')&&!(g.xe||{}).sd&&g.trophies.some(x=>x.hidden&&!x.desc);
+// giochi senza obiettivi: si ricontrolla una volta al giorno, non di continuo
+const noAch=g=>!g.trophies.length&&Date.now()-((g.xe||{}).none||0)<86400000;
 async function syncExtGame(g,force){
   const p=extOf(g);if(!p||!auth||extLoading[g.id])return;
-  if(!force&&g.trophies.length&&g.tUpdated&&!noSecret(g))return;
+  if(!force&&(g.trophies.length?g.tUpdated&&!noSecret(g):loading[g.id]||noAch(g)))return;
   extLoading[g.id]=1;loading[g.id]={state:'run',quiet:true};if(view==='det'&&open===g.id)renderDet();
   try{
     const r=await api(`/api/ext?action=game&p=${p}&id=${encodeURIComponent(g.id.split(':')[1])}&e=${(g.xe||{}).earned??''}`);
@@ -59,7 +63,7 @@ async function syncExtGame(g,force){
     const had=new Map(r.priv?g2.trophies.filter(x=>x.done).map(x=>[x.id,x.date]):[]); // progressi diventati privati: resta ciò che si sapeva
     g2.trophies=(r.trophies||[]).map(x=>({id:String(x.id),name:x.name,nameEn:'',desc:x.desc||'',type:TY[x.type]?x.type:'bronzo',miss:miss.has(String(x.id)),mu:mu.has(String(x.id)),done:!!x.done,date:x.date||null,rate:x.rate,hidden:!!x.hidden,group:'default',icon:x.icon||''}));
     if(had.size)for(const x of g2.trophies)if(had.has(x.id)){x.done=true;x.date=had.get(x.id)}
-    g2.xe={...(g2.xe||{}),sd:1,priv:!!r.priv&&g2.trophies.length>0,earned:g2.trophies.filter(x=>x.done).length,total:g2.trophies.length};
+    g2.xe={...(g2.xe||{}),sd:1,priv:!!r.priv&&g2.trophies.length>0,earned:g2.trophies.filter(x=>x.done).length,total:g2.trophies.length,none:g2.trophies.length?0:Date.now()};
     g2.progress=g2.trophies.length?Math.round(g2.xe.earned/g2.xe.total*100):0;
     g2.tUpdated=r.priv?null:Date.now(); // se privati si riprova al prossimo aggiornamento
     autoDiff(g2);autoStatus(g2);save();
@@ -73,7 +77,7 @@ let extBg={};
 async function extBackground(p){
   if(extBg[p])return;extBg[p]=1;
   const pre=EXTP[p].pre,max=p==='xbox'?8:30;
-  const todo=list().filter(g=>g.id.startsWith(pre+':')&&(!g.trophies.length||!g.tUpdated||noSecret(g))).sort((a,b)=>String(b.psnUpdated||'').localeCompare(String(a.psnUpdated||''))).slice(0,max);
+  const todo=list().filter(g=>g.id.startsWith(pre+':')&&!noAch(g)&&(!g.trophies.length||!g.tUpdated||noSecret(g))).sort((a,b)=>String(b.psnUpdated||'').localeCompare(String(a.psnUpdated||''))).slice(0,max);
   for(const g of todo){if(!auth)break;await syncExtGame(g);await new Promise(r=>setTimeout(r,800))}
   // con i progressi appena letti il server ricalcola i giochi completati per la classifica
   if(todo.length&&auth&&linked(p)){await api('/api/ext?action=titles&p='+p).catch(()=>null);soc.board=null;soc.fboard=null}
@@ -93,6 +97,7 @@ function pfSelect(){
 /* ---------- account collegati nel Profilo ---------- */
 function accountsBox(){
   if(!auth)return '';
+  if(!xst&&xstErr)return `<div class="box"><h3>Account collegati</h3><p class="hint">${esc(xstErr)}</p><button class="btn ghost" data-a="xstretry">Riprova</button></div>`;
   if(!xst){loadExtStatus();return '<div class="box"><h3>Account collegati</h3><p class="hint">Carico…</p></div>'}
   const row=(p)=>{const P=xst[p],L=P.linked,E=EXTP[p];
     return `<div class="acc"><span class="acci">${E.i}</span><div><b>${E.n}</b>${L?`<small>${esc(L.name)} <i class="vb">✓</i> collegato e verificato</small>`:P.ready?`<small>${CODEP[p]?'Verifica con un codice '+CODEP[p].where:'Accesso ufficiale '+E.n+': la password la scrivi solo da loro'}</small>`:'<small>In arrivo: non ancora attivo sul sito</small>'}</div>

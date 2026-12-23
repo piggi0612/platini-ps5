@@ -24,10 +24,15 @@ async function enablePush(){
     pushState.on=true;await pushInfo();
   }catch(e){alert('Non sono riuscito ad attivare le notifiche: '+e.message)}
 }
-async function disablePush(){
-  try{const reg=await navigator.serviceWorker.getRegistration();const s=reg&&await reg.pushManager.getSubscription();if(s){await api('/api/push?action=unsubscribe',{body:{endpoint:s.endpoint}});await s.unsubscribe()}}catch(e){}
-  pushState.on=false;renderProf();
+// spegne le notifiche su questo dispositivo, anche se il server non risponde
+async function dropPush(){
+  try{
+    if(!pushOk())return;
+    const reg=await navigator.serviceWorker.getRegistration(),s=reg&&await reg.pushManager.getSubscription();
+    if(s)await Promise.allSettled([api('/api/push?action=unsubscribe',{body:{endpoint:s.endpoint}}),s.unsubscribe()]);
+  }catch(e){}
 }
+async function disablePush(){await dropPush();pushState.on=false;renderProf()}
 const NCATS={sfide:'Sfide: nuove sfide, sorpassi, vincitori, scadenze',commenti:'Messaggi nelle discussioni delle sfide',amici:'Amici: richieste e nuovi platini',chat:'Chat privata',forum:'Risposte ai tuoi post nel forum'};
 function notifBox(){
   if(!auth)return '';
@@ -153,7 +158,7 @@ function drawLogin(){
     ${reg?`<label>Ripeti la password<input id="lp2" type="password" required minlength="8" autocomplete="new-password"></label>
     <label class="cb"><input type="checkbox" id="lage" required> <span>Ho almeno <b>14 anni</b></span></label>
     <label class="cb"><input type="checkbox" id="lpriv" required> <span>Ho letto l'<a href="/privacy.html" target="_blank" rel="noopener">informativa privacy</a></span></label>
-    <p class="hint" style="color:#ffd76b;font-weight:600">⚠ Non usare la password di PlayStation, Steam o Xbox: inventane una nuova, solo per questo sito.</p>
+    <p class="hint" style="color:var(--warnink);font-weight:600">⚠ Non usare la password di PlayStation, Steam o Xbox: inventane una nuova, solo per questo sito.</p>
     <div class="norec"><b>⚠ LA PASSWORD NON SI PUÒ RECUPERARE</b><span>Se la dimentichi o la perdi, non c'è nessun modo per riaverla e perderai l'accesso all'account. Scrivila in un posto sicuro.</span></div>
     <label class="cb"><input type="checkbox" id="lnorec" required> <span>Ho capito: se perdo la password <b>non potrò recuperarla</b>.</span></label>`:`<p class="hint">È la password che hai scelto registrandoti qui, <b>non</b> quella di PlayStation, Steam o Xbox. Se ti eri registrato con il nome PSN, il tuo nome utente è quello.</p>`}
     <p class="hint" id="lmsg" style="color:${L.msg?'#ff8f9a':'inherit'}">${esc(L.msg)}</p>
@@ -208,7 +213,7 @@ async function openVerify(name){
     <div class="row"><button type="button" class="btn ghost" data-a="mclose">Più tardi</button><button class="btn" data-a="vcheck" id="vgo">Verifica</button></div>
     <p class="hint">Il codice vale 30 minuti. Dopo la verifica puoi toglierlo dal profilo.</p>`;
     $('#miscSheet').hidden=false;
-  }catch(e){const m=$('#vmsg');if(name&&m){m.style.color='#ff8f9a';m.textContent=e.message;return}$('#miscBody').innerHTML=`<i class="grab"></i><h2>${T}</h2><p class="hint">${esc(e.message)}</p><button class="btn ghost" data-a="mclose">Chiudi</button>`;$('#miscSheet').hidden=false}
+  }catch(e){const m=$('#vmsg');if(name&&m){m.style.color='var(--err)';m.textContent=e.message;return}$('#miscBody').innerHTML=`<i class="grab"></i><h2>${T}</h2><p class="hint">${esc(e.message)}</p><button class="btn ghost" data-a="mclose">Chiudi</button>`;$('#miscSheet').hidden=false}
 }
 function openReport(){
   $('#miscBody').innerHTML=`<i class="grab"></i><h2>Segnala un profilo</h2><p class="hint">Qualcuno usa il tuo profilo PlayStation? Crea un account e collegalo con il codice: se non l'aveva verificato, passa a te. Per il resto segnalalo qui: chi gestisce il sito controllerà.</p>

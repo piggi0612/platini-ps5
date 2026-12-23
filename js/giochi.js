@@ -224,7 +224,7 @@ function roadmapView(g){
     return `<div class="rs${ok&&!edit?' done':''}"><div class="rsh"><span class="rsn">${ok?'✓':n}</span><div><b>${t}</b><small>${d} · ${dn}/${al}</small></div></div>
     ${st.items.map(x=>edit
       ?`<div class="rsi${x.done?' ok':''}"><i class="dot t-${x.type}"></i><span>${esc(x.name)}</span><button class="mv" data-a="rmmv" data-t="${esc(x.id)}" data-v="-1" aria-label="Sposta su">↑</button><button class="mv" data-a="rmmv" data-t="${esc(x.id)}" data-v="1" aria-label="Sposta giù">↓</button></div>`
-      :`<div class="rsi${x.done?' ok':''}" data-a="tr" data-t="${esc(x.id)}" role="button" tabindex="0">${img(x.icon)?`<span class="tiw sm"><img class="ti" src="${img(x.icon)}" alt="" loading="lazy">${cup(x.type,'gem')}</span>`:cup(x.type,'cupi')}<span>${esc(x.name)}</span>${x.miss?'<em style="color:#ff8f9a">mancabile</em>':''}${x.rate!=null?`<em>${fmtRate(x.rate)}%</em>`:''}</div>`).join('')}</div>`}).join('')}</div>
+      :`<div class="rsi${x.done?' ok':''}" data-a="tr" data-t="${esc(x.id)}" role="button" tabindex="0">${img(x.icon)?`<span class="tiw sm"><img class="ti" src="${img(x.icon)}" alt="" loading="lazy">${cup(x.type,'gem')}</span>`:cup(x.type,'cupi')}<span>${esc(x.name)}</span>${x.miss?'<em style="color:var(--err)">mancabile</em>':''}${x.rate!=null?`<em>${fmtRate(x.rate)}%</em>`:''}</div>`).join('')}</div>`}).join('')}</div>
   ${edit?'<p class="hint">Usa ↑ e ↓ per spostare i trofei, anche da una tappa all\'altra. Le modifiche si salvano da sole.</p>':''}
   <p class="hint">La roadmap è calcolata dai dati dei trofei (rarità, mancabili, descrizioni): è un aiuto, non una regola.${g.guide&&g.guide.url?` Per l'ordine scritto da un esperto guarda la <a href="${esc(g.guide.url)}" target="_blank" rel="noopener">roadmap di PowerPyx</a>.`:''}</p>`;
 }
@@ -319,7 +319,7 @@ function openTrophy(id){
   <div class="box"><h3>Come si ottiene</h3><p style="margin:0;font-size:17px">${x.desc?esc(x.desc):'Nessuna descrizione.'}</p>
   ${x.rate!=null?`<p class="hint">Lo ha ottenuto il <b>${fmtRate(x.rate)}%</b> dei giocatori${x.rate<5?': è un trofeo raro.':'.'}</p>`:''}
   ${x.done?`<p class="hint" style="color:var(--ok)">✓ Ottenuto${x.date?' il '+fmtDate(x.date):''}</p>`:''}
-  ${x.miss?'<p class="hint" style="color:#ff8f9a;font-weight:700">⚠ Mancabile: fallo prima di andare avanti nella storia, controlla la guida.</p>':''}</div>
+  ${x.miss?'<p class="hint" style="color:var(--err);font-weight:700">⚠ Mancabile: fallo prima di andare avanti nella storia, controlla la guida.</p>':''}</div>
   <div class="box"><h3>📝 La tua nota</h3><textarea id="trnote" rows="3" maxlength="2000" placeholder="Es. dove si trova, come l'hai fatto, a cosa stare attenti…">${esc((g.tnotes[x.id]||{}).t||'')}</textarea>
   ${shareKey(g)&&auth?visPick('t:'+x.id,(g.tnotes[x.id]||{}).v||'io'):''}</div>
   ${shareKey(g)&&auth?communityNotes(g,x.id):''}

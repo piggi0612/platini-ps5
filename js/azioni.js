@@ -35,14 +35,15 @@ document.addEventListener('click',async e=>{
     b.disabled=true;$('#vmsg').style.color='inherit';$('#vmsg').textContent='Controllo il tuo profilo PSN…';
     try{const r=await api('/api/auth?action=vcheck',{method:'POST'});
       if(r.verified){if(r.stats)auth.stats=r.stats;const nuovo=setUser(r.user);if(nuovo)syncTitles();soc.board=null;soc.fboard=null;soc.group=null;soc.forum=null;$('#miscBody').innerHTML='<i class="grab"></i><h2>PlayStation collegato ✓</h2><p>Il profilo è verificato: giochi e trofei arrivano da soli. Puoi togliere il codice dalla descrizione del profilo PSN.</p><button class="btn" data-a="mclose">Fatto</button>';renderProf()}
-      else{$('#vmsg').style.color='#ff8f9a';$('#vmsg').textContent=r.message;b.disabled=false}}
-    catch(err){$('#vmsg').style.color='#ff8f9a';$('#vmsg').textContent=err.message;b.disabled=false}
+      else{$('#vmsg').style.color='var(--err)';$('#vmsg').textContent=r.message;b.disabled=false}}
+    catch(err){$('#vmsg').style.color='var(--err)';$('#vmsg').textContent=err.message;b.disabled=false}
   }
+  else if(a==='xstretry'){b.disabled=true;await loadExtStatus()}
   else if(a==='report')openReport();
   else if(a==='lclose'){$('#loginSheet').hidden=true;if(v)go(v);else render()}
   else if(a==='mclose')$('#miscSheet').hidden=true;
   else if(a==='logout'){$('#miscBody').innerHTML='<i class="grab"></i><h2>Sei sicuro di voler uscire?</h2><p class="hint">I tuoi dati restano salvati: li ritrovi quando rientri con il tuo account.</p><div class="row"><button class="btn ghost" data-a="mclose">Annulla</button><button class="btn danger" data-a="logoutok">Esci</button></div>';$('#miscSheet').hidden=false}
-  else if(a==='logoutok'){b.disabled=true;$('#miscSheet').hidden=true;try{await api('/api/auth?action=logout',{method:'POST'})}catch(err){}logoutLocal();render()}
+  else if(a==='logoutok'){b.disabled=true;$('#miscSheet').hidden=true;await dropPush();pushState={on:false,prefs:null,devices:0};try{await api('/api/auth?action=logout',{method:'POST'})}catch(err){}logoutLocal();render()}
   else if(a==='sync'){syncTitles();if(auth)syncStats(true)}
   else if(a==='idea'){const i=$('#chq');if(i){i.value=v;i.scrollIntoView({behavior:'smooth',block:'center'});const sg=$('#chsug');if(sg){sg.hidden=true;sg.innerHTML=''}}}
   else if(a==='chpick'){$('#chq').value=v;$('#chsug').hidden=true;$('#chsug').innerHTML=''}
@@ -138,7 +139,7 @@ document.addEventListener('click',async e=>{
   else if(a==='tr')openTrophy(b.dataset.t);
   else if(a==='tab'){tab=v;renderDet()}
   else if(a==='tf'){tf=v;renderDet()}
-  else if(a==='psntr'){if(isMine(g)){syncCat(g,true);return}g.guide=null;g.tv=0;syncTrophies(g,true)}
+  else if(a==='psntr'){if(isMine(g)){syncCat(g,true);return}if(extOf(g)){syncExtGame(g,true);return}g.guide=null;g.tv=0;syncTrophies(g,true)}
   else if(a==='tog'){const x=g.trophies.find(x=>x.id===b.dataset.t);if(x){x.done=!x.done;if(x.done){x.date=x.date||new Date().toISOString();justDone=x.id;ding(x.type)}autoStatus(g);upd(g);renderDet();justDone=null;if(x.done&&x.type==='platino')setTimeout(()=>celebrate(g,1),450)}}
   else if(a==='miss'){const x=g.trophies.find(x=>x.id===b.dataset.t);if(x){x.miss=!x.miss;x.mu=true;upd(g);renderDet()}}
   else if(a==='dell'){g.links=g.links.filter(l=>l.id!==b.dataset.t);upd(g);renderDet()}
@@ -153,7 +154,7 @@ document.addEventListener('submit',async e=>{
   if(f.id==='fpsn'){e.preventDefault();$('#vmsg').textContent='Cerco il profilo…';openVerify($('#psnn').value.trim());return}
   if(f.id==='frn'){e.preventDefault();$('#rngo').disabled=true;
     try{const r=await api('/api/auth?action=rename',{body:{user:$('#rnn').value}});setUser(r.user);soc.board=null;soc.fboard=null;soc.fr=null;$('#miscSheet').hidden=true;setSync('Nome cambiato: da ora entri come '+r.user.onlineId+'.');render()}
-    catch(err){$('#rnm').style.color='#ff8f9a';$('#rnm').textContent=err.message;$('#rngo').disabled=false}return}
+    catch(err){$('#rnm').style.color='var(--err)';$('#rnm').textContent=err.message;$('#rngo').disabled=false}return}
   if(f.id==='fra'){e.preventDefault();const cp=f.dataset.p;try{const r=await api('/api/ext?action=rastart',{body:{p:cp,user:$('#rau').value.trim()}});openCodeLink(cp,r)}catch(err){$('#ram').textContent=err.message}return}
   if(f.id==='fsg'){e.preventDefault();
     sgPrefs={mood:(f.querySelector('input[name=mood]:checked')||{}).value||'bilanciato',maxD:+$('#sgd').value,maxH:+$('#sgh').value,gen:[...f.querySelectorAll('input[name=gen]:checked')].map(x=>x.value),noOnline:$('#sgo').checked,noMiss:$('#sgm').checked,ps5:$('#sgp').checked};
