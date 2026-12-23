@@ -1,5 +1,5 @@
-// Service worker di Platini: app installabile, funziona anche senza internet, riceve le notifiche.
-const CACHE = "platini-31eb7524";
+// Service worker di Phantom Trophy: app installabile, funziona anche senza internet, riceve le notifiche.
+const CACHE = "platini-f96782b6";
 const SHELL = ["/", "/manifest.webmanifest", "/app.css", "/js/base.js", "/js/giochi.js", "/js/community.js", "/js/app.js", "/js/piattaforme.js", "/js/catalogo.js", "/js/desideri.js", "/js/azioni.js", "/icon-192.png", "/apple-touch-icon.png",
   "/fonts/saira-condensed-latin-600-normal.woff2", "/fonts/saira-condensed-latin-700-normal.woff2",
   "/fonts/figtree-latin-400-normal.woff2", "/fonts/figtree-latin-600-normal.woff2", "/fonts/figtree-latin-700-normal.woff2"];
@@ -52,10 +52,10 @@ self.addEventListener("push", (e) => {
   try {
     d = e.data ? e.data.json() : {};
   } catch {
-    d = { title: "Platini", body: e.data ? e.data.text() : "" };
+    d = { title: "Phantom Trophy", body: e.data ? e.data.text() : "" };
   }
   e.waitUntil(
-    self.registration.showNotification(d.title || "Platini", {
+    self.registration.showNotification(d.title || "Phantom Trophy", {
       body: d.body || "",
       icon: "/icon-192.png",
       badge: "/icon-192.png",
