@@ -39,6 +39,7 @@ function renderHead(){
 function renderList(){
   $('#gseg').morph=gamesSeg();
   $('#vGiochi .tools').hidden=filt==='desideri';
+  $('#info').hidden=!!auth||filt==='desideri'||list().length>0;delete document.documentElement.dataset.in; // presentazione: solo per chi non è entrato
   if(filt==='desideri'){$('#cards').morph=wishView();return}
   $('#chips').innerHTML=Object.entries({tutti:'Tutti',...ST}).filter(([k])=>k!=='desideri').map(([k,v])=>`<button class="chip" aria-pressed="${filt===k}" data-a="filt" data-v="${k}">${v}</button>`).join('');
   $('#sort').value=sort;
