@@ -74,14 +74,14 @@ export default async function handler(req, res) {
       const fids = raw.filter((_, i) => i % 2 === 0);
       if (action === "board") {
         const st = await mgetJSON([me, ...fids].map((id) => "stats:" + id));
-        const list = st.filter(Boolean).map(publicStats).sort((a, b) => b.plat - a.plat || b.points - a.points);
+        const list = st.filter((s) => s && !s.ban).map(publicStats).sort((a, b) => b.plat - a.plat || b.points - a.points);
         return send(res, 200, { board: list });
       }
       const st = await mgetJSON(fids.map((id) => "stats:" + id));
       const now = Date.now(),
         items = [];
       st.forEach((s) => {
-        if (!s || !s.titles) return;
+        if (!s || !s.titles || s.ban) return;
         for (const [np, t] of Object.entries(s.titles)) {
           const at = Date.parse(t[3] || "");
           if (!at) continue;
@@ -98,7 +98,7 @@ export default async function handler(req, res) {
       const id = String(req.query.id || "");
       if (!okId(id)) throw new PsnError("bad", "Utente non valido.", 400);
       const [st, pw, fr, rin, rout] = await Promise.all([getJSON("stats:" + id), cmd("EXISTS", "pw:" + id), cmd("HGET", "fr:" + me, id), cmd("HGET", "freq:" + me, id), cmd("HGET", "fout:" + me, id)]);
-      if (!st || !+pw) throw new PsnError("not_found", "Questo utente non è registrato sul sito.", 404);
+      if (!st || !+pw || st.ban) throw new PsnError("not_found", "Questo utente non è registrato sul sito.", 404);
       const plats = Object.entries(st.titles || {})
         .filter(([, t]) => t[2])
         .map(([np, t]) => ({ np, name: t[0], date: t[3], icon: /^https:\/\//.test(t[4] || "") ? t[4] : "" }))

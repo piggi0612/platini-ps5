@@ -31,6 +31,33 @@ function admCron(c){
   const old=Date.now()-c.end>26*36e5;
   return {name:'Aggiornamento della notte',ok:!old&&c.users>=c.of,text:`${ago(c.end)} · ${c.users} iscritti su ${c.of}${old?' · manca quello di stanotte':''}`};
 }
+/* ---------- scheda di un iscritto: sospendi, riattiva, elimina ---------- */
+function admUser(id){
+  const u=((adm&&adm.users)||[]).find(x=>x.accountId===id);if(!u)return;
+  $('#miscBody').innerHTML=`<i class="grab"></i><div class="trh">${avatar(u.avatar,'av',u.onlineId)}<div><h2>${esc(u.onlineId)}</h2><small class="hint">${u.since?'Iscritto dal '+fmtDate(u.since)+' · ':''}${u.links.map(admPf).join(', ')||'nessun account collegato'}</small></div></div>
+  ${u.ban?`<div class="box"><h3>Sospeso il ${fmtDate(u.ban.at)}</h3><p class="hint">${u.ban.reason?'Motivo: '+esc(u.ban.reason):'Nessun motivo scritto.'}</p><button class="btn" data-a="admres" data-v="${esc(id)}">Riattiva</button></div>`
+  :`<button class="btn ghost" data-a="user" data-v="${esc(id)}">Apri il profilo</button>`}
+  ${u.me?'<p class="hint">Questo è il tuo account: non puoi sospenderlo né eliminarlo da qui.</p>':`${u.ban?'':`<form id="fsus" class="box" data-v="${esc(id)}"><h3>Sospendi</h3><p class="hint">Esce da tutti i dispositivi e non può rientrare. Sparisce da classifica e forum. I suoi dati restano e puoi riattivarlo.</p>
+  <label>Motivo (lo legge quando prova a entrare)<input id="susr" maxlength="200" placeholder="Es. insulti nel forum" autocomplete="off"></label><button class="btn danger">Sospendi</button></form>`}
+  <div class="box"><h3>Elimina per sempre</h3><p class="hint">Cancella account, giochi salvati, note, chat, post e amicizie. Non si può annullare.</p>
+  <button class="btn danger" data-a="admera" data-v="${esc(id)}">Elimina l'account</button></div>`}
+  <p class="hint" id="admm" role="status"></p><button class="btn ghost" data-a="mclose">Chiudi</button>`;
+  $('#miscSheet').hidden=false;
+}
+function admErase(id){
+  const u=((adm&&adm.users)||[]).find(x=>x.accountId===id);if(!u)return;
+  $('#miscBody').innerHTML=`<i class="grab"></i><h2>Eliminare ${esc(u.onlineId)}?</h2><p class="hint">L'account e tutti i suoi dati vengono cancellati per sempre. Non si può annullare.</p><p class="hint" id="admm" role="status"></p>
+  <div class="row"><button class="btn ghost" data-a="admuser" data-v="${esc(id)}">Annulla</button><button class="btn danger" data-a="admeraok" data-v="${esc(id)}">Sì, elimina</button></div>`;
+}
+async function admAct(action,body,ok){
+  const m=$('#admm');m.style.color='inherit';m.textContent='Un momento…';
+  try{await api('/api/admin?action='+action,{body});$('#miscSheet').hidden=true;soc.board=null;soc.fboard=null;soc.forum=null;soc.fr=null;adm=null;renderProf();await loadAdm(true);setSync(ok)}
+  catch(e){m.style.color='var(--err)';m.textContent=e.message;m.scrollIntoView({block:'nearest'})}
+}
+document.addEventListener('submit',e=>{
+  const f=e.target,id=f.dataset.v;
+  if(f.id==='fsus'){e.preventDefault();admAct('suspend',{account:id,reason:$('#susr').value},'Account sospeso.')}
+});
 function admView(){
   loadAdm();
   if(!adm)return '<p class="empty">Carico…</p>';
@@ -41,7 +68,7 @@ function admView(){
   ${adm.reports.length?adm.reports.map(admReport).join(''):'<div class="box"><p class="hint">Nessuna segnalazione da vedere.</p></div>'}
   <h3 class="sec">Stato del sito</h3><div class="box adl">${[...adm.services,admCron(adm.cron)].map(admService).join('')}</div>
   <h3 class="sec">Iscritti <small>${adm.users.length}</small></h3>
-  <div class="lb">${adm.users.map(u=>`<div class="lr" data-a="user" data-v="${esc(u.accountId)}" role="button" tabindex="0">${avatar(u.avatar,'av',u.onlineId)}<span class="nm"><b>${esc(u.onlineId)}</b><small>${u.since?'dal '+fmtDate(u.since)+' · ':''}${u.links.map(admPf).join(', ')||'nessun account collegato'}</small></span><span class="pt"><b>${n(u.plat)}</b><small>platini</small></span></div>`).join('')}</div>
+  <div class="lb">${adm.users.map(u=>`<div class="lr${u.ban?' adb':''}" data-a="admuser" data-v="${esc(u.accountId)}" role="button" tabindex="0">${avatar(u.avatar,'av',u.onlineId)}<span class="nm"><b>${esc(u.onlineId)}${u.ban?' <span class="pill adp">sospeso</span>':u.me?' <span class="pill">tu</span>':''}</b><small>${u.since?'dal '+fmtDate(u.since)+' · ':''}${u.links.map(admPf).join(', ')||'nessun account collegato'}</small></span><span class="pt"><b>${n(u.plat)}</b><small>platini</small></span></div>`).join('')}</div>
   <button class="btn ghost" data-a="admload" style="width:100%">Aggiorna</button>
   <p class="hint" style="margin:12px 0 20px">Questa pagina la vedi solo tu. Chat private e note personali qui non ci sono.</p>`;
 }

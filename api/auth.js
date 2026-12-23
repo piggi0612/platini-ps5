@@ -12,12 +12,13 @@
 //  POST ?action=vstart   { user? }    (login)               → { code } da mettere nella descrizione PSN
 //  POST ?action=vcheck                (login)               → { verified }
 //  POST ?action=psnunlink             (login)               → scollega il PSN
-import { deleteCommunity, rateLimit } from "../lib/community.js";
+import { rateLimit } from "../lib/community.js";
+import { deleteAccount } from "../lib/account.js";
 import { getProfileFromUserName } from "psn-api";
 import crypto from "node:crypto";
 import { getAuth, send, fail, PsnError } from "../lib/psn.js";
-import { cmd, pipe, getJSON, setJSON, mgetJSON } from "../lib/db.js";
-import { createSession, requireUser, refreshStats, publicStats, hashPassword, checkPassword, nameKey, psnOf, isVerified, isAdmin, PLATFORMS } from "../lib/session.js";
+import { cmd, pipe, getJSON, setJSON } from "../lib/db.js";
+import { createSession, requireUser, refreshStats, publicStats, hashPassword, checkPassword, nameKey, psnOf, isVerified, isAdmin } from "../lib/session.js";
 
 const pickAvatar = (p) => {
   const a = p.avatarUrls || [];
@@ -126,6 +127,7 @@ export default async function handler(req, res) {
       if (!stored) throw new PsnError("no_account", `Nessun account si chiama "${name}": controlla il nome o tocca "Registrati".`, 404);
       if (!(await guardedCheck(req, accountId, body.password, stored))) throw new PsnError("wrong_password", "Password sbagliata.", 401);
       const user = (await getJSON("puser:" + accountId)) || { accountId, onlineId: name };
+      if (user.ban) throw new PsnError("banned", `Questo account è stato sospeso${user.ban.reason ? `: ${user.ban.reason}` : ""}. Per chiarimenti usa l'indirizzo nella pagina privacy.`, 403);
       const token = await createSession(accountId);
       const stats = publicStats(await getJSON("stats:" + accountId));
       return send(res, 200, { token, user: await publicUser(user), stats });
@@ -216,41 +218,7 @@ export default async function handler(req, res) {
       const { accountId, user } = await requireUser(req);
       if (!(await guardedCheck(req, accountId, String(body.password || ""), await getJSON("pw:" + accountId))))
         throw new PsnError("wrong_password", "Password sbagliata: l'account non è stato cancellato.", 403);
-      // esce da tutti i gruppi (e cancella i gruppi rimasti vuoti)
-      const codes = (await cmd("SMEMBERS", "ugroups:" + accountId)) || [];
-      const groups = await mgetJSON(codes.map((c) => "group:" + c));
-      for (const g of groups) {
-        if (!g) continue;
-        for (const c of g.challenges || []) {
-          const k = "ccom:" + g.code + ":" + c.id;
-          const raw = (await cmd("HGETALL", k)) || [];
-          for (let i = 1; i < raw.length; i += 2) {
-            try {
-              if (JSON.parse(raw[i]).by === accountId) await cmd("HDEL", k, raw[i - 1]);
-            } catch {}
-          }
-        }
-        g.members = g.members.filter((m) => m !== accountId);
-        for (const c of (g.challenges || []).filter((c) => c.by === accountId || !g.members.length)) await cmd("DEL", "ccom:" + g.code + ":" + c.id);
-        g.challenges = (g.challenges || []).filter((c) => c.by !== accountId);
-        if (!g.members.length) await cmd("ZREM", "pubgroups", g.code);
-        else if (g.public) await cmd("ZADD", "pubgroups", g.members.length, g.code);
-        if (!g.members.length) await cmd("DEL", "group:" + g.code);
-        else {
-          if (g.owner === accountId) g.owner = g.members[0];
-          await setJSON("group:" + g.code, g);
-        }
-      }
-      await deleteCommunity(accountId);
-      const sessions = (await cmd("SMEMBERS", "usess:" + accountId)) || [];
-      for (const t of sessions) await cmd("DEL", "sess:" + t);
-      await cmd("DEL", "pw:" + accountId, "puser:" + accountId, "vpend:" + accountId, "data:" + accountId, "stats:" + accountId, "ugroups:" + accountId, "usess:" + accountId, "fail:" + accountId);
-      const psn = psnOf(user);
-      if (psn && (await cmd("GET", "extuser:psn:" + psn.id)) === accountId) await cmd("DEL", "extuser:psn:" + psn.id);
-      await cmd("DEL", "pic:" + accountId);
-      await cmd("HDEL", "catseen", accountId);
-      if (user.onlineId && (await cmd("GET", nameKey(user.onlineId))) === accountId) await cmd("DEL", nameKey(user.onlineId));
-      for (const b of ["board", "board:all", ...PLATFORMS.map((p) => "board:" + p)]) await cmd("ZREM", b, accountId);
+      await deleteAccount(accountId, user);
       return send(res, 200, { ok: true });
     }
 
