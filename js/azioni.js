@@ -97,6 +97,10 @@ document.addEventListener('click',async e=>{
   else if(a==='lclose'){$('#loginSheet').hidden=true;if(v){go(v);if(v==='profilo')setGo('collegati')}else render()}
   else if(a==='setpg')setGo(v);
   else if(a==='admload'){b.disabled=true;adm=null;admAsk=null;loadAdm(true);renderProf()}
+  else if(a==='admuser')admUser(v);
+  else if(a==='admera')admErase(v);
+  else if(a==='admeraok'){b.disabled=true;const u=adm&&adm.users&&adm.users.find(x=>x.accountId===v);if(u)await admAct('erase',{account:v,name:u.onlineId},'Account eliminato.');b.disabled=false}
+  else if(a==='admres')admAct('restore',{account:v},'Account riattivato.');
   else if(a==='admdone')admDo('done',v);
   else if(a==='admdel'){if(admAsk!==v){admAsk=v;renderProf();return}admAsk=null;admDo('remove',v)}
   else if(a==='color'){setColor(v);b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));if(view==='profilo')renderProf()}
@@ -114,7 +118,7 @@ document.addEventListener('click',async e=>{
     catch(err){$('#bmsg').textContent='Il testo incollato non è un backup valido.'}
   }
   else if(a==='seg'){if(v==='amici'){soc.chat=null;soc.fr=null;soc.feed=null}if(v==='forum'){soc.fpost=null;soc.forum=null}soc.seg=v;renderClass();play($('#vClass'),'a-sw');if(auth)loadSummary()}
-  else if(a==='user'){if(v)openUser(v)}
+  else if(a==='user'){if(v){$('#miscSheet').hidden=true;openUser(v)}}
   else if(a==='nextother'){nextIdx++;renderList()}
   else if(a==='nexttr'){open=b.dataset.id;tab='trofei';tf='tutti';go('det');openTrophy(b.dataset.t)}
   else if(a==='newwish'){openSheet();$('#nw').checked=true}
