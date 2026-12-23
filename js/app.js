@@ -54,22 +54,32 @@ function installBox(){
 }
 
 /* ---------- tema chiaro / scuro ---------- */
-const LTH='platini-theme';
+const LTH='platini-theme',LCO='platini-colore';
+// colore dell'app: quello salvato nell'account, altrimenti quello scelto su questo dispositivo
+function appColor(){let c='';try{c=localStorage.getItem(LCO)}catch(e){}return ((auth&&auth.user.color)||c)==='blu'?'blu':'verde'}
+const K=(verde,blu)=>appColor()==='blu'?blu:verde;
+function setColor(c){
+  try{localStorage.setItem(LCO,c)}catch(e){}
+  if(auth){auth.user.color=c;saveAuth();api('/api/auth?action=color',{body:{color:c}}).catch(()=>setSync('Colore cambiato solo su questo dispositivo: non riesco a salvarlo online.',1))}
+  applyTheme();
+}
+const colorPick=()=>`<div class="colp" role="group" aria-label="Colore dell'app">${[['verde','Verde'],['blu','Blu']].map(([k,v])=>`<button type="button" data-a="color" data-v="${k}" aria-pressed="${appColor()===k}"><i></i>${v}</button>`).join('')}</div>`;
 function theme(){let t='scuro';try{t=localStorage.getItem(LTH)||'scuro'}catch(e){}return t}
 function applyTheme(){
   const t=theme(),light=t==='chiaro'||(t==='auto'&&window.matchMedia('(prefers-color-scheme: light)').matches);
-  document.documentElement.dataset.theme=light?'light':'';
-  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=light?'#eef2fa':'#05070f';
+  document.documentElement.dataset.theme=light?'light':'';document.documentElement.dataset.color=appColor();
+  if(auth&&auth.user.color)try{localStorage.setItem(LCO,auth.user.color)}catch(e){}
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=light?'#f2f6f4':'#050706';
 }
 window.matchMedia('(prefers-color-scheme: light)').addEventListener('change',applyTheme);
-function themeBox(){const t=theme();return `<div class="box"><h3>Aspetto</h3><div class="seg3">${[['scuro','🌙 Scuro'],['chiaro','☀️ Chiaro'],['auto','Automatico']].map(([k,v])=>`<button data-a="theme" data-v="${k}" aria-pressed="${t===k}">${v}</button>`).join('')}</div></div>`}
+function themeBox(){const t=theme();return `<div class="box"><h3>Colore</h3>${colorPick()}</div><div class="box"><h3>Tema</h3><div class="seg3">${[['scuro','🌙 Scuro'],['chiaro','☀️ Chiaro'],['auto','Automatico']].map(([k,v])=>`<button data-a="theme" data-v="${k}" aria-pressed="${t===k}">${v}</button>`).join('')}</div></div>`}
 
 /* ---------- link dalle notifiche ---------- */
 function openLink(u){
   let p;try{p=new URL(u,location.origin).searchParams}catch(e){return}
   const v=p.get('v'),id=p.get('id'),code=p.get('code');
   if(!v||!auth)return;
-  if(v==='link'){const ok=p.get('ok'),err=p.get('err');view='profilo';render();if(err)alert(err);loadExtStatus().then(()=>{if(ok&&EXTP[ok]){setSync(EXTP[ok].n+' collegato! Carico i tuoi giochi…');syncExt(ok)}});return}
+  if(v==='link'){const ok=p.get('ok'),err=p.get('err');view='profilo';setPg='collegati';render();if(err)alert(err);loadExtStatus().then(()=>{if(ok&&EXTP[ok]){setSync(EXTP[ok].n+' collegato! Carico i tuoi giochi…');syncExt(ok)}});return}
   if(v==='amici'){view='classifica';soc.seg='amici';soc.chat=null;soc.fr=null;render()}
   else if(v==='chat'&&id)openChat(id);
   else if(v==='forum'){if(id)openPost(id);else{view='classifica';soc.seg='forum';soc.fpost=null;render()}}
@@ -85,9 +95,9 @@ if('serviceWorker' in navigator){
    MIGLIORIE: prossimo trofeo, lista desideri, coppe, trofei nuovi
    ====================================================================== */
 let newSeen=null;
-const CUPC={platino:['#ffffff','#9fb4d8'],oro:['#fff1b8','#d99a00'],argento:['#ffffff','#8d97a8'],bronzo:['#ffd3b0','#a75f2c']};
-function cup(t,cls){const [a,b]=CUPC[t]||CUPC.bronzo,id='cg'+t;
-  return `<svg class="${cls}" viewBox="0 0 100 100" aria-label="${TY[t]||''}" role="img"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><path fill="url(#${id})" d="M30 18h40v7h12c0 15-7 24-17 26-3 7-7 10-10 12v10h10v8H35v-8h10V63c-3-2-7-5-10-12-10-2-17-11-17-26h12zm0 14h-5c1 8 3 12 7 14-1-4-2-9-2-14zm40 0c0 5-1 10-2 14 4-2 6-6 7-14z"/></svg>`}
+// i colori delle coppe (cgplatino, cgoro…) stanno una volta sola in index.html
+function cup(t,cls){const id='cg'+(['platino','oro','argento'].includes(t)?t:'bronzo');
+  return `<svg class="${cls}" viewBox="0 0 100 100" aria-label="${TY[t]||''}" role="img"><path fill="url(#${id})" d="M30 18h40v7h12c0 15-7 24-17 26-3 7-7 10-10 12v10h10v8H35v-8h10V63c-3-2-7-5-10-12-10-2-17-11-17-26h12zm0 14h-5c1 8 3 12 7 14-1-4-2-9-2-14zm40 0c0 5-1 10-2 14 4-2 6-6 7-14z"/></svg>`}
 
 /* suono breve quando segni un trofeo */
 function ding(type){
@@ -115,31 +125,60 @@ function seenNew(g){
 }
 
 /* ---------- profilo e accesso ---------- */
+/* Il profilo mostra solo chi sei; tutto il resto sta in Impostazioni.
+   setPg: '' = profilo, 'menu' = elenco, altrimenti la pagina aperta */
+let setPg='';
+const SETP={account:'Account',collegati:'Account collegati',aspetto:'Aspetto',notifiche:'Notifiche',installa:"Installa l'app",backup:'Backup',aiuto:'Aiuto e privacy'};
+function setGo(p){setPg=p;xUnAsk=null;renderProf();window.scrollTo(0,0)}
+function linkedNames(){
+  if(!auth)return [];
+  const P=auth.user.psn,L=P?[`PlayStation${P.verified?'':' (da verificare)'}`]:[];
+  for(const p of ['steam','xbox','ra'])if(linked(p))L.push(EXTP[p].n);
+  return L;
+}
+function profHome(){
+  if(!auth)return `<div class="box"><h3>Entra o registrati</h3><p class="hint">Bastano un nome utente e una password. PlayStation, Steam e Xbox li colleghi dopo.</p>
+    <div class="row"><button class="btn" data-a="login" data-v="login">Entra</button><button class="btn ghost" data-a="login" data-v="register">Registrati</button></div></div>
+    <button class="btn ghost" data-a="setpg" data-v="menu" style="width:100%">Impostazioni</button>`;
+  if(!xst&&!xstErr)loadExtStatus();
+  const u=auth.user,S=auth.stats,L=linkedNames(),n=v=>(+v||0).toLocaleString('it-IT');
+  return `<div class="pf0"><button class="pic" data-a="pic" aria-label="${u.pic?'Cambia foto':'Scegli una foto'}">${avatar(u.avatar,'uav')}</button><h2>${esc(u.onlineId)}${vmark(u.verified)}</h2>
+    ${L.length?`<p class="pfl">${L.map(x=>`<span>${esc(x)}</span>`).join('')}</p>`:''}</div>
+    ${S?`<div class="kp" style="margin:12px 0"><div><b>${n(S.plat)}</b><span>platini</span></div><div><b>${n(S.total)}</b><span>trofei</span></div><div><b>${n(S.points)}</b><span>punti</span></div></div>`:''}
+    ${xst&&!L.length?`<div class="box"><h3>Collega un account</h3><p class="hint">Con PlayStation, Steam o Xbox i tuoi giochi e trofei arrivano da soli.</p><button class="btn" data-a="setpg" data-v="collegati">Collega</button></div>`:''}
+    <button class="btn ghost" data-a="setpg" data-v="menu" style="width:100%;margin-top:6px">Impostazioni</button>`;
+}
+function setMenu(){
+  const L=linkedNames(),sub={account:auth&&esc(auth.user.onlineId),collegati:L.length?L.length+(L.length===1?' collegato':' collegati'):'Nessuno',
+    aspetto:(appColor()==='blu'?'Blu':'Verde')+', '+({scuro:'scuro',chiaro:'chiaro',auto:'automatico'}[theme()]||'scuro'),notifiche:pushState.on?'Attive':'Spente'};
+  const keys=Object.keys(SETP).filter(k=>(auth||!['account','collegati','notifiche'].includes(k))&&(k!=='installa'||installBox()));
+  return `<button class="back" data-a="setpg" data-v="">‹ Profilo</button><h2>Impostazioni</h2>
+  <div class="setl">${keys.map(k=>`<button data-a="setpg" data-v="${k}">${SETP[k]}${sub[k]?`<span>${sub[k]}</span><i aria-hidden="true">›</i>`:'<span></span><i aria-hidden="true">›</i>'}</button>`).join('')}${auth?'<button class="out" data-a="logout">Esci</button>':''}</div>`;
+}
+const SETV={
+  account:()=>`<div class="box"><h3>Foto e nome</h3><div class="row"><button class="btn ghost sm" data-a="pic">${auth.user.pic?'Cambia foto':'Scegli una foto'}</button><button class="btn ghost sm" data-a="rename">Cambia nome</button></div>${auth.user.pic?'<button data-a="picdel" class="hint" style="padding:6px 0;text-decoration:underline">Togli la foto</button>':''}
+    <p class="hint">Note, priorità e mancabili sono salvati online: li ritrovi su ogni dispositivo dove entri.</p></div>
+    <div class="box"><h3>Cancella account</h3><p class="hint">Cancella il tuo account e tutti i dati salvati sul sito. Non si può annullare.</p><button class="btn danger" data-a="delacc">Cancella account</button></div>`,
+  collegati:()=>accountsBox(),
+  aspetto:()=>themeBox(),
+  notifiche:()=>notifBox(),
+  installa:()=>installBox(),
+  backup:()=>`<div class="box"><p class="hint">Copia tutti i dati di questo profilo per conservarli, oppure incolla un backup per ripristinarlo (non cancella niente).</p>
+    <button class="btn ghost" data-a="copybk">Copia backup</button><textarea id="bk" rows="4" placeholder="Incolla qui un backup" aria-label="Backup da ripristinare"></textarea>
+    <button class="btn ghost" data-a="restore">Ripristina backup</button><p class="hint" id="bmsg"></p></div>`,
+  aiuto:()=>`<div class="box"><h3>Trofei PlayStation non visibili?</h3><p class="hint">Sulla PS5 vai in Impostazioni › Utenti e account › Privacy e metti "Trofei" su "Chiunque", poi tocca Aggiorna.</p></div>
+    <div class="box"><h3>Qualcuno si spaccia per te?</h3><button class="btn ghost" data-a="report">Segnala</button></div>
+    <p class="hint" style="text-align:center;margin:10px 0 20px">Phantom Trophy · dati da PlayStation, Steam e Xbox · mancabili dalle guide PowerPyx · <a href="/privacy.html" target="_blank" rel="noopener">Privacy</a><br>Sito non ufficiale, non collegato a Sony, Valve o Microsoft.</p>`
+};
 function renderProf(){
-  const el=$('#vProf');
-  let acc;
-  if(auth)acc=`<div class="box"><div style="display:flex;gap:14px;align-items:center">${img(auth.user.avatar)?`<img class="av" style="width:72px;height:72px" src="${img(auth.user.avatar)}" alt="">`:'<i class="av" style="width:72px;height:72px"></i>'}<div style="min-width:0"><h3 style="overflow-wrap:anywhere">${esc(auth.user.onlineId)}${vmark(auth.user.verified)}</h3>
-    <p class="hint" style="color:var(--ok)">✓ Account attivo · dati salvati online</p></div></div>
-    <div class="row"><button class="btn ghost sm" data-a="pic">📷 ${auth.user.pic?'Cambia foto':'Scegli una foto'}</button><button class="btn ghost sm" data-a="rename">✏️ Cambia nome</button></div>
-    <input type="file" id="pfile" accept="image/*" hidden>${auth.user.pic?'<button data-a="picdel" class="hint" style="padding:6px 0;text-decoration:underline">Togli la foto</button>':''}
-    ${auth.stats?`<p class="hint">${auth.stats.plat} platini · ${auth.stats.total.toLocaleString('it-IT')} trofei · ${auth.stats.points.toLocaleString('it-IT')} punti</p>`:''}
-    <p class="hint">Note, priorità, difficoltà e mancabili sono salvati online: li ritrovi su ogni dispositivo dove entri.</p>
-    <button class="btn ghost" data-a="logout">Esci</button></div>`;
-  else acc=`<div class="box"><h3>Entra o registrati</h3><p class="hint">Scegli un nome utente e una password: PlayStation, Steam e Xbox li colleghi dopo, se vuoi.</p><ol class="steps"><li>Salvi note e mancabili online, su tutti i tuoi dispositivi</li><li>Entri in classifica</li><li>Crei gruppi e sfide con gli amici</li></ol>
-    <div class="row"><button class="btn" data-a="login" data-v="login">Entra</button><button class="btn ghost" data-a="login" data-v="register">Registrati</button></div>
-    <p class="hint">Qualcuno si spaccia per te? <button data-a="report" style="color:var(--blue2);font-weight:700;padding:0;text-decoration:underline">Segnala</button></p></div>`;
   if(auth&&!pushState.asked){pushState.asked=true;pushInfo()}
-  el.morph=acc+accountsBox()+installBox()+notifBox()+themeBox()+`<div class="box"><h3>Backup</h3><p class="hint">Copia tutti i dati di questo profilo per conservarli, oppure incolla un backup per ripristinarlo (non cancella niente).</p>
-  <button class="btn ghost" data-a="copybk">Copia backup</button>
-  <textarea id="bk" rows="4" placeholder="Incolla qui un backup"></textarea>
-  <button class="btn ghost" data-a="restore">Ripristina backup</button><p class="hint" id="bmsg"></p></div>
-  <div class="box"><h3>Trofei PlayStation non visibili?</h3><p class="hint">Sulla PS5 vai in Impostazioni › Utenti e account › Privacy e metti "Trofei" su "Chiunque", poi tocca Aggiorna.</p></div>
-  ${auth?`<div class="box"><h3>Il tuo account</h3><p class="hint">Puoi cancellare il tuo account e tutti i dati salvati sul sito quando vuoi.</p><button class="btn danger" data-a="delacc">Cancella account</button></div>`:''}
-  <p class="hint" style="text-align:center;margin:10px 0 20px">Phantom Trophy · dati da PlayStation, Steam e Xbox · mancabili dalle guide PowerPyx · <a href="/privacy.html" target="_blank" rel="noopener">Privacy</a><br>Sito non ufficiale, non collegato a Sony, Valve o Microsoft.</p>`;
+  if(SETP[setPg]&&((!auth&&['account','collegati','notifiche'].includes(setPg))||(setPg==='installa'&&!installBox())))setPg='menu';
+  $('#top').dataset.p=setPg?'on':'';
+  $('#vProf').morph=(SETP[setPg]?`<button class="back" data-a="setpg" data-v="menu">‹ Impostazioni</button><h2>${SETP[setPg]}</h2>${SETV[setPg]()}`:setPg?setMenu():profHome())+(auth?'<input type="file" id="pfile" accept="image/*" hidden>':'');
 }
 let login={mode:'login',msg:'',user:''};
 async function finishLogin(r){
-  auth={token:r.token,user:r.user,stats:r.stats};saveAuth();startSummary();
+  auth={token:r.token,user:r.user,stats:r.stats};saveAuth();startSummary();applyTheme();
   const u=auth.user;
   switchProfile(psnFrom(u,psn&&u.psn&&psn.accountId===String(u.psn.id)?psn.last:0));xst=null;
   login={mode:'done',msg:''};drawLogin();soc.board=null;soc.groups=null;
@@ -162,6 +201,7 @@ function drawLogin(){
     <label>Nome utente<input id="lu" required maxlength="${reg?20:40}" value="${esc(L.user||'')}" placeholder="${reg?'Scegli quello che vuoi':'Il tuo nome utente'}" autocomplete="username" autocapitalize="off" spellcheck="false"></label>
     <label>Password<input id="lp" type="password" required minlength="${reg?8:1}" autocomplete="${reg?'new-password':'current-password'}" placeholder="${reg?'Almeno 8 caratteri':''}"></label>
     ${reg?`<label>Ripeti la password<input id="lp2" type="password" required minlength="8" autocomplete="new-password"></label>
+    <div style="display:grid;gap:6px;font-weight:600;font-size:14px;color:var(--mut)">Colore dell'app (lo puoi cambiare quando vuoi)${colorPick()}</div>
     <label class="cb"><input type="checkbox" id="lage" required> <span>Ho almeno <b>14 anni</b></span></label>
     <label class="cb"><input type="checkbox" id="lpriv" required> <span>Ho letto l'<a href="/privacy.html" target="_blank" rel="noopener">informativa privacy</a></span></label>
     <p class="hint" style="color:var(--warnink);font-weight:600">⚠ Non usare la password di PlayStation, Steam o Xbox: inventane una nuova, solo per questo sito.</p>

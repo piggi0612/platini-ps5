@@ -5,6 +5,7 @@
 //  POST ?action=logout            (login)
 //  POST ?action=delete   { password } (login)               → cancella account e tutti i dati
 //  POST ?action=rename   { user }     (login)               → cambia nome utente
+//  POST ?action=color    { color }    (login)               → colore dell'app: verde o blu
 //  POST ?action=avatar   { data }     (login)               → cambia la foto (data vuoto: la toglie)
 //  GET  ?action=pic&id=                                     → la foto di un utente
 //  POST ?action=report   { user, message }                  → segnala un profilo
@@ -23,7 +24,8 @@ const pickAvatar = (p) => {
   return ((a.find((x) => x.size === "l") || a[a.length - 1] || {}).avatarUrl || "").replace(/^http:\/\//, "https://");
 };
 const SITE = "https://platini-ps5.vercel.app";
-const publicUser = async (u) => ({ accountId: u.accountId, onlineId: u.onlineId, avatar: u.avatar || "", pic: !!u.pic, since: u.since, psn: psnOf(u), verified: await isVerified(u.accountId, u) });
+const COLORS = ["verde", "blu"];
+const publicUser = async (u) => ({ color: u.color || undefined, accountId: u.accountId, onlineId: u.onlineId, avatar: u.avatar || "", pic: !!u.pic, since: u.since, psn: psnOf(u), verified: await isVerified(u.accountId, u) });
 
 /** Id nuovi: 20 cifre che iniziano per 77. Quelli del PSN ne hanno al massimo 19, quindi non si confondono. */
 function newId() {
@@ -102,7 +104,7 @@ export default async function handler(req, res) {
       const accountId = newId();
       // NX: se due persone scelgono lo stesso nome insieme, vince la prima
       if (!(await cmd("SET", nameKey(name), accountId, "NX"))) throw new PsnError("taken", `Il nome "${name}" è già usato: scegline un altro. Se è tuo, usa "Entra".`, 409);
-      const user = { accountId, onlineId: name, avatar: "", since: Date.now(), psn: null };
+      const user = { accountId, onlineId: name, avatar: "", since: Date.now(), psn: null, color: COLORS.includes(body.color) ? body.color : "verde" };
       await setJSON("puser:" + accountId, user);
       await setJSON("pw:" + accountId, await hashPassword(body.password));
       const stats = publicStats(await refreshStats(accountId));
@@ -162,6 +164,14 @@ export default async function handler(req, res) {
       const st = await getJSON("stats:" + accountId);
       if (st) await setJSON("stats:" + accountId, { ...st, onlineId: name });
       return send(res, 200, { user: await publicUser(updated) });
+    }
+
+    if (action === "color" && req.method === "POST") {
+      const { accountId, user } = await requireUser(req);
+      if (!COLORS.includes(body.color)) throw new PsnError("bad_color", "Colore non valido.", 400);
+      await rateLimit("color:" + accountId, 60, 3600);
+      await setJSON("puser:" + accountId, { ...user, color: body.color });
+      return send(res, 200, { ok: true });
     }
 
     if (action === "avatar" && req.method === "POST") {

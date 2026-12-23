@@ -8,19 +8,36 @@ function gBack(){soc.thread=null;soc.gcode=null;soc.group=null;soc.groups=null;r
 function thBack(){soc.thread=null;soc.th=null;clearInterval(thPoll);loadGroup(soc.gcode)}
 const PANELS=['#cel','#miscSheet','#trSheet','#loginSheet','#sheet'];
 const classLayers=()=>soc.seg==='amici'&&soc.chat?[chBack]:soc.seg==='forum'&&soc.fpost?[fBack]:soc.seg==='gruppi'&&soc.gcode?(soc.thread?[gBack,thBack]:[gBack]):[];
-const viewLayers=v=>v==='giochi'?[]:v==='utente'?[...viewLayers(prevView==='utente'?'classifica':prevView),uBack]:[()=>go('giochi'),...(v==='classifica'?classLayers():[])];
+const viewLayers=v=>v==='giochi'?[]:v==='utente'?[...viewLayers(prevView==='utente'?'classifica':prevView),uBack]:[()=>go('giochi'),...(v==='classifica'?classLayers():v==='profilo'&&setPg?[()=>setGo(''),...(SETP[setPg]?[()=>setGo('menu')]:[])]:[])];
 const layers=()=>[...viewLayers(view),...PANELS.filter(s=>!$(s).hidden).reverse().map(s=>()=>{$(s).hidden=true})];
-let navAt=(history.state&&history.state.d)||0,navWait=0,navT=0;
+const navDepth=()=>(history.state&&history.state.d)||0;
+let navAt=navDepth(),navWait=0,navT=0;
 function navSync(){
   if(navWait)return;
   const d=layers().length;
   while(navAt<d)history.pushState({d:++navAt},'');
-  if(navAt>d){navWait=setTimeout(()=>{navWait=0;navSync()},600);history.go(d-navAt)}
+  if(navAt>d){
+    if(!navCan(navAt-d)){history.replaceState({d},'');navAt=d;return}
+    history.go(d-navAt);navCheck(d,0);
+  }
+}
+// con la cronologia piena il browser può aver scartato le nostre voci: in quel caso non si torna indietro, si uscirebbe dal sito
+function navCan(n){
+  const N=window.navigation;if(!N||!N.entries||!N.currentEntry)return true;
+  const e=N.entries()[N.currentEntry.index-n];
+  return !!e&&!!e.url&&new URL(e.url).pathname===location.pathname;
+}
+// tornare indietro richiede un attimo: finché non è successo non si chiede di nuovo, altrimenti si uscirebbe dal sito
+function navCheck(to,n){
+  navWait=setTimeout(()=>{
+    if(navDepth()!==to&&n<20){navCheck(to,n+1);return}
+    navWait=0;navAt=navDepth();navLater();
+  },300);
 }
 // si aspetta che la schermata sia pronta, così passare da un pannello a un gioco conta come un passo solo
 function navLater(){clearTimeout(navT);navT=setTimeout(navSync,0)}
 window.addEventListener('popstate',e=>{
-  navAt=(e.state&&e.state.d)||0;
+  navAt=navDepth();
   if(navWait){clearTimeout(navWait);navWait=0;navLater();return}
   for(let i=0;i<8;i++){const L=layers();if(L.length<=navAt)break;L[L.length-1]()}
   navLater();
@@ -35,7 +52,7 @@ function navStart(){
   navLater();
 }
 /* ---------- azioni ---------- */
-function go(v){view=v;delAsk=false;render();window.scrollTo(0,0)}
+function go(v){view=v;setPg='';delAsk=false;render();window.scrollTo(0,0)}
 function openSheet(){$('#fnew').reset();hideSug();$('#sheet').hidden=false;$('#nt').focus();loadCat()}
 async function copyText(t,btn){try{await navigator.clipboard.writeText(t);if(btn){const o=btn.textContent;btn.textContent='Copiato ✓';setTimeout(()=>btn.textContent=o,1800)}}catch(e){prompt('Copia questo testo:',t)}}
 document.addEventListener('click',async e=>{
@@ -75,7 +92,9 @@ document.addEventListener('click',async e=>{
   }
   else if(a==='xstretry'){b.disabled=true;await loadExtStatus()}
   else if(a==='report')openReport();
-  else if(a==='lclose'){$('#loginSheet').hidden=true;if(v)go(v);else render()}
+  else if(a==='lclose'){$('#loginSheet').hidden=true;if(v){go(v);if(v==='profilo')setGo('collegati')}else render()}
+  else if(a==='setpg')setGo(v);
+  else if(a==='color'){setColor(v);b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));if(view==='profilo')renderProf()}
   else if(a==='mclose')$('#miscSheet').hidden=true;
   else if(a==='logout'){$('#miscBody').innerHTML='<i class="grab"></i><h2>Sei sicuro di voler uscire?</h2><p class="hint">I tuoi dati restano salvati: li ritrovi quando rientri con il tuo account.</p><div class="row"><button class="btn ghost" data-a="mclose">Annulla</button><button class="btn danger" data-a="logoutok">Esci</button></div>';$('#miscSheet').hidden=false}
   else if(a==='logoutok'){b.disabled=true;$('#miscSheet').hidden=true;if(dirty.size)await pushCloud();await dropPush();pushState={on:false,prefs:null,devices:0};try{await api('/api/auth?action=logout',{method:'POST'})}catch(err){}logoutLocal();render()}
@@ -217,7 +236,7 @@ document.addEventListener('submit',async e=>{
     const u=$('#lu').value.trim(),pw=$('#lp').value,reg=login.mode==='register';login.user=u;
     if(reg&&pw!==$('#lp2').value){loginErr('Le due password non sono uguali.');return}
     $('#lgo').disabled=true;$('#lmsg').style.color='inherit';$('#lmsg').textContent=reg?'Creo il tuo account…':'Entro…';
-    try{const r=await api('/api/auth?action='+(reg?'register':'login'),{body:reg?{user:u,password:pw,privacy:$('#lpriv').checked,age14:$('#lage').checked}:{user:u,password:pw}});await finishLogin(r)}
+    try{const r=await api('/api/auth?action='+(reg?'register':'login'),{body:reg?{user:u,password:pw,color:appColor(),privacy:$('#lpriv').checked,age14:$('#lage').checked}:{user:u,password:pw}});await finishLogin(r)}
     catch(err){loginErr(err.message)}
   }else if(f.id==='fdel'){
     $('#dgo').disabled=true;$('#dmsg').textContent='Cancello…';

@@ -4,7 +4,7 @@ function render(){
   renderHead();
   const V={giochi:'#vGiochi',stat:'#vStat',det:'#vDet',classifica:'#vClass',profilo:'#vProf',utente:'#vUser'};
   for(const [k,s] of Object.entries(V))$(s).hidden=view!==k;
-  $('#top').hidden=view==='det'||view==='utente';
+  $('#top').hidden=view==='det'||view==='utente';$('#top').dataset.v=view;
   const cur={giochi:'nG',det:'nG',classifica:'nC',utente:'nC',stat:'nS',profilo:'nP'}[view];
   for(const id of ['nG','nC','nS','nP'])$('#'+id).setAttribute('aria-current',id===cur?'page':'false');
   if(view==='giochi')renderList();else if(view==='stat')renderStats();else if(view==='det')renderDet();else if(view==='classifica')renderClass();else if(view==='utente')renderUser();else renderProf();
@@ -414,28 +414,28 @@ async function makeWrapped(){
   const L=heads(owned()),c=badgeCtx(),s=auth&&auth.stats;
   const W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
   try{await document.fonts.load('700 80px "Saira Condensed"');await document.fonts.load('600 40px Figtree')}catch(e){}
-  const bg=x.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#0b2a6b');bg.addColorStop(.55,'#070d22');bg.addColorStop(1,'#05070f');x.fillStyle=bg;x.fillRect(0,0,W,H);
-  const gl=x.createRadialGradient(W*.8,120,10,W*.8,120,700);gl.addColorStop(0,'#2f8cff55');gl.addColorStop(1,'#2f8cff00');x.fillStyle=gl;x.fillRect(0,0,W,H);
+  const bg=x.createLinearGradient(0,0,W,H);bg.addColorStop(0,K('#0c3a22','#0b2a6b'));bg.addColorStop(.55,K('#0e1b14','#070d22'));bg.addColorStop(1,K('#050706','#05070f'));x.fillStyle=bg;x.fillRect(0,0,W,H);
+  const gl=x.createRadialGradient(W*.8,120,10,W*.8,120,700);gl.addColorStop(0,K('#35c46b55','#2f8cff55'));gl.addColorStop(1,K('#35c46b00','#2f8cff00'));x.fillStyle=gl;x.fillRect(0,0,W,H);
   for(let i=0;i<90;i++){x.fillStyle=`rgba(200,220,255,${Math.random()*.5})`;x.beginPath();x.arc(Math.random()*W,Math.random()*H,Math.random()*2.2,0,7);x.fill()}
   const T=(t,px,y,col,w='700',f='"Saira Condensed"',al='left',xx=80)=>{x.font=`${w} ${px}px ${f},sans-serif`;x.fillStyle=col;x.textAlign=al;x.fillText(t,xx,y)};
   const fit=(t,max,px)=>{x.font=`700 ${px}px "Saira Condensed",sans-serif`;while(x.measureText(t).width>max&&px>30){px-=2;x.font=`700 ${px}px "Saira Condensed",sans-serif`}return px};
-  T('PHANTOM TROPHY',40,110,'#8cc0ff','700');
+  T('PHANTOM TROPHY',40,110,K('#7fe0a3','#8cc0ff'),'700');
   T((auth&&auth.user.onlineId)||'Il mio profilo',fit((auth&&auth.user.onlineId)||'Il mio profilo',920,96),200,'#ffffff');
-  T('Il mio bottino di trofei · '+new Date().getFullYear(),38,256,'#b9c7e6','600','Figtree');
+  T('Il mio bottino di trofei · '+new Date().getFullYear(),38,256,K('#c8d7ce','#b9c7e6'),'600','Figtree');
   const pl=c.plat;
-  T(String(pl),300,560,'#e9f0ff');
-  x.shadowColor='#c9d8f0';x.shadowBlur=40;T(String(pl),300,560,'#e9f0ff');x.shadowBlur=0;
-  T(pl===1?'PLATINO':'PLATINI',64,640,'#c9d8f0');
+  T(String(pl),300,560,K('#f0f8f3','#e9f0ff'));
+  x.shadowColor=K('#d6e3dc','#c9d8f0');x.shadowBlur=40;T(String(pl),300,560,K('#f0f8f3','#e9f0ff'));x.shadowBlur=0;
+  T(pl===1?'PLATINO':'PLATINI',64,640,K('#d6e3dc','#c9d8f0'));
   const tiles=[[(c.total||0).toLocaleString('it-IT'),'trofei presi'],[Math.round(c.totH).toLocaleString('it-IT'),'ore di gioco'],[String(L.length),'giochi']];
-  tiles.forEach(([n,l],i)=>{const tx=80+i*320;x.fillStyle='#ffffff10';x.strokeStyle='#ffffff22';x.lineWidth=2;x.beginPath();x.roundRect(tx,700,290,170,28);x.fill();x.stroke();T(n,fit(n,250,80),800,'#ffffff','700','"Saira Condensed"','left',tx+24);T(l,32,846,'#9fb0d6','600','Figtree','left',tx+24)});
+  tiles.forEach(([n,l],i)=>{const tx=80+i*320;x.fillStyle='#ffffff10';x.strokeStyle='#ffffff22';x.lineWidth=2;x.beginPath();x.roundRect(tx,700,290,170,28);x.fill();x.stroke();T(n,fit(n,250,80),800,'#ffffff','700','"Saira Condensed"','left',tx+24);T(l,32,846,K('#b1c4b9','#9fb0d6'),'600','Figtree','left',tx+24)});
   const most=L.map(g=>[g,ptOf(g)]).filter(z=>z[1]).sort((a,b)=>b[1].s-a[1].s)[0];
   const rare=c.platGames.map(g=>[g,(g.trophies.find(t=>t.type==='platino')||{}).rate]).filter(z=>z[1]!=null).sort((a,b)=>a[1]-b[1])[0];
   let y=960;
-  const line=(label,val)=>{T(label,30,y,'#8cc0ff','700','Figtree');T(val,fit(val,920,58),y+62,'#ffffff');y+=150};
+  const line=(label,val)=>{T(label,30,y,K('#7fe0a3','#8cc0ff'),'700','Figtree');T(val,fit(val,920,58),y+62,'#ffffff');y+=150};
   if(rare)line('IL PLATINO PIÙ RARO',`${rare[0].title} · ${fmtRate(rare[1])}%`);
   if(most)line('IL GIOCO PIÙ GIOCATO',`${most[0].title} · ${Math.round(most[1].s/3600)} ore`);
   if(!rare&&!most)line('IL PROSSIMO OBIETTIVO','Il prossimo platino 🏆');
-  T('platini-ps5.vercel.app',30,H-60,'#7f8db0','600','Figtree');
+  T('platini-ps5.vercel.app',30,H-60,K('#85aa95','#7f8db0'),'600','Figtree');
   const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
   const file=new File([blob],'phantom-trophy.png',{type:'image/png'});
   const url=URL.createObjectURL(blob);
@@ -465,7 +465,7 @@ function chime(){
 function celebrate(g,n){
   if(!g)return;
   const el=$('#cel');
-  el.innerHTML=`<div class="conf">${Array.from({length:40},(_,i)=>`<i style="left:${Math.random()*100}%;animation-delay:${Math.random()*1.2}s;background:${['#c9d8f0','#ffd76b','#2f8cff','#ffffff','#8cc0ff'][i%5]}"></i>`).join('')}</div>
+  el.innerHTML=`<div class="conf">${Array.from({length:40},(_,i)=>`<i style="left:${Math.random()*100}%;animation-delay:${Math.random()*1.2}s;background:${[K('#d6e3dc','#c9d8f0'),'#ffd76b',K('#35c46b','#2f8cff'),'#ffffff',K('#7fe0a3','#8cc0ff')][i%5]}"></i>`).join('')}</div>
   <div class="celc"><div class="ctr"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#9fb4d8"/></linearGradient></defs><path fill="url(#cg)" d="M30 18h40v7h12c0 15-7 24-17 26-3 7-7 10-10 12v10h10v8H35v-8h10V63c-3-2-7-5-10-12-10-2-17-11-17-26h12zm0 14h-5c1 8 3 12 7 14-1-4-2-9-2-14zm40 0c0 5-1 10-2 14 4-2 6-6 7-14z"/></svg></div>
   <b>PLATINO!</b>${img(g.icon)?`<img src="${img(g.icon)}" alt="">`:''}<span>${esc(g.title)}</span>${n>1?`<small>e altri ${n-1} nuovi platini</small>`:''}
   <div class="row"><button class="btn gold" data-a="celshare">📸 Condividi</button><button class="btn ghost" data-a="celclose">Chiudi</button></div></div>`;
