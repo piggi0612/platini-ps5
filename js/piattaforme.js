@@ -1,4 +1,4 @@
-// Platini PS5: account collegati (Steam, Xbox, RetroAchievements) e prezzi nei negozi
+// Phantom Trophy: account collegati (Steam, Xbox, RetroAchievements) e prezzi nei negozi
 const EXTP={steam:{n:'Steam',i:'🖥️',pre:'st'},xbox:{n:'Xbox',i:'🟩',pre:'xb'},ra:{n:'RetroAchievements',i:'👾',pre:'ra'}};
 let xst=null; // stato delle piattaforme dal server
 const extBusy={},extLoading={};

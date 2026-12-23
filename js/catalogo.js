@@ -1,4 +1,4 @@
-// Platini PS5: catalogo dei giochi per i suggerimenti della lista desideri.
+// Phantom Trophy: catalogo dei giochi per i suggerimenti della lista desideri.
 // d = difficoltà del platino (su 10), h = ore circa, g = generi, o = servono trofei online,
 // m = ci sono trofei mancabili, p = console, t = di cosa parla.
 // Sono stime indicative prese dalle guide più diffuse: quando aggiungi un gioco l'app controlla i dati su PowerPyx.
