@@ -53,7 +53,7 @@ export default async function handler(req, res) {
       return send(res, 200, { ok: true });
     }
     if (action === "test") {
-      await notify(me, "_test", { title: "Platini 🏆", body: "Le notifiche funzionano!", url: "/", tag: "test" });
+      await notify(me, "_test", { title: "Phantom Trophy 🏆", body: "Le notifiche funzionano!", url: "/", tag: "test" });
       return send(res, 200, { ok: true });
     }
     throw new PsnError("bad_action", "Azione non valida.", 400);
