@@ -112,7 +112,7 @@ async function home() {
           s = publicStats(stats[i]);
         if (!u) return null;
         const psn = psnOf(u);
-        return { accountId: id, onlineId: u.onlineId, avatar: u.avatar || "", since: u.since || null, plat: s ? s.plat : 0, total: s ? s.total : 0, updated: s ? s.updated : null, links: [...(psn ? ["psn"] : []), ...(links[i] || [])], me: isAdmin(id) || undefined, ban: u.ban || undefined };
+        return { accountId: id, onlineId: u.onlineId, avatar: u.avatar || "", since: u.since || null, plat: s ? s.plat : 0, total: s ? s.total : 0, psnv: !psn || !s ? undefined : stats[i].hid ? "hid" : stats[i].games ? undefined : "zero", updated: s ? s.updated : null, links: [...(psn ? ["psn"] : []), ...(links[i] || [])], me: isAdmin(id) || undefined, ban: u.ban || undefined };
       })
       .filter(Boolean),
     numbers: { users: (+counts[0] || 0) + (banned || []).length, posts: +counts[1] || 0, groups, catalog: +counts[2] || 0 },
