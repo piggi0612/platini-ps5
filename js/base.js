@@ -123,7 +123,7 @@ function norm0(g,id){
   return {id,title:String(g.title||'Senza titolo'),status:ST[g.status]?g.status:'dafare',statusSet:!!g.statusSet,diffSet:false,diffRate:g.diffRate==null?null:+g.diffRate,diff:Math.min(10,Math.max(0,Math.round(+g.diff||0))),hours:Math.max(0,+g.hours||0),played:Math.max(0,+g.played||0),prio:PR[g.prio]?+g.prio:2,online:!!g.online,notes:String(g.notes||''),nvis:['amici','tutti'].includes(g.nvis)?g.nvis:'io',tnotes:cleanTnotes(g.tnotes),diffSrc:String(g.diffSrc||''),hoursSrc:String(g.hoursSrc||''),
     links:(Array.isArray(g.links)?g.links:[]).filter(l=>/^https:\/\//i.test(l&&l.url||'')).map(l=>({id:String(l.id||nid()),name:String(l.name||''),url:String(l.url)})),
     trophies:(Array.isArray(g.trophies)?g.trophies:[]).map(x=>({id:String(x.id??nid()),name:String(x.name||'Trofeo'),nameEn:String(x.nameEn||''),desc:String(x.desc||''),type:TY[x.type]?x.type:'bronzo',miss:!!x.miss,mu:!!x.mu,done:!!x.done,date:x.date||null,rate:x.rate==null?null:+x.rate,hidden:!!x.hidden,group:String(x.group||'default'),icon:String(x.icon||'')})),
-    np:g.np||null,svc:g.svc==='trophy'?'trophy':'trophy2',icon:String(g.icon||''),platform:String(g.platform||''),progress:+g.progress||0,defined:g.defined||null,earned:g.earned||null,psnUpdated:g.psnUpdated||null,tUpdated:g.tUpdated||null,xe:g.xe&&typeof g.xe==='object'?g.xe:null,
+    np:/^(st|xb|ra):/.test(id)?null:g.np||null,svc:g.svc==='trophy'?'trophy':'trophy2',icon:String(g.icon||''),platform:String(g.platform||''),progress:+g.progress||0,defined:g.defined||null,earned:g.earned||null,psnUpdated:g.psnUpdated||null,tUpdated:g.tUpdated||null,xe:g.xe&&typeof g.xe==='object'?g.xe:null,
     guide:g.guide&&typeof g.guide==='object'?g.guide:null,groups:Array.isArray(g.groups)?g.groups.map(x=>({id:String(x.id),name:String(x.name||''),icon:String(x.icon||'')})):[],
     cmiss:Array.isArray(g.cmiss)?g.cmiss.map(String):null,cmu:Array.isArray(g.cmu)?g.cmu.map(String):null,
     rmap:cleanRmap(g.rmap),
@@ -218,9 +218,12 @@ async function pullCloud(){
       if(o.deleted){if(cur&&(+o.updated||0)>(cur.updated||0)){delete games[id];n++}continue}
       if(cur&&(cur.updated||0)>=(+o.updated||0))continue;
       if(id.startsWith('m:')){games[id]=norm(o,id);n++;continue}
+      const ext=!id.startsWith('np:'); // Steam, Xbox e Retro: la copia online ha già tutto il gioco
+      if(ext&&!cur){games[id]=norm(o,id);n++;continue}
       const g=cur||norm({np:id.slice(3),title:o.title},id);
       Object.assign(g,{title:o.title||g.title,status:ST[o.status]?o.status:g.status,statusSet:!!o.statusSet,played:+o.played||0,prio:PR[o.prio]?+o.prio:2,online:!!o.online,notes:String(o.notes||''),nvis:['amici','tutti'].includes(o.nvis)?o.nvis:'io',tnotes:cleanTnotes(o.tnotes),links:Array.isArray(o.links)?o.links:[],rmap:cleanRmap(o.rmap),updated:+o.updated||0});
-      const ms=new Set((o.cmiss||[]).map(String)),mu=new Set((o.cmu||[]).map(String));
+      const pick=(k,f)=>new Set((o[k]||(ext&&Array.isArray(o.trophies)?o.trophies.filter(x=>x&&x[f]).map(x=>x.id):[])).map(String));
+      const ms=pick('cmiss','miss'),mu=pick('cmu','mu');
       if(g.trophies.length)g.trophies.forEach(x=>{if(mu.has(x.id)){x.mu=true;x.miss=ms.has(x.id)}else if(ms.has(x.id))x.miss=true});
       else{g.cmiss=[...ms];g.cmu=[...mu]}
       games[id]=g;n++;

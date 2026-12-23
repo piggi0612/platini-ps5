@@ -68,6 +68,14 @@ async function markVerified(acc) {
   const st = await getJSON("stats:" + acc);
   if (st) await setJSON("stats:" + acc, { ...st, verified: await isVerified(acc, await getJSON("puser:" + acc)) });
 }
+/** Il ritorno da Steam vale solo nel browser da cui si è partiti: lo prova questo cookie. */
+const LCOOKIE = "steamlink";
+const setLinkCookie = (res, v, secs) => res.setHeader("Set-Cookie", `${LCOOKIE}=${v}; Path=/api/ext; Max-Age=${secs}; HttpOnly; Secure; SameSite=Lax`);
+function linkCookie(req) {
+  const m = new RegExp("(?:^|;\\s*)" + LCOOKIE + "=([a-f0-9]{32})(?:;|$)").exec(String(req.headers.cookie || ""));
+  return m ? m[1] : "";
+}
+const steamReturn = (req, st) => `${origin(req)}/api/ext?action=return&p=steam&st=${st}`;
 function redirect(res, url) {
   res.statusCode = 302;
   res.setHeader("Location", url);
@@ -85,10 +93,14 @@ export default async function handler(req, res) {
       const back = (q) => redirect(res, "/?v=link&" + q);
       try {
         if (p === "steam") {
-          const acc = await cmd("GET", "lstate:" + String(req.query.st || ""));
-          if (!acc) return back("err=" + encodeURIComponent("Il collegamento è scaduto: riprova dal Profilo."));
-          await cmd("DEL", "lstate:" + req.query.st);
-          const id = await X.steamVerify(req.query);
+          const st = String(req.query.st || "");
+          const pend = await getJSON("lstate:" + st);
+          if (!pend || !pend.acc) return back("err=" + encodeURIComponent("Il collegamento è scaduto: riprova dal Profilo."));
+          if (!pend.nonce || linkCookie(req) !== pend.nonce) return back("err=" + encodeURIComponent("Il collegamento è partito da un altro browser o dispositivo: riprova dal tuo Profilo."));
+          await cmd("DEL", "lstate:" + st);
+          setLinkCookie(res, "", 0);
+          const id = await X.steamVerify(req.query, steamReturn(req, st));
+          const acc = pend.acc;
           const prof = await X.steamProfile(id);
           await saveLink(acc, "steam", { id, name: prof.name, avatar: prof.avatar });
           return back("ok=steam");
@@ -165,8 +177,10 @@ export default async function handler(req, res) {
       if (p === "xbox") throw new PsnError("reload", "Il collegamento Xbox è cambiato: ricarica la pagina e riprova.", 400);
       if (p !== "steam") throw new PsnError("bad", "Piattaforma non valida.", 400);
       const st = crypto.randomBytes(16).toString("hex");
-      await cmd("SET", "lstate:" + st, me, "EX", 600);
-      return send(res, 200, { url: X.steamLoginUrl(`${origin(req)}/api/ext?action=return&p=steam&st=${st}`) });
+      const nonce = crypto.randomBytes(16).toString("hex");
+      await setJSON("lstate:" + st, { acc: me, nonce }, 600);
+      setLinkCookie(res, nonce, 600);
+      return send(res, 200, { url: X.steamLoginUrl(steamReturn(req, st)) });
     }
 
     /* ---------- RetroAchievements e Xbox: si dimostra che il profilo è proprio con un codice ---------- */

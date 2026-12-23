@@ -176,12 +176,13 @@ async function loadChat(scroll){
   const id=soc.chat;if(!id)return;
   let r;try{r=await api('/api/friends?action=chat&id='+encodeURIComponent(id))}catch(e){if(scroll){alert(e.message);soc.chat=null;renderClass()}return}
   if(soc.chat!==id)return;
-  const before=soc.chatData?soc.chatData.messages.length:-1;
+  const lastId=C=>C&&C.messages.length?C.messages[C.messages.length-1].id:'';
+  const before=soc.chatData?soc.chatData.messages.length:-1,last=lastId(soc.chatData);
   soc.chatData=r;
   if(view!=='classifica'||soc.seg!=='amici')return;
   const box=$('#msgs');
   if(!box){renderClass();}
-  else if(before!==r.messages.length){box.innerHTML=msgsHtml();scroll=true}
+  else if(before!==r.messages.length||last!==lastId(r)){box.innerHTML=msgsHtml();scroll=true}
   const head=document.querySelector('.chathead');if(head&&scroll===true&&before<0)renderClass();
   if(scroll){const l=$('#msgs');if(l&&l.lastElementChild)l.lastElementChild.scrollIntoView({block:'end'})}
   if(before<0)loadSummary();
