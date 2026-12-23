@@ -143,9 +143,15 @@ async function finishLogin(r){
   const u=auth.user;
   switchProfile(psnFrom(u,psn&&u.psn&&psn.accountId===String(u.psn.id)?psn.last:0));xst=null;
   login={mode:'done',msg:''};drawLogin();soc.board=null;soc.groups=null;
-  render();await pullCloud();await loadExtStatus();syncTitles();
+  render();await pullCloud();adoptLocal();await loadExtStatus();syncTitles();
 }
 function openLogin(mode){login={mode:mode||'login',msg:'',user:''};drawLogin();$('#loginSheet').hidden=false}
+// mostra l'errore lasciando nel modulo quello che era già scritto
+function loginErr(m){
+  login.msg=m;const el=$('#lmsg'),go=$('#lgo');
+  if(login.mode==='done'||!el||!go){drawLogin();return}
+  el.style.color='var(--err)';el.textContent=m;go.disabled=false;el.scrollIntoView({block:'nearest'});
+}
 function drawLogin(){
   const L=login,b=$('#loginBody');
   if(L.mode==='done'){b.innerHTML=`<i class="grab"></i><h2>Fatto! 🏆</h2><p>Sei entrato come <b>${esc(auth.user.onlineId)}</b>. ${auth.user.verified||auth.user.psn?'I tuoi dati sono salvati online e sei in classifica.':'Ora collega PlayStation, Steam o Xbox: i tuoi giochi e trofei arrivano da soli.'}</p><button class="btn" data-a="lclose" data-v="${auth.user.verified||auth.user.psn?'':'profilo'}">${auth.user.verified||auth.user.psn?'Inizia':'Collega un account'}</button>`;return}
@@ -161,7 +167,7 @@ function drawLogin(){
     <p class="hint" style="color:var(--warnink);font-weight:600">⚠ Non usare la password di PlayStation, Steam o Xbox: inventane una nuova, solo per questo sito.</p>
     <div class="norec"><b>⚠ LA PASSWORD NON SI PUÒ RECUPERARE</b><span>Se la dimentichi o la perdi, non c'è nessun modo per riaverla e perderai l'accesso all'account. Scrivila in un posto sicuro.</span></div>
     <label class="cb"><input type="checkbox" id="lnorec" required> <span>Ho capito: se perdo la password <b>non potrò recuperarla</b>.</span></label>`:`<p class="hint">È la password che hai scelto registrandoti qui, <b>non</b> quella di PlayStation, Steam o Xbox. Se ti eri registrato con il nome PSN, il tuo nome utente è quello.</p>`}
-    <p class="hint" id="lmsg" style="color:${L.msg?'#ff8f9a':'inherit'}">${esc(L.msg)}</p>
+    <p class="hint" id="lmsg" role="status" style="color:${L.msg?'var(--err)':'inherit'}">${esc(L.msg)}</p>
     <div class="row"><button type="button" class="btn ghost" data-a="lclose">Annulla</button><button class="btn" id="lgo">${reg?'Registrati':'Entra'}</button></div>
   </form>`;
 }
