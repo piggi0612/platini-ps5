@@ -13,6 +13,7 @@ async function admDo(action,id){
   renderProf();
 }
 const ADMT={forum:'Forum',note:'Nota',profilo:'Profilo'};
+const ADMV={hid:'trofei PlayStation nascosti',zero:'nessun gioco PlayStation'};
 const admPf=k=>k==='psn'?'PlayStation':(EXTP[k]||{}).n||k;
 function admReport(r){
   const C=r.content,what=r.type==='profilo'?`Profilo segnalato: <b>${esc(r.about)}</b>`:C?`${esc(C.title)} · di <b>${esc(r.author)}</b>${C.hidden?' · nascosto':''}`:'Il contenuto non c\'è più';
@@ -35,6 +36,7 @@ function admCron(c){
 function admUser(id){
   const u=((adm&&adm.users)||[]).find(x=>x.accountId===id);if(!u)return;
   $('#miscBody').innerHTML=`<i class="grab"></i><div class="trh">${avatar(u.avatar,'av',u.onlineId)}<div><h2>${esc(u.onlineId)}</h2><small class="hint">${u.since?'Iscritto dal '+fmtDate(u.since)+' · ':''}${u.links.map(admPf).join(', ')||'nessun account collegato'}</small></div></div>
+  ${u.psnv?`<p class="hint">${u.psnv==='hid'?'I trofei del suo profilo PlayStation sono nascosti: deve metterli su "Chiunque" nelle impostazioni Privacy della PS5.':'Il suo profilo PlayStation risulta senza giochi con trofei.'}</p>`:''}
   ${u.ban?`<div class="box"><h3>Sospeso il ${fmtDate(u.ban.at)}</h3><p class="hint">${u.ban.reason?'Motivo: '+esc(u.ban.reason):'Nessun motivo scritto.'}</p><button class="btn" data-a="admres" data-v="${esc(id)}">Riattiva</button></div>`
   :`<button class="btn ghost" data-a="user" data-v="${esc(id)}">Apri il profilo</button>`}
   ${u.me?'<p class="hint">Questo è il tuo account: non puoi sospenderlo né eliminarlo da qui.</p>':`${u.ban?'':`<form id="fsus" class="box" data-v="${esc(id)}"><h3>Sospendi</h3><p class="hint">Esce da tutti i dispositivi e non può rientrare. Sparisce da classifica e forum. I suoi dati restano e puoi riattivarlo.</p>
@@ -68,7 +70,7 @@ function admView(){
   ${adm.reports.length?adm.reports.map(admReport).join(''):'<div class="box"><p class="hint">Nessuna segnalazione da vedere.</p></div>'}
   <h3 class="sec">Stato del sito</h3><div class="box adl">${[...adm.services,admCron(adm.cron)].map(admService).join('')}</div>
   <h3 class="sec">Iscritti <small>${adm.users.length}</small></h3>
-  <div class="lb">${adm.users.map(u=>`<div class="lr${u.ban?' adb':''}" data-a="admuser" data-v="${esc(u.accountId)}" role="button" tabindex="0">${avatar(u.avatar,'av',u.onlineId)}<span class="nm"><b>${esc(u.onlineId)}${u.ban?' <span class="pill adp">sospeso</span>':u.me?' <span class="pill">tu</span>':''}</b><small>${u.since?'dal '+fmtDate(u.since)+' · ':''}${u.links.map(admPf).join(', ')||'nessun account collegato'}</small></span><span class="pt"><b>${n(u.plat)}</b><small>platini</small></span></div>`).join('')}</div>
+  <div class="lb">${adm.users.map(u=>`<div class="lr${u.ban?' adb':''}" data-a="admuser" data-v="${esc(u.accountId)}" role="button" tabindex="0">${avatar(u.avatar,'av',u.onlineId)}<span class="nm"><b>${esc(u.onlineId)}${u.ban?' <span class="pill adp">sospeso</span>':u.me?' <span class="pill">tu</span>':''}</b><small>${u.since?'dal '+fmtDate(u.since)+' · ':''}${u.links.map(admPf).join(', ')||'nessun account collegato'}${u.psnv?` · <b class="adv">${ADMV[u.psnv]||''}</b>`:''}</small></span><span class="pt"><b>${n(u.plat)}</b><small>platini</small></span></div>`).join('')}</div>
   <button class="btn ghost" data-a="admload" style="width:100%">Aggiorna</button>
   <p class="hint" style="margin:12px 0 20px">Questa pagina la vedi solo tu. Chat private e note personali qui non ci sono.</p>`;
 }
