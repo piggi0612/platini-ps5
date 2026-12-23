@@ -70,6 +70,7 @@ async function cron(req) {
   if (!(await cmd("SET", "cronlock", String(Date.now()), "NX", "EX", 3 * 3600))) return { skipped: true };
 
   const start = Date.now();
+  await setJSON("cronlast", { start }); // se resta senza "end", l'aggiornamento si è interrotto
   await ensureBoards();
   const ids = (await cmd("ZREVRANGE", "board:all", 0, -1)) || [];
   const n = ids.length;
@@ -158,5 +159,7 @@ async function cron(req) {
     }
     if (changed) await setJSON("group:" + g.code, g);
   }
-  return { users: done, of: n, groups: groups.size, notifications: notes, ms: Date.now() - start };
+  const out = { users: done, of: n, groups: groups.size, notifications: notes, ms: Date.now() - start };
+  await setJSON("cronlast", { start, end: Date.now(), ...out });
+  return out;
 }
