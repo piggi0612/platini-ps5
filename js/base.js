@@ -136,7 +136,7 @@ let ownerId=null; // account a cui appartengono i giochi in memoria
 const gkey=()=>ownerId?LS+':'+ownerId:LS;
 // profilo PSN collegato all'account (può non esserci)
 const psnFrom=(u,last)=>u&&u.psn?{user:u.psn.name,accountId:String(u.psn.id),avatar:u.psn.avatar||'',last:last||0}:null;
-function setUser(u){
+function setUser(u){if(auth&&u&&u.color&&u.color!==auth.user.color)setTimeout(applyTheme,0);
   auth.user=u;saveAuth();
   const p=psnFrom(u,psn&&u.psn&&psn.accountId===String(u.psn.id)?psn.last:0);
   if((p&&p.accountId)===(psn&&psn.accountId)){if(p)psn=p;return false}
