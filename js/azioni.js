@@ -1,4 +1,39 @@
 // Phantom Trophy: tocchi, moduli e avvio (va caricato per ultimo)
+/* ---------- tasto Indietro del telefono ----------
+   Ogni schermata o pannello aperto è un passo nella cronologia: Indietro chiude l'ultimo aperto, e solo dalla prima schermata si esce. */
+function uBack(){uprof=null;view=prevView==='utente'?'classifica':prevView;render()}
+function chBack(){soc.chat=null;soc.chatData=null;soc.fr=null;clearInterval(chPoll);renderClass();loadSummary()}
+function fBack(){soc.fpost=null;soc.fpd=null;soc.forum=null;renderClass()}
+function gBack(){soc.thread=null;soc.gcode=null;soc.group=null;soc.groups=null;renderClass()}
+function thBack(){soc.thread=null;soc.th=null;clearInterval(thPoll);loadGroup(soc.gcode)}
+const PANELS=['#cel','#miscSheet','#trSheet','#loginSheet','#sheet'];
+const classLayers=()=>soc.seg==='amici'&&soc.chat?[chBack]:soc.seg==='forum'&&soc.fpost?[fBack]:soc.seg==='gruppi'&&soc.gcode?(soc.thread?[gBack,thBack]:[gBack]):[];
+const viewLayers=v=>v==='giochi'?[]:v==='utente'?[...viewLayers(prevView==='utente'?'classifica':prevView),uBack]:[()=>go('giochi'),...(v==='classifica'?classLayers():[])];
+const layers=()=>[...viewLayers(view),...PANELS.filter(s=>!$(s).hidden).reverse().map(s=>()=>{$(s).hidden=true})];
+let navAt=(history.state&&history.state.d)||0,navWait=0,navT=0;
+function navSync(){
+  if(navWait)return;
+  const d=layers().length;
+  while(navAt<d)history.pushState({d:++navAt},'');
+  if(navAt>d){navWait=setTimeout(()=>{navWait=0;navSync()},600);history.go(d-navAt)}
+}
+// si aspetta che la schermata sia pronta, così passare da un pannello a un gioco conta come un passo solo
+function navLater(){clearTimeout(navT);navT=setTimeout(navSync,0)}
+window.addEventListener('popstate',e=>{
+  navAt=(e.state&&e.state.d)||0;
+  if(navWait){clearTimeout(navWait);navWait=0;navLater();return}
+  for(let i=0;i<8;i++){const L=layers();if(L.length<=navAt)break;L[L.length-1]()}
+  navLater();
+});
+function navStart(){
+  try{history.scrollRestoration='manual'}catch(e){}
+  if(!history.state)history.replaceState({d:0},'');
+  const o=new MutationObserver(navLater);
+  for(const s of [...PANELS,'#vGiochi','#vStat','#vDet','#vClass','#vProf','#vUser'])o.observe($(s),{attributes:true,attributeFilter:['hidden']});
+  o.observe($('#vClass'),{childList:true,subtree:true}); // chat, post e gruppi cambiano dentro la stessa schermata
+  document.addEventListener('click',navLater);
+  navLater();
+}
 /* ---------- azioni ---------- */
 function go(v){view=v;delAsk=false;render();window.scrollTo(0,0)}
 function openSheet(){$('#fnew').reset();hideSug();$('#sheet').hidden=false;$('#nt').focus();loadCat()}
@@ -43,7 +78,7 @@ document.addEventListener('click',async e=>{
   else if(a==='lclose'){$('#loginSheet').hidden=true;if(v)go(v);else render()}
   else if(a==='mclose')$('#miscSheet').hidden=true;
   else if(a==='logout'){$('#miscBody').innerHTML='<i class="grab"></i><h2>Sei sicuro di voler uscire?</h2><p class="hint">I tuoi dati restano salvati: li ritrovi quando rientri con il tuo account.</p><div class="row"><button class="btn ghost" data-a="mclose">Annulla</button><button class="btn danger" data-a="logoutok">Esci</button></div>';$('#miscSheet').hidden=false}
-  else if(a==='logoutok'){b.disabled=true;$('#miscSheet').hidden=true;await dropPush();pushState={on:false,prefs:null,devices:0};try{await api('/api/auth?action=logout',{method:'POST'})}catch(err){}logoutLocal();render()}
+  else if(a==='logoutok'){b.disabled=true;$('#miscSheet').hidden=true;if(dirty.size)await pushCloud();await dropPush();pushState={on:false,prefs:null,devices:0};try{await api('/api/auth?action=logout',{method:'POST'})}catch(err){}logoutLocal();render()}
   else if(a==='sync'){syncTitles();if(auth)syncStats(true)}
   else if(a==='idea'){const i=$('#chq');if(i){i.value=v;i.scrollIntoView({behavior:'smooth',block:'center'});const sg=$('#chsug');if(sg){sg.hidden=true;sg.innerHTML=''}}}
   else if(a==='chpick'){$('#chq').value=v;$('#chsug').hidden=true;$('#chsug').innerHTML=''}
@@ -82,7 +117,7 @@ document.addEventListener('click',async e=>{
   else if(a==='bmode'){soc.bmode=v;if(v==='amici')soc.fboard=null;renderClass()}
   else if(a==='pjoin'){try{const r=await api('/api/social?action=join',{body:{code:v}});soc.pub=null;soc.groups=null;loadGroup(r.code)}catch(err){alert(err.message)}}
   else if(a==='gpub'){try{await api('/api/social?action=setpublic',{body:{code:soc.gcode,public:!soc.group.public}});soc.pub=null;loadGroup(soc.gcode)}catch(err){alert(err.message)}}
-  else if(a==='uback'){uprof=null;view=prevView==='utente'?'classifica':prevView;render()}
+  else if(a==='uback')uBack();
   else if(a==='freq')relAction('request',v);
   else if(a==='facc')relAction('accept',v);
   else if(a==='fdec')relAction('decline',v);
@@ -90,11 +125,11 @@ document.addEventListener('click',async e=>{
   else if(a==='unfriend'){if(soc.unfAsk!==v){soc.unfAsk=v;renderUser();return}soc.unfAsk=null;relAction('remove',v)}
   else if(a==='psnsync'){soc.psnMsg='Controllo i tuoi amici…';renderClass();psnSync(true)}
   else if(a==='chat')openChat(v);
-  else if(a==='chback'){soc.chat=null;soc.chatData=null;soc.fr=null;clearInterval(chPoll);renderClass();loadSummary()}
+  else if(a==='chback')chBack();
   else if(a==='fcat'){soc.fcat=v;soc.forum=null;renderClass()}
   else if(a==='fnew')openNewPost();
   else if(a==='fopen')openPost(v);
-  else if(a==='fback'){soc.fpost=null;soc.fpd=null;soc.forum=null;renderClass()}
+  else if(a==='fback')fBack();
   else if(a==='fmore')loadForum(true);
   else if(a==='rx2'){soc.rx2=soc.rx2===v?null:v;renderClass()}
   else if(a==='fpreact'){soc.rx2=null;try{await api('/api/forum?action=react',{body:{id:soc.fpost,cid:v||undefined,emoji:b.dataset.e}})}catch(err){alert(err.message)}loadPost()}
@@ -111,14 +146,14 @@ document.addEventListener('click',async e=>{
   else if(a==='celclose'){$('#cel').hidden=true}
   else if(a==='celshare'){$('#cel').hidden=true;makeWrapped()}
   else if(a==='group')loadGroup(v);
-  else if(a==='gback'){soc.thread=null;soc.gcode=null;soc.group=null;soc.groups=null;renderClass()}
+  else if(a==='gback')gBack();
   else if(a==='leave'){
     if(!soc.leaveAsk){soc.leaveAsk=true;renderClass();return}
     try{await api('/api/social?action=leave',{body:{code:soc.gcode}})}catch(err){soc.err=err.message}
     soc.gcode=null;soc.group=null;soc.groups=null;soc.leaveAsk=false;renderClass();
   }
   else if(a==='thread')openThread(v);
-  else if(a==='thback'){soc.thread=null;soc.th=null;clearInterval(thPoll);loadGroup(soc.gcode)}
+  else if(a==='thback')thBack();
   else if(a==='rxopen'){soc.rxOpen=soc.rxOpen===v?null:v;$('#clist').innerHTML=commentsHtml()}
   else if(a==='react'){
     const e=b.dataset.e,c=soc.th&&soc.th.comments.find(x=>x.id===v);
@@ -180,10 +215,10 @@ document.addEventListener('submit',async e=>{
     upd(n);$('#sheet').hidden=true;if(wish){filt='desideri';go('giochi');return}open=n.id;tab='trofei';tf='tutti';go('det');
   }else if(f.id==='flog'){
     const u=$('#lu').value.trim(),pw=$('#lp').value,reg=login.mode==='register';login.user=u;
-    if(reg&&pw!==$('#lp2').value){login.msg='Le due password non sono uguali.';drawLogin();return}
+    if(reg&&pw!==$('#lp2').value){loginErr('Le due password non sono uguali.');return}
     $('#lgo').disabled=true;$('#lmsg').style.color='inherit';$('#lmsg').textContent=reg?'Creo il tuo account…':'Entro…';
     try{const r=await api('/api/auth?action='+(reg?'register':'login'),{body:reg?{user:u,password:pw,privacy:$('#lpriv').checked,age14:$('#lage').checked}:{user:u,password:pw}});await finishLogin(r)}
-    catch(err){login.msg=err.message;drawLogin()}
+    catch(err){loginErr(err.message)}
   }else if(f.id==='fdel'){
     $('#dgo').disabled=true;$('#dmsg').textContent='Cancello…';
     try{await api('/api/auth?action=delete',{body:{password:$('#dp').value}});const acc=auth.user.accountId;logoutLocal();try{localStorage.removeItem(LS+':'+acc)}catch(e){}switchProfile(null);$('#miscSheet').hidden=true;go('profilo');setSync('Account cancellato.')}
@@ -254,9 +289,9 @@ for(const id of ['#sheet','#loginSheet','#trSheet','#miscSheet'])$(id).addEventL
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')pushCloud()});
 
 /* ---------- avvio ---------- */
-applyTheme();load();render();
+applyTheme();load();render();navStart();
 startSummary();if(auth)loadExtStatus().then(()=>{if(xst&&Object.keys(EXTP).some(p=>linked(p))&&!list().some(g=>extOf(g)))syncAllExt()});
-if(/[?&]v=/.test(location.search)){const u=location.href;history.replaceState(null,'','/');setTimeout(()=>openLink(u),50)}
+if(/[?&]v=/.test(location.search)){const u=location.href;history.replaceState(history.state,'','/');setTimeout(()=>openLink(u),50)}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&auth){loadSummary();if(psn&&Date.now()-(psn.last||0)>30*60*1000)syncTitles()}});
 if(auth){pullCloud();refreshMe()}
 if(psn&&Date.now()-(psn.last||0)>10*60*1000)syncTitles();else{loadAllInBackground();syncStats()}

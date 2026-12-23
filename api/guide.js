@@ -80,6 +80,20 @@ const toText = (html) =>
 const norm = (s) => s.toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, " ").trim();
 const NOT_MISSABLE = /(cannot|can'?t|can ?not|won'?t|impossible to) be missed|not missable|nothing (is )?missable|no missables?|isn'?t missable|non-missable/gi;
 
+/** Le guide lette restano nel database per qualche giorno: valgono per tutti. Senza guida si riprova il giorno dopo. */
+async function readGuide(key) {
+  const hit = dbReady() ? await dbcmd("GET", key).catch(() => null) : null;
+  try {
+    return hit ? JSON.parse(hit) : null;
+  } catch {
+    return null;
+  }
+}
+async function keepGuide(res, key, info) {
+  if (dbReady()) await dbcmd("SET", key, JSON.stringify(info), "EX", (info.found ? 5 : 1) * 86400).catch(() => null);
+  return send(res, 200, info, 86400);
+}
+
 export default async function handler(req, res) {
   const np = String(req.query.np || "");
   const svc = req.query.svc === "trophy" ? "trophy" : "trophy2";
@@ -87,9 +101,12 @@ export default async function handler(req, res) {
   const byName = String(req.query.name || "").trim().slice(0, 100);
   if (!/^NPWR\d{5}_\d{2}$/.test(np) && byName.length >= 2) {
     // lista desideri: solo difficoltà e ore stimate, cercando la guida per nome
+    const key = "guiden:" + foldName(byName).slice(0, 80);
     try {
+      const hit = await readGuide(key);
+      if (hit) return send(res, 200, { ...hit, title: byName }, 86400);
       const page = await findGuide(byName, []);
-      if (!page) return send(res, 200, { found: false, title: byName }, 86400);
+      if (!page) return keepGuide(res, key, { found: false, title: byName });
       const text = toText(page.html);
       const grab = (re) => {
         const m = text.match(re);
@@ -115,23 +132,26 @@ export default async function handler(req, res) {
       };
       // tutto in italiano
       await fieldsToItalian(info, ["hours", "offline", "online", "playthroughs", "missable", "glitched", "diffTrophies", "cheats"]);
-      return send(res, 200, info, 86400);
+      return keepGuide(res, key, info);
     } catch (err) {
       return fail(res, err);
     }
   }
   if (!/^NPWR\d{5}_\d{2}$/.test(np)) return send(res, 400, { error: "bad_game", message: "Gioco non valido." });
+  const debug = req.query.debug === "1";
+  const key = "guide:" + np;
   try {
+    const hit = debug ? null : await readGuide(key);
+    if (hit) return send(res, 200, hit, 86400);
     const auth = await getAuth();
     const [groups, list] = await Promise.all([
       getTitleTrophyGroups(auth, np, { npServiceName: svc, ...EN }),
       getTitleTrophies(auth, np, "all", { npServiceName: svc, ...EN }),
     ]);
     const trail = [];
-    const debug = req.query.debug === "1";
     const title = groups.trophyTitleName || "";
     const page = await findGuide(title, trail);
-    if (!page) return send(res, 200, { found: false, title, ...(debug ? { trail } : {}) }, debug ? 0 : 86400);
+    if (!page) return debug ? send(res, 200, { found: false, title, trail }, 0) : keepGuide(res, key, { found: false, title });
 
     const text = toText(page.html);
     const low = norm(text);
@@ -192,10 +212,7 @@ export default async function handler(req, res) {
     let finalIds = missable;
     if (missableCount > 0 && strong.length >= missableCount) finalIds = strong;
     else if (missableCount > 0 && missable.length > missableCount) finalIds = [...new Set([...strong, ...missable])].slice(0, Math.max(missableCount, strong.length));
-    send(
-      res,
-      200,
-      {
+    const info = {
         found: true,
         title,
         url: page.url,
@@ -205,9 +222,8 @@ export default async function handler(req, res) {
         difficulty: diffStr ? Number(diffStr) : null,
         hours: hoursStr ? await toItalian(hoursStr.slice(0, 60)) : null,
         ...(debug ? { trail, sample: text.slice(text.search(/Trophy Roadmap/i), text.search(/Trophy Roadmap/i) + 600) } : {}),
-      },
-      debug ? 0 : 86400
-    );
+    };
+    return debug ? send(res, 200, info, 0) : keepGuide(res, key, info);
   } catch (err) {
     fail(res, err);
   }

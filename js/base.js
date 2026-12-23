@@ -172,6 +172,18 @@ function switchProfile(next){
   open=null;filt='tutti';q='';const qi=$('#q');if(qi)qi.value='';
   if(view==='det')view='giochi';
 }
+// giochi aggiunti prima di entrare: passano nell'account (se non ci sono già)
+function adoptLocal(){
+  if(!auth||!ownerId)return;
+  const old=readGames(LS),have=new Set(list().map(g=>verKey(g.title)));let n=0;
+  for(const id in old){
+    const g=old[id];if(g.np)continue;
+    if(!games[id]&&!have.has(verKey(g.title))){g.updated=Date.now();games[id]=g;have.add(verKey(g.title));markDirty(id);n++}
+    delete old[id];
+  }
+  try{Object.keys(old).length?localStorage.setItem(LS,JSON.stringify(old)):localStorage.removeItem(LS)}catch(e){}
+  if(n){save();render()}
+}
 function autoStatus(g){
   if(g.status==='desideri'&&!g.trophies.some(x=>x.done))return;
   if(g.np&&g.earned&&+g.earned.platinum>0){g.status='plat';return}
@@ -236,12 +248,14 @@ async function pullCloud(){
 }
 let statsAt=0;
 async function syncStats(force){
-  if(!auth||(!force&&Date.now()-statsAt<10*60*1000))return;
+  if(!auth)return;
+  const k='platini-stats:'+auth.user.accountId;let last=0;try{last=+localStorage.getItem(k)||0}catch(e){}
+  if(!force&&(Date.now()-statsAt<10*60*1000||Date.now()-last<30*60*1000))return;
   statsAt=Date.now();
-  try{const r=await api('/api/me?action=sync',{method:'POST'});auth.stats=r.stats;saveAuth();if(view==='classifica'){soc.board=null;renderClass()}}catch(e){}
+  try{const r=await api('/api/me?action=sync',{method:'POST'});if(!auth)return;try{localStorage.setItem(k,String(Date.now()))}catch(e){}auth.stats=r.stats;saveAuth();if(view==='classifica'){soc.board=null;renderClass()}}catch(e){}
 }
 function saveAuth(){try{auth?localStorage.setItem(LA,JSON.stringify(auth)):localStorage.removeItem(LA)}catch(e){}}
-function logoutLocal(){auth=null;saveAuth();if(psn||ownerId)switchProfile(null);soc={seg:'tutti',board:null,boardErr:'',groups:null,group:null,gcode:null,err:'',leaveAsk:false}}
+function logoutLocal(){clearTimeout(pushT);dirty.clear();auth=null;saveAuth();if(psn||ownerId)switchProfile(null);soc={seg:'tutti',board:null,boardErr:'',groups:null,group:null,gcode:null,err:'',leaveAsk:false}}
 
 /* ---------- difficoltà automatica ---------- */
 const DIFF_SCALE=[[50,1],[30,2],[20,3],[12,4],[8,5],[5,6],[3,7],[1.5,8],[0.5,9],[0,10]];
@@ -331,11 +345,12 @@ async function syncTitles(){
   if(!psn){if(auth){syncAllExt();syncStats()}return}
   if(busy)return;
   busy=true;setSync('Aggiorno giochi e trofei dal PSN…');renderHead();
+  let novita=false; // trofei nuovi: classifica e amici si aggiornano subito
   try{
     const acc=psn.accountId;
     const {titles}=await api('/api/titles?accountId='+encodeURIComponent(acc));
     if(!psn||psn.accountId!==acc){busy=false;return}
-    let nuovi=0,tolti=0;
+    let nuovi=0,tolti=0,presi=0;
     const mine=new Set(titles.map(t=>'np:'+t.np));
     for(const id in games)if(games[id].np&&!mine.has(id)){delete games[id];tolti++}
     const byName={};list().forEach(g=>{if(!g.np)byName[fold(g.title)]=g});
@@ -348,16 +363,18 @@ async function syncTitles(){
         if(m){delete games[m.id];if(m.cat&&m.cat.id!==t.np)m.trophies=[];m.cat=null;m.cdone=null;m.guide=null;g=m;g.id=id;dirty.add(m.id)}
         else{g=norm({title:t.name,status:'dafare',prio:2},id);nuovi++}
       }
+      if(sumC(g.earned)!==sumC(t.earned))presi++;
       Object.assign(g,{np:t.np,svc:t.svc,icon:t.icon||g.icon,platform:t.platform,progress:+t.progress||0,defined:t.defined,earned:t.earned,psnUpdated:t.updated});
       if(!g.title||g.title==='Senza titolo')g.title=t.name;
       autoStatus(g);games[id]=g;
     }
+    novita=presi>0||tolti>0;
     psn.last=Date.now();try{localStorage.setItem(LP,JSON.stringify(psn))}catch(e){}
     save();
     setSync(`Aggiornato dal PSN alle ${new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}${nuovi?` · ${nuovi} giochi nuovi`:''}${tolti?` · tolti ${tolti} giochi di un altro profilo`:''}`);
   }catch(e){setSync(e.message,1)}
   busy=false;render();syncPlaytime();checkNewPlats();
-  loadAllInBackground();syncStats();syncAllExt();
+  loadAllInBackground();syncStats(novita);syncAllExt();
 }
 /* ---------- trofei dal catalogo del sito, per i giochi non ancora avviati ---------- */
 const isMine=g=>!g.np&&!extOf(g);
