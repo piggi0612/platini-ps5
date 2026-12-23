@@ -1,4 +1,4 @@
-// Platini: tocchi, moduli e avvio (va caricato per ultimo)
+// Phantom Trophy: tocchi, moduli e avvio (va caricato per ultimo)
 /* ---------- azioni ---------- */
 function go(v){view=v;delAsk=false;render();window.scrollTo(0,0)}
 function openSheet(){$('#fnew').reset();hideSug();$('#sheet').hidden=false;$('#nt').focus();loadCat()}
@@ -106,7 +106,7 @@ document.addEventListener('click',async e=>{
   else if(a==='install'){if(installEv){installEv.prompt();installEv=null;renderProf()}}
   else if(a==='theme'){try{localStorage.setItem(LTH,v)}catch(err){}applyTheme();renderProf()}
   else if(a==='wrapped')makeWrapped();
-  else if(a==='wshare'){try{await navigator.share({files:[window.__wfile],title:'I miei platini',text:'I miei trofei su Platini 🏆'})}catch(err){}}
+  else if(a==='wshare'){try{await navigator.share({files:[window.__wfile],title:'I miei platini',text:'I miei trofei su Phantom Trophy 🏆'})}catch(err){}}
   else if(a==='celclose'){$('#cel').hidden=true}
   else if(a==='celshare'){$('#cel').hidden=true;makeWrapped()}
   else if(a==='group')loadGroup(v);

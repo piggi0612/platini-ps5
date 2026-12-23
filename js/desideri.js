@@ -1,4 +1,4 @@
-// Platini PS5: sezione Lista desideri e suggerimenti di giochi da platinare
+// Phantom Trophy: sezione Lista desideri e suggerimenti di giochi da platinare
 const GENERI={azione:'Azione',avventura:'Avventura',openworld:'Mondo aperto',rpg:'Gioco di ruolo',souls:'Souls (difficili)',platform:'Platform',horror:'Horror',sparatutto:'Sparatutto',corse:'Corse',indie:'Indie',puzzle:'Rompicapo',storia:'Storia interattiva',coop:'In due',roguelike:'Roguelike'};
 // il catalogo dei giochi è in js/catalogo.js
 

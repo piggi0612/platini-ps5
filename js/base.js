@@ -1,4 +1,4 @@
-// Platini PS5: dati, salvataggio, server, PSN
+// Phantom Trophy: dati, salvataggio, server, PSN
 /* ---------- aggiornamento dello schermo senza far lampeggiare le immagini ----------
    Invece di ridisegnare tutto, cambia solo gli elementi diversi: le foto già caricate restano al loro posto. */
 function morphAttrs(a,b){
