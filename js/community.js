@@ -183,7 +183,7 @@ async function loadChat(scroll){
   if(view!=='classifica'||soc.seg!=='amici')return;
   const box=$('#msgs');
   if(!box){renderClass();}
-  else if(before!==r.messages.length||last!==lastId(r)){box.innerHTML=msgsHtml();scroll=true}
+  else if(before!==r.messages.length||last!==lastId(r)){box.innerHTML=msgsHtml();scroll=true;box.lastElementChild.classList.add('a-msg')}
   const head=document.querySelector('.chathead');if(head&&scroll===true&&before<0)renderClass();
   if(scroll){const l=$('#msgs');if(l&&l.lastElementChild)l.lastElementChild.scrollIntoView({block:'end'})}
   if(before<0)loadSummary();

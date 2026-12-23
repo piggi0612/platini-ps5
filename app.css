@@ -558,6 +558,37 @@ html[data-theme=light] .bar{background:#0c1a121c}
 html[data-theme=light] .tags em.m{background:#fde4e7;color:#b4232f}html[data-theme=light] .tags em.ok{background:var(--tint);color:var(--tintink)}
 html[data-theme=light] .ini{color:hsl(var(--h) 45% 26%);background:hsl(var(--h) 45% 86%)}
 html[data-theme=light] .norec,html[data-theme=light] .btn.danger{background:#fde4e7}html[data-theme=light] .norec b,html[data-theme=light] .btn.danger{color:#b4232f}html[data-theme=light] .norec span{color:#5c1a22}
+/* ---------- animazioni: brevi, solo spostamento e trasparenza ---------- */
+@keyframes a-dx{from{opacity:0;transform:translateX(28px)}}
+@keyframes a-sx{from{opacity:0;transform:translateX(-22px)}}
+@keyframes a-su{from{opacity:0;transform:translateY(10px)}}
+@keyframes a-riempi{from{transform:scaleX(0)}}
+@keyframes a-salto{40%{transform:scale(1.18);color:var(--tintink)}}
+@keyframes a-coppa{from{opacity:0;transform:scale(.6) rotate(-12deg)}}
+@keyframes a-occhi{to{box-shadow:0 0 0 1px var(--k9),0 0 18px var(--k9)}}
+.a-fwd{animation:a-dx .24s cubic-bezier(.2,.8,.2,1)}
+.a-back{animation:a-sx .2s cubic-bezier(.2,.8,.2,1)}
+.a-tab,#vDet.a-sw>.tabs~*,#vClass.a-sw>.seg~*{animation:a-su .22s ease-out}
+/* i primi giochi entrano uno dopo l'altro */
+.a-tab #cards>:nth-child(-n+8),#cards.a-sw>:nth-child(-n+8){animation:a-su .28s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0)*28ms)}
+#cards>:nth-child(2){--i:1}#cards>:nth-child(3){--i:2}#cards>:nth-child(4){--i:3}#cards>:nth-child(5){--i:4}#cards>:nth-child(6){--i:5}#cards>:nth-child(7){--i:6}#cards>:nth-child(8){--i:7}
+/* le barre si riempiono quando si apre la pagina */
+.bar i:not(.run){transform-origin:left}
+.a-fwd .bar i:not(.run),#vStat.a-tab .bar i:not(.run),#vGiochi.a-tab .gc:nth-child(-n+8) .bar i{animation:a-riempi .6s .08s cubic-bezier(.2,.7,.2,1) backwards}
+.bar i:not(.run){transition:width .5s cubic-bezier(.2,.7,.2,1)}
+#hs b{transform-origin:left bottom}.a-bump{animation:a-salto .5s ease-out}
+.a-msg{animation:a-su .2s ease-out}
+/* il logo si illumina mentre il sito si aggiorna */
+#top.busy .logo{animation:a-occhi .9s ease-in-out infinite alternate}
+/* pannelli dal basso: entrano morbidi, escono più in fretta */
+.sheet{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(2,4,10,.8);transition:opacity .18s ease-out,display .18s allow-discrete}.sh{transition:transform .2s ease-in}
+.sheet:not([hidden]) .sh{transition:transform .3s cubic-bezier(.2,.85,.25,1)}
+.sheet[hidden]{opacity:0;pointer-events:none}.sheet[hidden] .sh{transform:translateY(36px)}
+@starting-style{.sheet:not([hidden]){opacity:0}.sheet:not([hidden]) .sh{transform:translateY(70px)}}
+.trh .cupl,.trh img{animation:a-coppa .4s .08s cubic-bezier(.2,1.5,.4,1) backwards}
+.seg button,.tabs button,.chip,.vis button,.seg3 button{transition:background-color .18s ease-out,color .18s ease-out,transform .12s ease-out}
+.nav button svg{transition:transform .2s cubic-bezier(.2,1.5,.4,1)}.nav button[aria-current=page] svg{transform:translateY(-1px) scale(1.08)}
+.nav .add svg{transition:transform .25s ease-out}.nav .add:active svg{transform:rotate(90deg)}
 /* schermi larghi: giochi su due colonne */
 @media (min-width:900px){
   #vGiochi,#top[data-v=giochi] .wrap{max-width:1080px}

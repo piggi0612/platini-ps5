@@ -63,7 +63,7 @@ document.addEventListener('click',async e=>{
   if(a!=='delg'&&delAsk)delAsk=false;
   if(a!=='leave'&&soc.leaveAsk)soc.leaveAsk=false;
   if(a!=='rmredo'&&a!=='rmdel')rmAsk=null;
-  if(a==='filt'){filt=v;renderList()}
+  if(a==='filt'){filt=v;renderList();play($('#cards'),'a-sw')}
   else if(a==='open'){$('#miscSheet').hidden=true;open=b.dataset.id;tab='trofei';tf='tutti';go('det')}
   else if(a==='ver'){if(games[b.dataset.id]){open=b.dataset.id;delAsk=false;renderDet()}}
   else if(a==='back')dBack();
@@ -110,12 +110,12 @@ document.addEventListener('click',async e=>{
     try{const o=JSON.parse($('#bk').value);let n=0;for(const k in o){if(o[k]&&o[k].title){const id=String(o[k].id||k);games[id]=norm(o[k],id);markDirty(id);n++}}save();$('#bmsg').textContent=n?`Ripristinati ${n} giochi.`:'Nessun gioco trovato nel backup.';renderHead()}
     catch(err){$('#bmsg').textContent='Il testo incollato non è un backup valido.'}
   }
-  else if(a==='seg'){if(v==='amici'){soc.chat=null;soc.fr=null;soc.feed=null}if(v==='forum'){soc.fpost=null;soc.forum=null}soc.seg=v;renderClass();if(auth)loadSummary()}
+  else if(a==='seg'){if(v==='amici'){soc.chat=null;soc.fr=null;soc.feed=null}if(v==='forum'){soc.fpost=null;soc.forum=null}soc.seg=v;renderClass();play($('#vClass'),'a-sw');if(auth)loadSummary()}
   else if(a==='user'){if(v)openUser(v)}
   else if(a==='nextother'){nextIdx++;renderList()}
   else if(a==='nexttr'){open=b.dataset.id;tab='trofei';tf='tutti';go('det');openTrophy(b.dataset.t)}
   else if(a==='newwish'){openSheet();$('#nw').checked=true}
-  else if(a==='gseg'){filt=v==='desideri'?'desideri':'tutti';renderList();window.scrollTo(0,0)}
+  else if(a==='gseg'){filt=v==='desideri'?'desideri':'tutti';renderList();play($('#cards'),'a-sw');window.scrollTo(0,0)}
   else if(a==='sgopen')openSugg();
   else if(a==='ginfo')openGameInfo(v);
   else if(a==='xlink')xLink(v);
@@ -193,7 +193,7 @@ document.addEventListener('click',async e=>{
   else if(a==='trtog'&&g){const x=g.trophies.find(t=>t.id===trOpen);if(x){x.done=!x.done;autoStatus(g);upd(g);openTrophy(trOpen);renderDet()}}
   else if(!g)return;
   else if(a==='tr')openTrophy(b.dataset.t);
-  else if(a==='tab'){tab=v;renderDet()}
+  else if(a==='tab'){const cambia=tab!==v;tab=v;renderDet();if(cambia)play($('#vDet'),'a-sw')}
   else if(a==='tf'){tf=v;renderDet()}
   else if(a==='psntr'){if(isMine(g)){syncCat(g,true);return}if(extOf(g)){syncExtGame(g,true);return}g.guide=null;g.tv=0;syncTrophies(g,true)}
   else if(a==='tog'){const x=g.trophies.find(x=>x.id===b.dataset.t);if(x){x.done=!x.done;if(x.done){x.date=x.date||new Date().toISOString();justDone=x.id;ding(x.type)}autoStatus(g);upd(g);renderDet();justDone=null;if(x.done&&x.type==='platino')setTimeout(()=>celebrate(g,1),450)}}
@@ -221,7 +221,7 @@ document.addEventListener('submit',async e=>{
   if(f.id==='fpg'){e.preventDefault();soc.pubq=$('#pgq').value.trim();soc.pub=null;loadPub();return}
   if(f.id==='ffs'){e.preventDefault();const q=$('#fq').value.trim();if(!q)return;try{soc.fs=(await api('/api/friends?action=search&q='+encodeURIComponent(q))).results}catch(err){soc.fs=[]}renderClass();return}
   if(f.id==='fmsg'){e.preventDefault();const ta=$('#mtext'),text=ta.value.trim();if(!text||!soc.chat)return;const bt=f.querySelector('.btn');bt.disabled=true;
-    try{const r=await api('/api/friends?action=send',{body:{id:soc.chat,text}});ta.value='';if(soc.chatData){soc.chatData.messages.push(r.message);$('#msgs').innerHTML=msgsHtml();$('#msgs').lastElementChild.scrollIntoView({block:'end'})}}catch(err){alert(err.message)}bt.disabled=false;ta.focus();return}
+    try{const r=await api('/api/friends?action=send',{body:{id:soc.chat,text}});ta.value='';if(soc.chatData){soc.chatData.messages.push(r.message);$('#msgs').innerHTML=msgsHtml();$('#msgs').lastElementChild.classList.add('a-msg');$('#msgs').lastElementChild.scrollIntoView({block:'end'})}}catch(err){alert(err.message)}bt.disabled=false;ta.focus();return}
   if(f.id==='fnp'){e.preventDefault();$('#npgo').disabled=true;
     try{const r=await api('/api/forum?action=create',{body:{title:$('#npt').value,cat:$('#npc').value,text:$('#npx').value}});$('#miscSheet').hidden=true;soc.forum=null;openPost(r.id)}catch(err){$('#npm').textContent=err.message;$('#npgo').disabled=false}return}
   if(f.id==='fpc'){e.preventDefault();const ta=$('#pctext'),text=ta.value.trim();if(!text)return;const bt=f.querySelector('.btn');bt.disabled=true;

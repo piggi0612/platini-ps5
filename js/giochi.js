@@ -1,10 +1,21 @@
 // Phantom Trophy: giochi, trofei, roadmap, statistiche, traguardi
 /* ---------- disegno ---------- */
+/* ---------- animazioni ----------
+   Partono solo quando si cambia pagina o scheda, mai per gli aggiornamenti in sottofondo. Lo stile è in app.css. */
+const playT=new WeakMap();
+function play(el,c){
+  if(!el)return;
+  clearTimeout(playT.get(el));el.classList.remove('a-fwd','a-back','a-tab','a-sw','a-bump');void el.offsetWidth;el.classList.add(c);
+  playT.set(el,setTimeout(()=>el.classList.remove(c),700));
+}
+let lastView='';
+const inner=v=>v==='det'||v==='utente';
 function render(){
   renderHead();
   const V={giochi:'#vGiochi',stat:'#vStat',det:'#vDet',classifica:'#vClass',profilo:'#vProf',utente:'#vUser'};
   for(const [k,s] of Object.entries(V))$(s).hidden=view!==k;
   $('#top').hidden=view==='det'||view==='utente';$('#top').dataset.v=view;
+  if(lastView!==view){play($(V[view]),inner(view)?'a-fwd':inner(lastView)?'a-back':'a-tab');lastView=view}
   const cur={giochi:'nG',det:'nG',classifica:'nC',utente:'nC',stat:'nS',profilo:'nP'}[view];
   for(const id of ['nG','nC','nS','nP'])$('#'+id).setAttribute('aria-current',id===cur?'page':'false');
   if(view==='giochi')renderList();else if(view==='stat')renderStats();else if(view==='det')renderDet();else if(view==='classifica')renderClass();else if(view==='utente')renderUser();else renderProf();
@@ -12,7 +23,10 @@ function render(){
 function renderHead(){
   const L=owned();
   const pl=L.filter(g=>g.status==='plat').length,co=heads(L).filter(g=>g.status==='corso').length,tr=L.reduce((a,g)=>a+psnEarned(g),0);
+  $('#top').classList.toggle('busy',busy);
+  const nOld=[...document.querySelectorAll('#hs b')].map(b=>b.textContent);
   $('#hs').morph=[[pl,pl===1?'Platino':'Platini'],[co,'In corso'],[tr,'Trofei presi']].map(([n,l])=>`<div><b>${n}</b><span>${l}</span></div>`).join('');
+  if(view==='giochi')document.querySelectorAll('#hs b').forEach((b,i)=>{if(nOld[i]&&nOld[i]!==b.textContent)play(b,'a-bump')}); // un numero è cambiato
   const t={giochi:'<img class="logo" src="/logo-top.png" width="48" height="48" alt="">Phantom Trophy',stat:'Statistiche',classifica:'Community',profilo:'Profilo'}[view]||'<img class="logo" src="/logo-top.png" width="48" height="48" alt="">Phantom Trophy';
   {const h=$('#ht');if(h.dataset.t!==t){h.dataset.t=t;h.innerHTML=t}} // il logo non si ridisegna a ogni aggiornamento
   const me=$('#mebtn');
