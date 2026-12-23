@@ -12,8 +12,8 @@
 <link rel="icon" type="image/png" href="/logo-mark.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<script>try{var d=document.documentElement,t=localStorage.getItem('platini-theme');if(t==='chiaro'||(t==='auto'&&matchMedia('(prefers-color-scheme: light)').matches))d.dataset.theme='light';if(localStorage.getItem('platini-colore')==='blu')d.dataset.color='blu'}catch(e){}</script>
-<link rel="stylesheet" href="/app.css?v=363b35fd">
+<script>try{var d=document.documentElement,t=localStorage.getItem('platini-theme');if(t==='chiaro'||(t==='auto'&&matchMedia('(prefers-color-scheme: light)').matches))d.dataset.theme='light';var c=localStorage.getItem('platini-colore');if(c)d.dataset.color=c}catch(e){}</script>
+<link rel="stylesheet" href="/app.css?v=47bb760a">
 </head>
 <body>
 
@@ -67,7 +67,7 @@
     <div class="row">
     </div>
     <label>Priorità<select id="np"><option value="1">Alta</option><option value="2" selected>Media</option><option value="3">Bassa</option></select></label>
-    <label class="cb"><input type="checkbox" id="nw"> ⭐ Mettilo nella lista desideri (non ce l'ho ancora)</label>
+    <label class="cb"><input type="checkbox" id="nw"> Mettilo nella lista desideri (non ce l'ho ancora)</label>
     <p class="hint">I giochi che hai già avviato arrivano da soli dagli account collegati. Qui aggiungi quelli che vuoi ancora iniziare: i trofei compaiono da soli, e appena li avvii su PlayStation si collegano.</p>
     <div class="row"><button type="button" class="btn ghost" data-a="close">Annulla</button><button class="btn">Aggiungi</button></div>
   </form>
@@ -77,13 +77,13 @@
 <div id="trSheet" class="sheet" hidden><div class="sh" id="trBody"></div></div>
 <div id="miscSheet" class="sheet" hidden><div class="sh" id="miscBody"></div></div>
 
-<script src="/js/base.js?v=750e1bad"></script>
-<script src="/js/giochi.js?v=70b77f67"></script>
-<script src="/js/community.js?v=0708c00a"></script>
-<script src="/js/app.js?v=bb597ccf"></script>
-<script src="/js/piattaforme.js?v=cb4e9517"></script>
+<script src="/js/base.js?v=f4ab6ad1"></script>
+<script src="/js/giochi.js?v=fdab8de2"></script>
+<script src="/js/community.js?v=80de60bd"></script>
+<script src="/js/app.js?v=a66d6a4e"></script>
+<script src="/js/piattaforme.js?v=f7d1ac11"></script>
 <script src="/js/catalogo.js?v=e340d05c"></script>
-<script src="/js/desideri.js?v=c412e0a4"></script>
-<script src="/js/azioni.js?v=77f20c43"></script>
+<script src="/js/desideri.js?v=30e2df00"></script>
+<script src="/js/azioni.js?v=194d06d7"></script>
 </body>
 </html>
