@@ -6,13 +6,13 @@ function ago(t){const m=Math.round((Date.now()-t)/60000);if(m<1)return 'adesso';
 function commentsHtml(){
   const T=soc.th;
   if(!T)return '<p class="empty">Carico la discussione…</p>';
-  if(!T.comments.length)return '<p class="hint" style="text-align:center;padding:18px 0">Ancora nessun messaggio. Scrivi il primo: una provocazione è sempre ben accetta 😏</p>';
+  if(!T.comments.length)return '<p class="hint" style="text-align:center;padding:18px 0">Ancora nessun messaggio. Scrivi il primo: una provocazione è sempre ben accetta</p>';
   return T.comments.map(c=>{
     const rs=Object.entries(c.reactions||{});
-    return `<div class="cmi${c.mine?' me':''}"><div class="cmh">${img(c.avatar)?`<img src="${img(c.avatar)}" alt="">`:'<i class="av0"></i>'}<div><b>${esc(c.onlineId)}</b><br><small>${ago(c.at)}</small></div>${c.mine||T.owner?`<button data-a="delc" data-v="${esc(c.id)}" aria-label="Cancella il commento">${soc.delc===c.id?'Tocca per cancellare':'🗑'}</button>`:''}</div>
+    return `<div class="cmi${c.mine?' me':''}"><div class="cmh">${avatar(c.avatar,'av',c.onlineId)}<div><b>${esc(c.onlineId)}</b><br><small>${ago(c.at)}</small></div>${c.mine||T.owner?`<button data-a="delc" data-v="${esc(c.id)}" aria-label="Cancella il commento">${soc.delc===c.id?'Tocca per cancellare':ic('trash')}</button>`:''}</div>
     <div class="cmt">${esc(c.text)}</div>
     <div class="rx">${rs.map(([e,r])=>`<button class="${r.me?'on':''}" data-a="react" data-v="${esc(c.id)}" data-e="${e}" aria-pressed="${r.me}">${e}<small>${r.n}</small></button>`).join('')}
-    ${soc.rxOpen===c.id?`<span class="rxp">${EMO.map(e=>`<button data-a="react" data-v="${esc(c.id)}" data-e="${e}" aria-label="Reagisci con ${e}">${e}</button>`).join('')}</span>`:`<button class="add" data-a="rxopen" data-v="${esc(c.id)}" aria-label="Aggiungi una reazione">＋😊</button>`}</div></div>`}).join('');
+    ${soc.rxOpen===c.id?`<span class="rxp">${EMO.map(e=>`<button data-a="react" data-v="${esc(c.id)}" data-e="${e}" aria-label="Reagisci con ${e}">${e}</button>`).join('')}</span>`:`<button class="add" data-a="rxopen" data-v="${esc(c.id)}" aria-label="Aggiungi una reazione">${ic('smile')}</button>`}</div></div>`}).join('');
 }
 function threadView(){
   const G=soc.group,c=G&&G.challenges.find(x=>x.id===soc.thread);
@@ -20,10 +20,10 @@ function threadView(){
   const lead=c.rows[0];
   return `<button class="back" data-a="thback">‹ Torna al gruppo</button>
   <div class="box ch"><div class="chh">${img(c.icon)?`<img src="${img(c.icon)}" alt="">`:''}<div><b>${esc(c.name)}</b><small>Discussione della sfida · ${esc(G.name)}</small></div></div>
-  ${c.rows.slice(0,3).map((r,i)=>`<div class="cr"><span class="${r.plat?'crown':''}">${r.plat?(i===0?'👑':'🏆'):i+1}</span><span>${esc(r.onlineId)}</span><b>${r.plat?'Platinato':r.progress+'%'}</b><span class="bar${r.plat?' goldbar':''}"><i style="width:${r.plat?100:r.progress}%"></i></span></div>`).join('')}
+  ${c.rows.slice(0,3).map((r,i)=>`<div class="cr"><span class="${r.plat?'crown':''}">${r.plat?(i===0?ic('crown'):ic('trophy')):i+1}</span><span>${esc(r.onlineId)}</span><b>${r.plat?'Platinato':r.progress+'%'}</b><span class="bar${r.plat?' goldbar':''}"><i style="width:${r.plat?100:r.progress}%"></i></span></div>`).join('')}
   ${c.rows.length>3?`<p class="hint">e altri ${c.rows.length-3}</p>`:''}</div>
   <div class="cm" id="clist">${commentsHtml()}</div>
-  <form id="fcom" class="cbox"><textarea id="ctext" maxlength="1000" placeholder="Scrivi ai tuoi avversari…" aria-label="Il tuo messaggio" required></textarea><button class="btn">Invia</button></form>
+  <form id="fcom" class="cbox"><textarea id="ctext" maxlength="1000" placeholder="Scrivi ai tuoi avversari…" aria-label="Il tuo messaggio" required rows="1"></textarea><button class="btn snd" aria-label="Invia">${ic('send')}</button></form>
   <p class="hint">Lo vedono solo i membri del gruppo. Niente insulti né dati personali: chi ha creato il gruppo può cancellare i messaggi.</p>`;
 }
 async function loadThread(quiet){
@@ -44,14 +44,15 @@ const EMO2=['👍','🔥','😂','🏆','😮','💪'];
 const FCATS={generale:'Generale',amici:'Cerco amici',aiuto:'Aiuto trofei',sfide:'Sfide e platini',offtopic:'Off-topic'};
 let frPoll=null,chPoll=null,sumPoll=null;
 function startSummary(){if(!auth)return;loadSummary();if(!sumPoll)sumPoll=setInterval(()=>{if(auth&&!document.hidden)loadSummary()},60000)}
-const avatar=(u,cls='av')=>img(u)?`<img class="${cls}" src="${img(u)}" alt="" loading="lazy">`:`<i class="${cls}"></i>`;
+// senza foto: l'iniziale del nome su una tinta che resta sempre la stessa per quella persona
+const avatar=(u,cls='av',name='')=>img(u)?`<img class="${cls}" src="${img(u)}" alt="" loading="lazy">`:`<i class="${cls} ini" style="--h:${[...String(name)].reduce((a,c)=>(a*31+c.charCodeAt(0))%360,7)}" aria-hidden="true">${esc(([...String(name).trim()][0]||'').toUpperCase())}</i>`;
 const vmark=v=>v?'<i class="vb" title="Account verificato">✓</i>':'';
 const loginBox=t=>`<div class="box"><h3>${t}</h3><p class="hint">Entra o crea un account: bastano un nome utente e una password.</p><button class="btn" data-a="login">Entra o registrati</button></div>`;
 function linkify(t){return esc(t).replace(/https:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener nofollow ugc">${u}</a>`)}
 function rxBar(kind,obj,cid){
   const rs=Object.entries(obj.reactions||{}),key=kind+':'+(cid||'p');
   return `<div class="rx">${rs.map(([e,r])=>`<button class="${r.me?'on':''}" data-a="${kind}react" data-v="${esc(cid||'')}" data-e="${e}" aria-pressed="${r.me}">${e}<small>${r.n}</small></button>`).join('')}
-  ${soc.rx2===key?`<span class="rxp">${EMO2.map(e=>`<button data-a="${kind}react" data-v="${esc(cid||'')}" data-e="${e}" aria-label="Reagisci con ${e}">${e}</button>`).join('')}</span>`:`<button class="add" data-a="rx2" data-v="${esc(key)}" aria-label="Aggiungi una reazione">＋😊</button>`}</div>`;
+  ${soc.rx2===key?`<span class="rxp">${EMO2.map(e=>`<button data-a="${kind}react" data-v="${esc(cid||'')}" data-e="${e}" aria-label="Reagisci con ${e}">${e}</button>`).join('')}</span>`:`<button class="add" data-a="rx2" data-v="${esc(key)}" aria-label="Aggiungi una reazione">${ic('smile')}</button>`}</div>`;
 }
 
 /* ---------- pallini rossi: richieste e messaggi non letti ---------- */
@@ -67,10 +68,10 @@ function badges2(){
 }
 
 /* ---------- profilo pubblico ---------- */
-let uprof=null,prevView='classifica';
+let uprof=null,prevView='classifica',userY=0;
 async function openUser(id){
   if(!auth){openLogin();return}
-  if(view!=='utente')prevView=view;
+  if(view!=='utente'){prevView=view;userY=window.scrollY}
   uprof={id,data:null,err:''};view='utente';render();window.scrollTo(0,0);
   try{uprof.data=await api('/api/friends?action=user&id='+encodeURIComponent(id))}catch(e){uprof.err=e.message}
   if(view==='utente'&&uprof&&uprof.id===id)renderUser();
@@ -83,15 +84,15 @@ function renderUser(){
   const D=uprof.data;if(!D){el.morph=back+'<p class="empty">Carico il profilo…</p>';return}
   const u=D.user,rel=D.rel;
   const btns={me:'<p class="hint">Questo sei tu. Così ti vedono gli altri.</p>',
-    friend:`<div class="row"><button class="btn" data-a="chat" data-v="${esc(u.accountId)}">💬 Scrivi</button><button class="btn ghost" data-a="unfriend" data-v="${esc(u.accountId)}">${soc.unfAsk===u.accountId?'Tocca per confermare':'Rimuovi amico'}</button></div>`,
+    friend:`<div class="row"><button class="btn" data-a="chat" data-v="${esc(u.accountId)}">${ic('chat')}Scrivi</button><button class="btn ghost" data-a="unfriend" data-v="${esc(u.accountId)}">${soc.unfAsk===u.accountId?'Tocca per confermare':'Rimuovi amico'}</button></div>`,
     in:`<div class="row"><button class="btn" data-a="facc" data-v="${esc(u.accountId)}">Accetta l'amicizia</button><button class="btn ghost" data-a="fdec" data-v="${esc(u.accountId)}">Rifiuta</button></div>`,
     out:`<button class="btn ghost" data-a="fcan" data-v="${esc(u.accountId)}">Richiesta inviata · Annulla</button>`,
-    none:`<button class="btn" data-a="freq" data-v="${esc(u.accountId)}">👋 Chiedi l'amicizia</button>`}[rel];
+    none:`<button class="btn" data-a="freq" data-v="${esc(u.accountId)}">Chiedi l'amicizia</button>`}[rel];
   const bd=(D.badges||[]).map(id=>BADGES.find(b=>b.id===id)).filter(Boolean);
-  el.morph=back+`<div class="uh">${img(u.avatar)?`<div class="bgimg" style="background-image:url('${img(u.avatar)}')"></div>`:''}${avatar(u.avatar,'uav')}<h2>${esc(u.onlineId)}${vmark(u.verified)}</h2>${u.verified?'':'<span class="nv">non verificato</span>'}
+  el.morph=back+`<div class="uh">${img(u.avatar)?`<div class="bgimg" style="background-image:url('${img(u.avatar)}')"></div>`:''}${avatar(u.avatar,'uav',u.onlineId)}<h2>${esc(u.onlineId)}${vmark(u.verified)}</h2>${u.verified?'':'<span class="nv">non verificato</span>'}
   <div class="kp" style="width:100%;margin:6px 0 0"><div><b>${u.plat||0}</b><span>platini</span></div><div><b>${(u.total||0).toLocaleString('it-IT')}</b><span>trofei</span></div><div><b>${D.friends}</b><span>amici</span></div></div></div>
   <div class="box">${btns}</div>
-  ${Object.keys(D.links||{}).length?`<div class="box"><h3>Altre piattaforme</h3>${Object.entries(D.links).map(([p,l])=>`<div class="acc"><span class="acci">${(EXTP[p]||{}).i||'🎮'}</span><div><b>${(EXTP[p]||{}).n||p} · ${esc(l.name)} <i class="vb">✓</i></b><small>${l.games} giochi · ${l.completed} completati al 100%${l.earned?` · ${l.earned.toLocaleString('it-IT')} obiettivi`:''}${l.gs?` · ${l.gs.toLocaleString('it-IT')} G`:''}</small></div></div>`).join('')}</div>`:''}
+  ${Object.keys(D.links||{}).length?`<div class="box"><h3>Altre piattaforme</h3>${Object.entries(D.links).map(([p,l])=>`<div class="acc"><span class="acci">${(EXTP[p]||{}).i||'PS'}</span><div><b>${(EXTP[p]||{}).n||p} · ${esc(l.name)} <i class="vb">✓</i></b><small>${l.games} giochi · ${l.completed} completati al 100%${l.earned?` · ${l.earned.toLocaleString('it-IT')} obiettivi`:''}${l.gs?` · ${l.gs.toLocaleString('it-IT')} G`:''}</small></div></div>`).join('')}</div>`:''}
   ${bd.length?`<div class="box"><h3>Traguardi</h3><div class="bdg">${bd.map(b=>`<div class="bd on"><i>${b.icon}</i><b>${b.name}</b><small>${b.desc}</small></div>`).join('')}</div></div>`:''}
   ${D.plats.length?`<div class="box"><h3>Platini <small class="hint">${D.platCount}</small></h3><div class="pgrid">${D.plats.map(p=>`<div class="pc">${img(p.icon)?`<img src="${img(p.icon)}" alt="" loading="lazy">`:'<i class="gi"></i>'}<b>${esc(p.name)}</b>${p.date?`<small>${fmtDate(p.date)}</small>`:''}</div>`).join('')}</div></div>`:''}
   ${D.inProgress.length?`<div class="box"><h3>Ci sta giocando</h3>${D.inProgress.map(t=>`<div class="br"><span class="t">${esc(t.name)}</span><span class="bar"><i style="width:${t.progress}%"></i></span><em>${t.progress}%</em></div>`).join('')}</div>`:''}`;
@@ -128,7 +129,7 @@ async function psnSync(force){
     if(view==='classifica'&&soc.seg==='amici'&&!soc.chat){if(!soc.fr)loadFriends();else renderClass()}
   }catch(e){soc.psnMsg=esc(e.message);if(view==='classifica'&&soc.seg==='amici')renderClass()}
 }
-function frRow(s,extra){return `<div class="fr">${avatar(s.avatar)}<button class="frn" data-a="user" data-v="${esc(s.accountId)}"><b>${esc(s.onlineId)}${vmark(s.verified)}</b><small>${s.plat||0} platini · ${(s.total||0).toLocaleString('it-IT')} trofei</small></button>${extra||''}</div>`}
+function frRow(s,extra){return `<div class="fr">${avatar(s.avatar,'av',s.onlineId)}<button class="frn" data-a="user" data-v="${esc(s.accountId)}"><b>${esc(s.onlineId)}${vmark(s.verified)}</b><small>${s.plat||0} platini · ${(s.total||0).toLocaleString('it-IT')} trofei</small></button>${extra||''}</div>`}
 function amiciView(){
   if(!auth)return loginBox('Amici e chat');
   if(soc.chat)return chatView();
@@ -139,12 +140,12 @@ function amiciView(){
   <form id="ffs" class="box"><h3>Trova amici</h3><div class="srow"><input id="fq" maxlength="20" placeholder="Nome utente esatto" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Nome utente da cercare"><button class="btn">Cerca</button></div>
   ${soc.fs?(soc.fs.length?soc.fs.map(s=>frRow(s,`<button class="btn sm" data-a="user" data-v="${esc(s.accountId)}">Vedi</button>`)).join(''):'<p class="hint">Nessun utente registrato con questo nome.</p>'):''}
   <p class="hint">Gli amici si chiedono solo qui sul sito. Gli amici che hai su PlayStation, Steam e Xbox si aggiungono da soli, se sono già registrati e hanno collegato lo stesso account.</p>
-  <div class="row"><button type="button" class="btn ghost sm" data-a="psnsync">🔄 Sincronizza i tuoi amici</button><button type="button" class="btn ghost sm" data-a="copy" data-v="${esc(share)}">Invita un amico</button></div>
+  <div class="row"><button type="button" class="btn ghost sm" data-a="psnsync">${ic('refresh')}Sincronizza i tuoi amici</button><button type="button" class="btn ghost sm" data-a="copy" data-v="${esc(share)}">Invita un amico</button></div>
   ${soc.psnMsg?`<p class="hint">${soc.psnMsg}</p>`:''}</form>
   ${F.friends.length?feedBox():''}
   ${F.incoming.length?`<h3 class="sec">Richieste ricevute <small>${F.incoming.length}</small></h3><div class="fl">${F.incoming.map(s=>frRow(s,`<button class="btn sm" data-a="facc" data-v="${esc(s.accountId)}">Accetta</button><button class="x" data-a="fdec" data-v="${esc(s.accountId)}" aria-label="Rifiuta">×</button>`)).join('')}</div>`:''}
   <h3 class="sec">I tuoi amici <small>${F.friends.length}</small></h3>
-  <div class="fl">${F.friends.length?F.friends.map(s=>`<button class="fr frb" data-a="chat" data-v="${esc(s.accountId)}">${avatar(s.avatar)}<span class="frn"><b>${esc(s.onlineId)}${vmark(s.verified)}${VIA[s.via]?` <span class="psn">${VIA[s.via]}</span>`:''}</b><small>${s.last?`${s.last.mine?'Tu: ':''}${esc(s.last.text)}`:`${s.plat||0} platini · tocca per scrivere`}</small></span>${s.unread?`<span class="ub">${s.unread}</span>`:s.last?`<small class="hint">${ago(s.last.at)}</small>`:''}</button>`).join(''):'<p class="hint">Ancora nessun amico. Cerca un nome qui sopra, sfoglia il Forum o la Classifica e tocca un utente per chiedergli l\'amicizia.</p>'}</div>
+  <div class="fl">${F.friends.length?F.friends.map(s=>`<button class="fr frb" data-a="chat" data-v="${esc(s.accountId)}">${avatar(s.avatar,'av',s.onlineId)}<span class="frn"><b>${esc(s.onlineId)}${vmark(s.verified)}${VIA[s.via]?` <span class="psn">${VIA[s.via]}</span>`:''}</b><small>${s.last?`${s.last.mine?'Tu: ':''}${esc(s.last.text)}`:`${s.plat||0} platini · tocca per scrivere`}</small></span>${s.unread?`<span class="ub">${s.unread}</span>`:s.last?`<small class="hint">${ago(s.last.at)}</small>`:''}</button>`).join(''):'<p class="hint">Ancora nessun amico. Cerca un nome qui sopra, sfoglia il Forum o la Classifica e tocca un utente per chiedergli l\'amicizia.</p>'}</div>
   ${F.outgoing.length?`<h3 class="sec">Richieste inviate</h3><div class="fl">${F.outgoing.map(s=>frRow(s,`<button class="btn ghost sm" data-a="fcan" data-v="${esc(s.accountId)}">Annulla</button>`)).join('')}</div>`:''}`;
 }
 
@@ -153,15 +154,15 @@ function chatView(){
   const C=soc.chatData;
   const f=C&&C.friend;
   return `<button class="back" data-a="chback">‹ Amici</button>
-  <div class="chathead">${f?avatar(f.avatar):'<i class="av"></i>'}<button class="frn" data-a="user" data-v="${esc(soc.chat)}"><b>${f?esc(f.onlineId)+vmark(f.verified):'…'}</b><small>${f?`${f.plat||0} platini · vedi il profilo`:''}</small></button></div>
+  <div class="chathead">${f?avatar(f.avatar,'av',f.onlineId):'<i class="av"></i>'}<button class="frn" data-a="user" data-v="${esc(soc.chat)}"><b>${f?esc(f.onlineId)+vmark(f.verified):'…'}</b><small>${f?`${f.plat||0} platini · vedi il profilo`:''}</small></button></div>
   <div class="msgs" id="msgs">${msgsHtml()}</div>
-  <form id="fmsg" class="cbox"><textarea id="mtext" maxlength="1000" placeholder="Scrivi un messaggio…" aria-label="Il tuo messaggio" required rows="2"></textarea><button class="btn">Invia</button></form>
+  <form id="fmsg" class="cbox"><textarea id="mtext" maxlength="1000" placeholder="Scrivi un messaggio…" aria-label="Il tuo messaggio" required rows="1"></textarea><button class="btn snd" aria-label="Invia">${ic('send')}</button></form>
   <p class="hint">Messaggi privati: li vedete solo voi due.</p>`;
 }
 function msgsHtml(){
   const C=soc.chatData;
   if(!C)return '<p class="empty">Carico i messaggi…</p>';
-  if(!C.messages.length)return '<p class="hint" style="text-align:center;padding:20px 0">Nessun messaggio. Rompi il ghiaccio: chiedigli a che platino sta lavorando 🎮</p>';
+  if(!C.messages.length)return '<p class="hint" style="text-align:center;padding:20px 0">Nessun messaggio. Rompi il ghiaccio: chiedigli a che platino sta lavorando.</p>';
   let lastDay='';
   return C.messages.map(m=>{const d=new Date(m.at).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'});const sep=d!==lastDay?`<div class="day">${d}</div>`:'';lastDay=d;
     return sep+`<div class="msg${m.mine?' mine':''}"><span>${linkify(m.text)}</span><small>${new Date(m.at).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</small></div>`}).join('');
@@ -196,9 +197,9 @@ function forumView(){
   const F=soc.forum;
   if(!F){loadForum(false);return '<p class="empty">Carico il forum…</p>'}
   return `<div class="chips">${[['','Tutti'],...Object.entries(FCATS)].map(([k,v])=>`<button class="chip" data-a="fcat" data-v="${k}" aria-pressed="${(soc.fcat||'')===k}">${v}</button>`).join('')}</div>
-  <button class="btn" data-a="fnew" style="width:100%;margin-bottom:12px">✏️ Nuovo post</button>
+  <button class="btn" data-a="fnew" style="width:100%;margin-bottom:12px">${ic('edit')}Nuovo post</button>
   ${F.err?`<div class="box"><p class="hint">${esc(F.err)}</p></div>`:''}
-  <div class="fl">${F.posts.length?F.posts.map(p=>`<button class="post" data-a="fopen" data-v="${esc(p.id)}"><span class="pmeta"><span class="pill">${esc(FCATS[p.cat]||'')}</span><small>${ago(p.active)}</small></span><b>${esc(p.title)}</b><span class="pex">${esc(p.excerpt)}</span><span class="pft">${avatar(p.avatar,'av sm')}<span>${esc(p.onlineId)}${vmark(p.verified)}</span><span class="pr">${Object.entries(p.reactions||{}).map(([e,r])=>`${e}${r.n}`).join(' ')} 💬 ${p.comments}</span></span>${p.hidden?'<span class="warn">Nascosto dopo alcune segnalazioni (lo vedi solo tu)</span>':''}</button>`).join(''):'<p class="hint">Ancora nessun post qui. Scrivi il primo!</p>'}</div>
+  <div class="fl">${F.posts.length?F.posts.map(p=>`<button class="post" data-a="fopen" data-v="${esc(p.id)}"><span class="pmeta"><span class="pill">${esc(FCATS[p.cat]||'')}</span><small>${ago(p.active)}</small></span><b>${esc(p.title)}</b><span class="pex">${esc(p.excerpt)}</span><span class="pft">${avatar(p.avatar,'av sm',p.onlineId)}<span>${esc(p.onlineId)}${vmark(p.verified)}</span><span class="pr">${Object.entries(p.reactions||{}).map(([e,r])=>`${e}${r.n}`).join(' ')} ${ic('chat')}${p.comments}</span></span>${p.hidden?'<span class="warn">Nascosto dopo alcune segnalazioni (lo vedi solo tu)</span>':''}</button>`).join(''):'<p class="hint">Ancora nessun post qui. Scrivi il primo!</p>'}</div>
   ${F.more?'<button class="btn ghost" data-a="fmore" style="width:100%;margin-top:10px">Carica altri</button>':''}
   <p class="hint" style="margin-top:12px">Regole: rispetto per tutti, niente insulti, spam o dati personali. I contenuti segnalati da 3 persone vengono nascosti.</p>`;
 }
@@ -216,12 +217,12 @@ function postView(){
   if(D.err)return back+`<div class="box"><p class="hint">${esc(D.err)}</p></div>`;
   const p=D.post;
   return back+`<article class="box"><span class="pmeta"><span class="pill">${esc(FCATS[p.cat]||'')}</span><small>${ago(p.at)}</small></span><h2 style="font-size:28px">${esc(p.title)}</h2>
-  <div class="cmh">${avatar(p.avatar)}<button class="frn" data-a="user" data-v="${esc(p.by)}"><b>${esc(p.onlineId)}${vmark(p.verified)}</b><small>vedi il profilo · chiedi l'amicizia</small></button></div>
+  <div class="cmh">${avatar(p.avatar,'av',p.onlineId)}<button class="frn" data-a="user" data-v="${esc(p.by)}"><b>${esc(p.onlineId)}${vmark(p.verified)}</b><small>vedi il profilo · chiedi l'amicizia</small></button></div>
   <div class="cmt">${linkify(p.text)}</div>${rxBar('fp',p,'')}
-  <div class="row">${p.mine?`<button class="btn danger" data-a="fdelp">${soc.fdelAsk?'Tocca di nuovo per cancellare':'Cancella il post'}</button>`:`<button class="btn ghost sm" data-a="frep" data-v="">⚑ Segnala</button>`}</div></article>
+  <div class="row">${p.mine?`<button class="btn danger" data-a="fdelp">${soc.fdelAsk?'Tocca di nuovo per cancellare':'Cancella il post'}</button>`:`<button class="btn ghost sm" data-a="frep" data-v="">${ic('flag')}Segnala</button>`}</div></article>
   <h3 class="sec">Risposte <small>${D.comments.length}</small></h3>
-  <div class="cm">${D.comments.length?D.comments.map(c=>`<div class="cmi${c.mine?' me':''}"><div class="cmh">${avatar(c.avatar)}<button class="frn" data-a="user" data-v="${esc(c.by)}"><b>${esc(c.onlineId)}${vmark(c.verified)}</b><small>${ago(c.at)}</small></button>${c.canDelete?`<button data-a="fdelc" data-v="${esc(c.id)}" aria-label="Cancella">${soc.fdelc===c.id?'Tocca per cancellare':'🗑'}</button>`:`<button data-a="frep" data-v="${esc(c.id)}" aria-label="Segnala">⚑</button>`}</div><div class="cmt">${linkify(c.text)}</div>${rxBar('fp',c,c.id)}</div>`).join(''):'<p class="hint">Ancora nessuna risposta.</p>'}</div>
-  <form id="fpc" class="cbox"><textarea id="pctext" maxlength="1500" placeholder="Rispondi…" aria-label="La tua risposta" required></textarea><button class="btn">Rispondi</button></form>`;
+  <div class="cm">${D.comments.length?D.comments.map(c=>`<div class="cmi${c.mine?' me':''}"><div class="cmh">${avatar(c.avatar,'av',c.onlineId)}<button class="frn" data-a="user" data-v="${esc(c.by)}"><b>${esc(c.onlineId)}${vmark(c.verified)}</b><small>${ago(c.at)}</small></button>${c.canDelete?`<button data-a="fdelc" data-v="${esc(c.id)}" aria-label="Cancella">${soc.fdelc===c.id?'Tocca per cancellare':ic('trash')}</button>`:`<button data-a="frep" data-v="${esc(c.id)}" aria-label="Segnala">${ic('flag')}</button>`}</div><div class="cmt">${linkify(c.text)}</div>${rxBar('fp',c,c.id)}</div>`).join(''):'<p class="hint">Ancora nessuna risposta.</p>'}</div>
+  <form id="fpc" class="cbox"><textarea id="pctext" maxlength="1500" placeholder="Rispondi…" aria-label="La tua risposta" required rows="1"></textarea><button class="btn snd" aria-label="Rispondi">${ic('send')}</button></form>`;
 }
 async function openPost(id){
   view='classifica';soc.seg='forum';soc.fpost=id;soc.fpd=null;soc.rx2=null;soc.fdelAsk=false;soc.fdelc=null;render();window.scrollTo(0,0);
@@ -258,7 +259,7 @@ function feedBox(){
   if(!F)return '<div class="box"><h3>Cosa fanno i tuoi amici</h3><p class="hint">Carico…</p></div>';
   if(!F.length)return '';
   const show=soc.feedAll?F:F.slice(0,5);
-  return `<div class="box"><h3>Cosa fanno i tuoi amici</h3><div class="feed">${show.map(i=>`<button class="fi" data-a="user" data-v="${esc(i.who)}">${img(i.icon)?`<img src="${img(i.icon)}" alt="" loading="lazy">`:'<i class="gi"></i>'}<span><b>${esc(i.onlineId)}${vmark(i.verified)}</b> ${i.type==='plat'?`ha platinato <b>${esc(i.name)}</b> 🏆`:`sta giocando a <b>${esc(i.name)}</b> · ${i.progress}%`}<small>${ago(i.at)}</small></span></button>`).join('')}</div>
+  return `<div class="box"><h3>Cosa fanno i tuoi amici</h3><div class="feed">${show.map(i=>`<button class="fi" data-a="user" data-v="${esc(i.who)}">${img(i.icon)?`<img src="${img(i.icon)}" alt="" loading="lazy">`:'<i class="gi"></i>'}<span><b>${esc(i.onlineId)}${vmark(i.verified)}</b> ${i.type==='plat'?`ha platinato <b>${esc(i.name)}</b>`:`sta giocando a <b>${esc(i.name)}</b> · ${i.progress}%`}<small>${ago(i.at)}</small></span></button>`).join('')}</div>
   ${F.length>5?`<button class="btn ghost sm" data-a="feedall" style="width:100%">${soc.feedAll?'Mostra meno':`Vedi tutto (${F.length})`}</button>`:''}</div>`;
 }
 
@@ -267,7 +268,7 @@ async function loadFBoard(){
   try{soc.fboard=(await api('/api/friends?action=board')).board}catch(e){soc.fboard=[];soc.boardErr=e.message}
   if(view==='classifica'&&soc.seg==='tutti')renderClass();
 }
-function boardToggle(){return auth?`<div class="seg3" style="grid-template-columns:1fr 1fr;margin-bottom:12px">${[['tutti','🌍 Tutti'],['amici','🤝 Solo amici']].map(([k,v])=>`<button data-a="bmode" data-v="${k}" aria-pressed="${(soc.bmode||'tutti')===k}">${v}</button>`).join('')}</div>`:''}
+function boardToggle(){return auth?`<div class="seg3" style="grid-template-columns:1fr 1fr;margin-bottom:12px">${[['tutti','Tutti'],['amici','Solo amici']].map(([k,v])=>`<button data-a="bmode" data-v="${k}" aria-pressed="${(soc.bmode||'tutti')===k}">${v}</button>`).join('')}</div>`:''}
 
 /* ---------- gruppi pubblici ---------- */
 async function loadPub(){
@@ -276,7 +277,7 @@ async function loadPub(){
 }
 function pubBox(){
   if(!soc.pub){loadPub();return ''}
-  return `<form id="fpg" class="box"><h3>🌍 Gruppi pubblici</h3><div class="srow"><input id="pgq" placeholder="Cerca per nome, es. Souls" value="${esc(soc.pubq||'')}" autocomplete="off"><button class="btn">Cerca</button></div>
+  return `<form id="fpg" class="box"><h3>Gruppi pubblici</h3><div class="srow"><input id="pgq" placeholder="Cerca per nome, es. Souls" value="${esc(soc.pubq||'')}" autocomplete="off"><button class="btn">Cerca</button></div>
   <div class="gl" style="margin-top:10px">${soc.pub.length?soc.pub.map(g=>`<div class="gbtn"><b>${esc(g.name)}</b><small>${g.members} ${g.members===1?'persona':'persone'} · ${g.challenges} sfid${g.challenges===1?'a':'e'}</small>${g.mine?`<button type="button" class="btn ghost sm" data-a="group" data-v="${esc(g.code)}">Apri</button>`:g.full?'<small>pieno</small>':`<button type="button" class="btn sm" data-a="pjoin" data-v="${esc(g.code)}">Entra</button>`}</div>`).join(''):`<p class="hint">${soc.pubq?'Nessun gruppo pubblico con questo nome.':'Ancora nessun gruppo pubblico: creane uno qui sotto e spunta "Pubblico".'}</p>`}</div></form>`;
 }
 
@@ -284,10 +285,10 @@ function pubBox(){
 const MUNIT={points:'punti',gold:'ori',total:'trofei'};
 function trChallenge(c,G,meAcc){
   const ended=c.ends&&Date.now()>c.ends,max=Math.max(1,...c.rows.map(r=>r.value)),win=ended&&c.rows[0]&&c.rows[0].value>0?c.rows[0]:null,u=MUNIT[c.metric]||'punti';
-  return `<div class="box ch"><div class="chh"><span class="chi">⏱️</span><div><b>${esc(c.name)}</b><small>${ended?'Finita il ':'Finisce il '}${fmtDate(c.ends)}${win?` · 🏁 vince ${esc(win.onlineId)}`:''}</small></div></div>
-  ${c.rows.map((r,i)=>`<div class="cr"><span class="${i===0&&r.value>0?'crown':''}">${i===0&&r.value>0?(ended?'👑':'🔥'):i+1}</span><span>${esc(r.onlineId)}${r.started?'':' <span class="hint">· parte da adesso</span>'}</span><b>+${r.value.toLocaleString('it-IT')} ${u}</b><span class="bar${i===0&&r.value>0?' goldbar':''}"><i style="width:${Math.round(r.value/max*100)}%"></i></span></div>`).join('')}
+  return `<div class="box ch"><div class="chh"><span class="chi">${ic('clock')}</span><div><b>${esc(c.name)}</b><small>${ended?'Finita il ':'Finisce il '}${fmtDate(c.ends)}${win?` · vince ${esc(win.onlineId)}`:''}</small></div></div>
+  ${c.rows.map((r,i)=>`<div class="cr"><span class="${i===0&&r.value>0?'crown':''}">${i===0&&r.value>0?(ended?ic('crown'):ic('fire')):i+1}</span><span>${esc(r.onlineId)}${r.started?'':' <span class="hint">· parte da adesso</span>'}</span><b>+${r.value.toLocaleString('it-IT')} ${u}</b><span class="bar${i===0&&r.value>0?' goldbar':''}"><i style="width:${Math.round(r.value/max*100)}%"></i></span></div>`).join('')}
   <p class="hint">Contano i ${MUNIT[c.metric]==='punti'?'punti trofeo (platino 300, oro 90, argento 30, bronzo 15)':c.metric==='gold'?'trofei d\'oro':'trofei di qualsiasi tipo'} presi da quando è iniziata la sfida. I numeri si aggiornano più volte al giorno.</p>
-  <button class="thbtn" data-a="thread" data-v="${esc(c.id)}">💬 Discussione della sfida${c.comments?`<span>${c.comments}</span>`:''}</button>
+  <button class="thbtn" data-a="thread" data-v="${esc(c.id)}">${ic('chat')}Discussione della sfida${c.comments?`<span>${c.comments}</span>`:''}</button>
   ${c.by===meAcc||G.owner?`<button class="btn ghost" data-a="endch" data-v="${esc(c.id)}" style="min-height:38px;font-size:14px">Togli la sfida</button>`:''}</div>`;
 }
 
@@ -300,7 +301,7 @@ const boardHint=p=>p==='all'?'Contano i platini PlayStation e i giochi completat
 function lrow(s,i,meAcc,p='all'){
   const px=Object.entries(s.px||{}).filter(([k,n])=>n>0&&BP[k]);
   const sub=p==='all'&&px.length>1?px.map(([k,n])=>`${BP[k][0]} ${n}`).join(' · '):p==='all'||p==='psn'?`${(s.total||0).toLocaleString('it-IT')} trofei · ${(s.points||0).toLocaleString('it-IT')} punti`:`${s.plat||0} platini in tutto`;
-  return `<div class="lr${s.accountId===meAcc?' me':''}" data-a="user" data-v="${esc(s.accountId)}" role="button" tabindex="0"><span class="rk">${i+1}</span>${img(s.avatar)?`<img class="av" src="${img(s.avatar)}" alt="" loading="lazy">`:'<i class="av"></i>'}<span class="nm"><b>${esc(s.onlineId)}${s.verified?'<i class="vb" title="Account verificato">✓</i>':'<span class="nv">non verificato</span>'}</b><small>${sub}</small></span><span class="pt"><b>${platOf(s,p)}</b><small>${BP[p][1]}</small></span></div>`;
+  return `<div class="lr${s.accountId===meAcc?' me':''}" data-a="user" data-v="${esc(s.accountId)}" role="button" tabindex="0"><span class="rk">${i+1}</span>${avatar(s.avatar,'av',s.onlineId)}<span class="nm"><b>${esc(s.onlineId)}${s.verified?'<i class="vb" title="Account verificato">✓</i>':'<span class="nv">non verificato</span>'}</b><small>${sub}</small></span><span class="pt"><b>${platOf(s,p)}</b><small>${BP[p][1]}</small></span></div>`;
 }
 async function loadBoard(){
   soc.boardErr='';const p=soc.bp||'all';
@@ -346,19 +347,19 @@ function renderClass(){
     const share=`Entra nel mio gruppo "${G.name}" su Phantom Trophy! Vai su https://platini-ps5.vercel.app › Community › Sfide › Entra in un gruppo, codice: ${G.code}`;
     const myNp=heads(list()).filter(g=>g.np).sort((a,b)=>a.title.localeCompare(b.title,'it'));
     el.morph=seg+`<button class="back" data-a="gback">‹ I miei gruppi</button>
-    <div class="box"><h3>${esc(G.name)}${G.public?' <span class="pill">🌍 pubblico</span>':''}</h3>${G.owner?`<button class="btn ghost sm" data-a="gpub" style="margin-bottom:8px">${G.public?'Rendilo privato (solo con codice)':'🌍 Rendilo pubblico'}</button>`:''}<p class="hint">Codice invito</p><div class="codebig">${esc(G.code)}</div><button class="btn" data-a="copy" data-v="${esc(share)}">Copia l'invito da mandare agli amici</button></div>
+    <div class="box"><h3>${esc(G.name)}${G.public?' <span class="pill">pubblico</span>':''}</h3>${G.owner?`<button class="btn ghost sm" data-a="gpub" style="margin-bottom:8px">${G.public?'Rendilo privato (solo con codice)':'Rendilo pubblico'}</button>`:''}<p class="hint">Codice invito</p><div class="codebig">${esc(G.code)}</div><button class="btn" data-a="copy" data-v="${esc(share)}">Copia l'invito da mandare agli amici</button></div>
     <h3 class="sec">Classifica del gruppo</h3><div class="lb">${G.members.map((s,i)=>lrow(s,i,meAcc)).join('')}</div>
     <h3 class="sec">Sfide</h3>
     ${G.challenges.length?G.challenges.map(c=>{
       if(c.type==='tr')return trChallenge(c,G,meAcc);
       const ended=c.ends&&Date.now()>c.ends,win=c.rows.find(r=>r.plat);
-      return `<div class="box ch"><div class="chh">${img(c.icon)?`<img src="${img(c.icon)}" alt="">`:''}<div><b>${esc(c.name)}</b><small>${c.ends?(ended?'Finita il ':'Scade il ')+fmtDate(c.ends):'Senza scadenza'}${win?` · 👑 ${esc(win.onlineId)} ha platinato per primo`:''}</small></div></div>
-      ${c.rows.map((r,i)=>`<div class="cr"><span class="${r.plat?'crown':''}">${r.plat?(i===0?'👑':'🏆'):i+1}</span><span>${esc(r.onlineId)}${r.started?'':' <span class="hint">· non ancora iniziato</span>'}</span><b>${r.plat?'Platinato':r.progress+'%'}</b><span class="bar${r.plat?' goldbar':''}"><i style="width:${r.plat?100:r.progress}%"></i></span></div>`).join('')}
-      <button class="thbtn" data-a="thread" data-v="${esc(c.id)}">💬 Discussione della sfida${c.comments?`<span>${c.comments}</span>`:''}</button>
+      return `<div class="box ch"><div class="chh">${img(c.icon)?`<img src="${img(c.icon)}" alt="">`:''}<div><b>${esc(c.name)}</b><small>${c.ends?(ended?'Finita il ':'Scade il ')+fmtDate(c.ends):'Senza scadenza'}${win?` · ${esc(win.onlineId)} ha platinato per primo`:''}</small></div></div>
+      ${c.rows.map((r,i)=>`<div class="cr"><span class="${r.plat?'crown':''}">${r.plat?(i===0?ic('crown'):ic('trophy')):i+1}</span><span>${esc(r.onlineId)}${r.started?'':' <span class="hint">· non ancora iniziato</span>'}</span><b>${r.plat?'Platinato':r.progress+'%'}</b><span class="bar${r.plat?' goldbar':''}"><i style="width:${r.plat?100:r.progress}%"></i></span></div>`).join('')}
+      <button class="thbtn" data-a="thread" data-v="${esc(c.id)}">${ic('chat')}Discussione della sfida${c.comments?`<span>${c.comments}</span>`:''}</button>
       ${c.by===meAcc||G.owner?`<button class="btn ghost" data-a="endch" data-v="${esc(c.id)}" style="min-height:38px;font-size:14px">Togli la sfida</button>`:''}</div>`}).join(''):'<p class="hint" style="margin-bottom:12px">Nessuna sfida ancora: creane una qui sotto.</p>'}
     ${ideasBox(G)}
     <form id="fch" class="box"><h3>Nuova sfida</h3>
-      <label class="hint">Tipo di sfida<select id="cht"><option value="plat">👑 Chi platina prima un gioco</option><option value="tr">⏱️ Sfida a tempo sui trofei</option></select></label>
+      <label class="hint">Tipo di sfida<select id="cht"><option value="plat">Chi platina prima un gioco</option><option value="tr">Sfida a tempo sui trofei</option></select></label>
       <div id="chmet" hidden><label class="hint">Chi fa di più<select id="chm"><option value="points">Punti trofeo</option><option value="gold">Trofei d'oro</option><option value="total">Trofei (qualsiasi)</option></select></label>
       <label class="hint">Durata<select id="chtd"><option value="3">3 giorni</option><option value="7" selected>1 settimana</option><option value="14">2 settimane</option><option value="30">1 mese</option></select></label>
       <p class="hint">Contano i trofei presi da adesso alla fine, in qualsiasi gioco.</p></div>
@@ -367,14 +368,14 @@ function renderClass(){
       <div id="chsug" class="sug" role="listbox" hidden></div>
       <label class="hint">Durata<select id="chd"><option value="0">Senza scadenza</option><option value="7">1 settimana</option><option value="14">2 settimane</option><option value="30" selected>1 mese</option><option value="60">2 mesi</option><option value="90">3 mesi</option></select></label>
       <p class="hint">Vince chi prende il platino per primo. Se nessuno ci riesce, conta la percentuale.</p></div>
-      <button class="btn gold">Lancia la sfida</button></form>
+      <button class="btn">Lancia la sfida</button></form>
     <button class="btn danger" data-a="leave">${soc.leaveAsk?'Tocca di nuovo per uscire dal gruppo':'Esci dal gruppo'}</button>`;
     return;
   }
   if(!soc.groups){el.morph=seg+'<p class="empty">Carico i tuoi gruppi…</p>';loadGroups();return}
   el.morph=seg+(soc.err?`<div class="box"><p class="hint">${esc(soc.err)}</p></div>`:'')
     +`<div class="gl">${soc.groups.length?soc.groups.map(g=>`<button class="gbtn" data-a="group" data-v="${esc(g.code)}"><b>${esc(g.name)}</b><small>${g.members} ${g.members===1?'persona':'persone'} · ${g.challenges} sfid${g.challenges===1?'a':'e'}</small><span>›</span></button>`).join(''):'<p class="hint">Non sei ancora in nessun gruppo.</p>'}</div>
-    <form id="fgc" class="box" style="margin-top:14px"><h3>Crea un gruppo</h3><input id="gcn" placeholder="Nome del gruppo, es. I cacciatori di platini" maxlength="40" autocomplete="off"><label class="cb"><input type="checkbox" id="gcp"> 🌍 Pubblico: chiunque può trovarlo ed entrare</label><button class="btn">Crea</button></form>
+    <form id="fgc" class="box" style="margin-top:14px"><h3>Crea un gruppo</h3><input id="gcn" placeholder="Nome del gruppo, es. I cacciatori di platini" maxlength="40" autocomplete="off"><label class="cb"><input type="checkbox" id="gcp"> Pubblico: chiunque può trovarlo ed entrare</label><button class="btn">Crea</button></form>
     ${pubBox()}
     <form id="fgj" class="box"><h3>Entra in un gruppo</h3><input id="gjc" placeholder="Codice invito, es. K7M2QX" maxlength="6" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:2px"><button class="btn ghost">Entra</button></form>`;
 }

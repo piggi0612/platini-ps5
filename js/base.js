@@ -45,6 +45,18 @@ const PR={1:'Alta',2:'Media',3:'Bassa'};
 const LS='platini-ps5-v1',LP='platini-psn-v1',LA='platini-auth-v1';
 let pf='tutte',games={},psn=null,auth=null,view='giochi',open=null,tab='trofei',filt='tutti',sort='recenti',tf='tutti',tsort='gioco',q='',delAsk=false,busy=false,nextIdx=0,justDone=null;
 let soc={seg:'tutti',board:null,boardErr:'',groups:null,group:null,gcode:null,err:'',leaveAsk:false};
+/* ---------- icone: un solo stile, al posto delle emoji ---------- */
+const IC={
+  game:'<rect x="3" y="7" width="18" height="11" rx="5"/><path d="M8 11v3M6.5 12.5h3M15 12h.01M17 14h.01"/>',star:'<path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/>',
+  globe:'<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c5 5 5 12 0 17M12 3.5c-5 5-5 12 0 17"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.8 3.3-5.5 6.5-5.5s5.7 1.7 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c2 .8 3.1 2.5 3.5 5.2"/>',
+  chat:'<path d="M4 5h16v11H11l-5 4v-4H4z"/>',edit:'<path d="M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19z"/>',spark:'<path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6-5.6-1.9 5.6-1.9zM19 16v4M17 18h4"/>',
+  note:'<path d="M5 3.5h14v17H5zM8.5 8.5h7M8.5 12h7M8.5 15.5h4"/>',lock:'<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',refresh:'<path d="M20 11a8 8 0 0 0-14.5-3.5L4 9M4 4.5V9h4.5M4 13a8 8 0 0 0 14.5 3.5L20 15M20 19.5V15h-4.5"/>',
+  clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>',photo:'<path d="M4 7.5h3.5L9 5h6l1.5 2.5H20V19H4z"/><circle cx="12" cy="13" r="3.5"/>',bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5h4"/>',down:'<path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14"/>',
+  cart:'<path d="M3 4h2.5l2.2 11h10L20 8H6.5"/><circle cx="9" cy="19" r="1.3"/><circle cx="16.5" cy="19" r="1.3"/>',play:'<path d="M8 5.5v13l10.5-6.5z"/>',flag:'<path d="M6 21V4M6 4.5h11l-2.5 4 2.5 4H6"/>',trash:'<path d="M4.5 6.5h15M9 6.5V4h6v2.5M6.5 6.5l1 14h9l1-14M10 10.5v6M14 10.5v6"/>',
+  pin:'<path d="M9 3.5h6l-.5 6 3 3.5h-11l3-3.5zM12 13v7.5"/>',save:'<path d="M5 4h11l3.5 3.5V20H5zM8.5 4v5h6V4M8.5 20v-6h7v6"/>',copy:'<rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2"/><path d="M15.5 5.5v-1.5H4v11.5h1.5"/>',check:'<path d="M5 12.5l4.5 4.5L19.5 7"/>',
+  target:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 12h.01"/>',trophy:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',crown:'<path d="M4 18.5h16L21 7.5l-5 4-4-6.5-4 6.5-5-4z"/>',fire:'<path d="M12 3c1 4 5.5 6 5.5 11a5.5 5.5 0 0 1-11 0c0-2.5 1.5-4 2.5-5 .3 1.8 1 2.5 1.8 3C11.5 9 10.5 6 12 3z"/>',
+  send:'<path d="M12 19.5V5M5.5 11.5L12 5l6.5 6.5"/>',warn:'<path d="M12 4l9 16H3zM12 10v4.5M12 17.3h.01"/>',moon:'<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3L7 7M17 17l1.7 1.7M5.3 18.7L7 17M17 7l1.7-1.7"/>',smile:'<circle cx="12" cy="12" r="8.5"/><path d="M8.5 14c1.8 2.5 5.2 2.5 7 0M9 9.5h.01M15 9.5h.01"/>'};
+const ic=(n,c='')=>`<svg class="ic${c?' '+c:''}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]||''}</svg>`;
 const loading={};
 const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const list=()=>Object.values(games);
@@ -97,7 +109,7 @@ const heads=L=>{const H=new Set(families().map(f=>f[0]));return L.filter(g=>H.ha
 const verTitle=(g,f)=>f.length<2?g.title:g.title.replace(/\s*[:–-]?\s*\(?\b(PlayStation\s*®?\s*[45]|PS[45])(?![0-9])(\s+Edition)?\)?/gi,'').trim()||g.title;
 const platOrd=p=>({PS5:0,PS4:1}[p]??2);
 const verPlat=f=>[...new Set(f.flatMap(g=>String(g.platform||'').split(',')).filter(Boolean))].sort((a,b)=>platOrd(a)-platOrd(b)).join(' · ');
-const setSync=(t,err)=>{const e=$('#sync');e.textContent=t||'';e.className=err?'err':''};
+const setSync=(t,err)=>{const e=$('#sync');e.dataset.k=/^Aggiornato dal PSN/.test(t||'')?'psn':'';e.textContent=t||'';e.className=err?'err':''};
 const fmtRate=r=>r.toLocaleString('it-IT',{maximumFractionDigits:r<1?2:1});
 const fmtDate=d=>new Date(d).toLocaleDateString('it-IT',{day:'numeric',month:'short',year:'numeric'});
 

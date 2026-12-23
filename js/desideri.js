@@ -54,7 +54,7 @@ function addWish(title,extra){
 /* ---------- la sezione ---------- */
 function gamesSeg(){
   const n=list().filter(g=>g.status==='desideri').length;
-  return `<div class="seg gseg"><button aria-pressed="${filt!=='desideri'}" data-a="gseg" data-v="giochi">🎮 I miei giochi</button><button aria-pressed="${filt==='desideri'}" data-a="gseg" data-v="desideri">⭐ Desideri${n?` <small>${n}</small>`:''}</button></div>`;
+  return `<div class="seg gseg"><button aria-pressed="${filt!=='desideri'}" data-a="gseg" data-v="giochi">I miei giochi</button><button aria-pressed="${filt==='desideri'}" data-a="gseg" data-v="desideri">Desideri${n?` <small>${n}</small>`:''}</button></div>`;
 }
 function wishView(){
   const W=list().filter(g=>g.status==='desideri');
@@ -63,30 +63,30 @@ function wishView(){
   W.sort(so);
   const tot=W.reduce((a,g)=>a+(+g.hours||0),0);
   const P=sgPrefs||SG_DEF;
-  return `<div class="whero"><div><b>⭐ Lista desideri</b><span>${W.length?`${W.length} ${W.length===1?'gioco':'giochi'} · circa ${tot.toLocaleString('it-IT')} ore di platini`:'I giochi che vuoi platinare in futuro'}</span></div></div>
-  <div class="wopts"><button class="wopt" data-a="newwish"><i>✍️</i><b>Aggiungi un gioco</b><small>Scrivi il nome di un gioco</small></button><button class="wopt hot" data-a="sgopen"><i>✨</i><b>Suggeriscimi dei giochi</b><small>In base a come ti piace platinare</small></button></div>
+  return `<div class="whero"><div><b>Lista desideri</b><span>${W.length?`${W.length} ${W.length===1?'gioco':'giochi'} · circa ${tot.toLocaleString('it-IT')} ore di platini`:'I giochi che vuoi platinare in futuro'}</span></div></div>
+  <div class="wopts"><button class="wopt" data-a="newwish"><i>${ic('edit')}</i><b>Aggiungi un gioco</b><small>Scrivi il nome di un gioco</small></button><button class="wopt hot" data-a="sgopen"><i>${ic('spark')}</i><b>Suggeriscimi dei giochi</b><small>In base a come ti piace platinare</small></button></div>
   ${sgOut?sugView(P):''}
   ${W.length?`<div class="wtools"><h3 class="sec">I tuoi desideri</h3><label class="srt">Ordina<select id="wsort"><option value="prio"${wsort==='prio'?' selected':''}>Priorità</option><option value="facili"${wsort==='facili'?' selected':''}>Più facili</option><option value="brevi"${wsort==='brevi'?' selected':''}>Più brevi</option><option value="recenti"${wsort==='recenti'?' selected':''}>Aggiunti di recente</option></select></label></div>
   <div class="wl">${W.map(wishCard).join('')}</div>`:`<p class="hint" style="text-align:center;margin-top:16px">Ancora nessun desiderio. Scegli una delle due strade qui sopra.</p>`}`;
 }
 function wishCard(g){
   const G=g.guide&&g.guide.wish?g.guide:null,loading=!G&&wishBusy.has(g.id);
-  return `<div class="wc"><button class="wct" data-a="ginfo" data-v="${esc(g.title)}">${img(g.icon)?`<img src="${img(g.icon)}" alt="" loading="lazy">`:'<i class="gi">⭐</i>'}<span><b>${esc(g.title)}</b>
-  <span class="wtags">${g.diff?`<em class="d${g.diff>=7?'h':g.diff<=3?'e':''}">Difficoltà ${g.diff}/10</em>`:''}${g.hours?`<em>⏱️ ~${g.hours} h</em>`:''}<em>Priorità ${['','alta','media','bassa'][g.prio]||'media'}</em></span>
+  return `<div class="wc"><button class="wct" data-a="ginfo" data-v="${esc(g.title)}">${img(g.icon)?`<img src="${img(g.icon)}" alt="" loading="lazy">`:`<i class="gi">${ic('star')}</i>`}<span><b>${esc(g.title)}</b>
+  <span class="wtags">${g.diff?`<em class="d${g.diff>=7?'h':g.diff<=3?'e':''}">Difficoltà ${g.diff}/10</em>`:''}${g.hours?`<em>~${g.hours} h</em>`:''}<em>Priorità ${['','alta','media','bassa'][g.prio]||'media'}</em></span>
   <small>${loading?'Cerco la guida…':G?(G.found?'Dati dalla guida PowerPyx':'Nessuna guida PowerPyx: uso le stime del catalogo'):''}</small></span></button>
-  <div class="row">${G&&G.url?`<a class="btn ghost sm" href="${esc(G.url)}" target="_blank" rel="noopener">Guida</a>`:''}<button class="btn sm" data-a="wstart" data-id="${esc(g.id)}">🎮 Ce l'ho, inizio</button><button class="btn ghost sm" data-a="wdel" data-id="${esc(g.id)}">${wishAsk[g.id]?'Tocca per togliere':'Togli'}</button></div></div>`;
+  <div class="row">${G&&G.url?`<a class="btn ghost sm" href="${esc(G.url)}" target="_blank" rel="noopener">Guida</a>`:''}<button class="btn sm" data-a="wstart" data-id="${esc(g.id)}">Ce l'ho, inizio</button><button class="btn ghost sm" data-a="wdel" data-id="${esc(g.id)}">${wishAsk[g.id]?'Tocca per togliere':'Togli'}</button></div></div>`;
 }
 function sugView(P){
   const R=sgOut;
   const fr=(soc.feed||[]).filter(i=>i.type==='plat'&&!list().some(g=>fold(g.title)===fold(i.name)));
   const frU=[...new Map(fr.map(i=>[fold(i.name),i])).values()].slice(0,6);
-  return `<div class="box sugbox"><div class="sgh"><h3>✨ Suggeriti per te</h3><button class="btn ghost sm" data-a="sgopen">Cambia criteri</button></div>
+  return `<div class="box sugbox"><div class="sgh"><h3>Suggeriti per te</h3><button class="btn ghost sm" data-a="sgopen">Cambia criteri</button></div>
   <p class="hint">${[P.mood==='veloce'?'facili e veloci':P.mood==='lungo'?'lunghi da gustare':P.mood==='sfida'?'per chi ama le sfide':'bilanciati',`difficoltà fino a ${P.maxD}/10`,P.maxH?`fino a ${P.maxH} ore`:'',P.gen.length?P.gen.map(k=>GENERI[k]).join(', '):'',P.noOnline?'niente online':'',P.noMiss?'niente mancabili':'',P.ps5?'solo PS5':''].filter(Boolean).join(' · ')}</p>
   ${R.length?`<div class="sgl">${R.slice(0,sgMore?12:5).map(x=>`<div class="sg"><button class="sgt" data-a="ginfo" data-v="${esc(x.n)}"><b>${esc(x.n)} <span class="more">ⓘ</span></b><span class="wtags"><em class="d${x.d>=7?'h':x.d<=3?'e':''}">${x.d}/10</em><em>~${x.h} h</em><em>${x.p.toUpperCase()}</em></span></button>${x.t?`<p class="sgd">${esc(x.t)}</p>`:''}
     <small>${x.g.map(k=>GENERI[k]).join(' · ')}</small>${x.why.length?`<ul>${x.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:''}
-    <div class="row"><button class="btn ghost sm" data-a="ginfo" data-v="${esc(x.n)}">Più info</button><button class="btn sm${x.added?' ghost':''}" data-a="sgadd" data-v="${esc(x.n)}"${x.added?' disabled':''}>${x.added?'✓ Aggiunto':'⭐ Aggiungi'}</button></div></div>`).join('')}</div>${R.length>5?`<button class="btn ghost sm" data-a="sgmore" style="width:100%;margin-top:10px">${sgMore?'Mostra meno':`Mostra altri ${R.length-5}`}</button>`:''}`
+    <div class="row"><button class="btn ghost sm" data-a="ginfo" data-v="${esc(x.n)}">Più info</button><button class="btn sm${x.added?' ghost':''}" data-a="sgadd" data-v="${esc(x.n)}"${x.added?' disabled':''}>${x.added?'Aggiunto':'Aggiungi'}</button></div></div>`).join('')}</div>${R.length>5?`<button class="btn ghost sm" data-a="sgmore" style="width:100%;margin-top:10px">${sgMore?'Mostra meno':`Mostra altri ${R.length-5}`}</button>`:''}`
   :'<p class="hint">Nessun gioco con questi criteri. Prova ad alzare la difficoltà o le ore, o a scegliere più generi.</p>'}
-  ${frU.length?`<h3 class="sec" style="margin-top:14px">Platinati dai tuoi amici</h3><div class="chips" style="flex-wrap:wrap">${frU.map(i=>`<button class="chip" data-a="sgaddf" data-v="${esc(i.name)}">⭐ ${esc(i.name)} <small>· ${esc(i.onlineId)}</small></button>`).join('')}</div>`:''}
+  ${frU.length?`<h3 class="sec" style="margin-top:14px">Platinati dai tuoi amici</h3><div class="chips" style="flex-wrap:wrap">${frU.map(i=>`<button class="chip" data-a="sgaddf" data-v="${esc(i.name)}">${esc(i.name)} <small>· ${esc(i.onlineId)}</small></button>`).join('')}</div>`:''}
   <p class="hint" style="margin-top:10px">Difficoltà e ore sono stime indicative: quando aggiungi un gioco controllo i dati sulla guida PowerPyx.</p></div>`;
 }
 function openSugg(){
@@ -118,8 +118,8 @@ function openGameInfo(name){
   <div class="box gipx" id="gipx"><h3>Dalla guida PowerPyx</h3><p class="hint">Cerco la guida…</p></div>
   ${fr.length?`<div class="box"><h3>L'hanno platinato i tuoi amici</h3>${fr.map(i=>`<button class="fi" data-a="user" data-v="${esc(i.who)}"><span><b>${esc(i.onlineId)}</b> · ${ago(i.at)}</span></button>`).join('')}</div>`:''}
   ${pricesBox(name,null,'manual')}
-  <div class="gilinks"><a class="btn ghost sm" href="https://www.youtube.com/results?search_query=${q}+trailer+ita" target="_blank" rel="noopener">▶ Trailer</a><a class="btn ghost sm" href="https://www.youtube.com/results?search_query=${q}+guida+platino" target="_blank" rel="noopener">▶ Video guida platino</a><a class="btn ghost sm" href="https://store.playstation.com/it-it/search/${q}" target="_blank" rel="noopener">🛒 PlayStation Store</a></div>
-  <div class="row" style="margin-top:12px">${mine?(mine.status==='desideri'?`<button class="btn ghost" data-a="open" data-id="${esc(mine.id)}">✏️ Priorità e note</button><button class="btn" data-a="wstart" data-id="${esc(mine.id)}">🎮 Ce l'ho, inizio</button>`:`<button class="btn" data-a="open" data-id="${esc(mine.id)}">Apri il gioco</button>`):`<button class="btn ghost" data-a="mclose">Chiudi</button><button class="btn gold" data-a="ginfoadd" data-v="${esc(name)}">⭐ Aggiungi ai desideri</button>`}</div>`;
+  <div class="gilinks"><a class="btn ghost sm" href="https://www.youtube.com/results?search_query=${q}+trailer+ita" target="_blank" rel="noopener">${ic('play')}Trailer</a><a class="btn ghost sm" href="https://www.youtube.com/results?search_query=${q}+guida+platino" target="_blank" rel="noopener">${ic('play')}Video guida platino</a><a class="btn ghost sm" href="https://store.playstation.com/it-it/search/${q}" target="_blank" rel="noopener">${ic('cart')}PlayStation Store</a></div>
+  <div class="row" style="margin-top:12px">${mine?(mine.status==='desideri'?`<button class="btn ghost" data-a="open" data-id="${esc(mine.id)}">Priorità e note</button><button class="btn" data-a="wstart" data-id="${esc(mine.id)}">Ce l'ho, inizio</button>`:`<button class="btn" data-a="open" data-id="${esc(mine.id)}">Apri il gioco</button>`):`<button class="btn ghost" data-a="mclose">Chiudi</button><button class="btn" data-a="ginfoadd" data-v="${esc(name)}">Aggiungi ai desideri</button>`}</div>`;
   $('#miscSheet').hidden=false;
   ginfoGuide(name);
 }
