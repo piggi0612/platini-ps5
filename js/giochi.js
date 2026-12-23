@@ -13,7 +13,7 @@ function renderHead(){
   const L=owned();
   const pl=L.filter(g=>g.status==='plat').length,co=heads(L).filter(g=>g.status==='corso').length,tr=L.reduce((a,g)=>a+psnEarned(g),0);
   $('#hs').morph=[[pl,pl===1?'Platino':'Platini'],[co,'In corso'],[tr,'Trofei presi']].map(([n,l])=>`<div><b>${n}</b><span>${l}</span></div>`).join('');
-  const t={giochi:'<img class="logo" src="/logo-mark.png" width="40" height="40" alt="">Phantom Trophy',stat:'Statistiche',classifica:'Community',profilo:'Profilo'}[view]||'<img class="logo" src="/logo-mark.png" width="40" height="40" alt="">Phantom Trophy';
+  const t={giochi:'<img class="logo" src="/logo-top.png" width="48" height="48" alt="">Phantom Trophy',stat:'Statistiche',classifica:'Community',profilo:'Profilo'}[view]||'<img class="logo" src="/logo-top.png" width="48" height="48" alt="">Phantom Trophy';
   {const h=$('#ht');if(h.dataset.t!==t){h.dataset.t=t;h.innerHTML=t}} // il logo non si ridisegna a ogni aggiornamento
   const me=$('#mebtn');
   me.toggleAttribute('data-in',!!auth);me.setAttribute('aria-label',auth?'Profilo di '+auth.user.onlineId:'Entra');
