@@ -5,7 +5,7 @@
 //  POST ?action=logout            (login)
 //  POST ?action=delete   { password } (login)               → cancella account e tutti i dati
 //  POST ?action=rename   { user }     (login)               → cambia nome utente
-//  POST ?action=color    { color }    (login)               → colore dell'app: verde o blu
+//  POST ?action=color    { color }    (login)               → stile dell'app: verde (Xbox), blu (Play), steam o retro
 //  POST ?action=avatar   { data }     (login)               → cambia la foto (data vuoto: la toglie)
 //  GET  ?action=pic&id=                                     → la foto di un utente
 //  POST ?action=report   { user, message }                  → segnala un profilo
@@ -24,7 +24,7 @@ const pickAvatar = (p) => {
   return ((a.find((x) => x.size === "l") || a[a.length - 1] || {}).avatarUrl || "").replace(/^http:\/\//, "https://");
 };
 const SITE = "https://platini-ps5.vercel.app";
-const COLORS = ["verde", "blu"];
+const COLORS = ["verde", "blu", "steam", "retro"];
 const publicUser = async (u) => ({ color: u.color || undefined, accountId: u.accountId, onlineId: u.onlineId, avatar: u.avatar || "", pic: !!u.pic, since: u.since, psn: psnOf(u), verified: await isVerified(u.accountId, u) });
 
 /** Id nuovi: 20 cifre che iniziano per 77. Quelli del PSN ne hanno al massimo 19, quindi non si confondono. */
@@ -168,7 +168,7 @@ export default async function handler(req, res) {
 
     if (action === "color" && req.method === "POST") {
       const { accountId, user } = await requireUser(req);
-      if (!COLORS.includes(body.color)) throw new PsnError("bad_color", "Colore non valido.", 400);
+      if (!COLORS.includes(body.color)) throw new PsnError("bad_color", "Stile non valido.", 400);
       await rateLimit("color:" + accountId, 60, 3600);
       await setJSON("puser:" + accountId, { ...user, color: body.color });
       return send(res, 200, { ok: true });
