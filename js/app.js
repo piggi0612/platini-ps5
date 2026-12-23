@@ -135,7 +135,8 @@ function seenNew(g){
 /* Il profilo mostra solo chi sei; tutto il resto sta in Impostazioni.
    setPg: '' = profilo, 'menu' = elenco, altrimenti la pagina aperta */
 let setPg='';
-const SETP={account:'Account',collegati:'Account collegati',aspetto:'Aspetto',notifiche:'Notifiche',installa:"Installa l'app",backup:'Backup',aiuto:'Aiuto e privacy'};
+const SETP={account:'Account',collegati:'Account collegati',aspetto:'Aspetto',notifiche:'Notifiche',installa:"Installa l'app",backup:'Backup',aiuto:'Aiuto e privacy',admin:'Admin'};
+const setOk=k=>k==='admin'?!!(auth&&auth.user.admin):(auth||!['account','collegati','notifiche'].includes(k))&&(k!=='installa'||!!installBox());
 function setGo(p){const su=!p||(p==='menu'&&!!SETP[setPg]);setPg=p;xUnAsk=null;renderProf();play($('#vProf'),su?'a-back':'a-fwd');window.scrollTo(0,0)}
 function linkedNames(){
   if(!auth)return [];
@@ -158,7 +159,8 @@ function profHome(){
 function setMenu(){
   const L=linkedNames(),sub={account:auth&&esc(auth.user.onlineId),collegati:L.length?L.length+(L.length===1?' collegato':' collegati'):'Nessuno',
     aspetto:STILI[appColor()]+', '+({scuro:'scuro',chiaro:'chiaro',auto:'automatico'}[theme()]||'scuro'),notifiche:pushState.on?'Attive':'Spente'};
-  const keys=Object.keys(SETP).filter(k=>(auth||!['account','collegati','notifiche'].includes(k))&&(k!=='installa'||installBox()));
+  const keys=Object.keys(SETP).filter(setOk);
+  if(auth&&auth.user.admin){loadAdm();sub.admin=adm&&adm.reports?(adm.reports.length?adm.reports.length+' da vedere':'Tutto a posto'):''}
   return `<button class="back" data-a="setpg" data-v="">‹ Profilo</button><h2>Impostazioni</h2>
   <div class="setl">${keys.map(k=>`<button data-a="setpg" data-v="${k}">${SETP[k]}${sub[k]?`<span>${sub[k]}</span><i aria-hidden="true">›</i>`:'<span></span><i aria-hidden="true">›</i>'}</button>`).join('')}${auth?'<button class="out" data-a="logout">Esci</button>':''}</div>`;
 }
@@ -173,13 +175,14 @@ const SETV={
   backup:()=>`<div class="box"><p class="hint">Copia tutti i dati di questo profilo per conservarli, oppure incolla un backup per ripristinarlo (non cancella niente).</p>
     <button class="btn ghost" data-a="copybk">Copia backup</button><textarea id="bk" rows="4" placeholder="Incolla qui un backup" aria-label="Backup da ripristinare"></textarea>
     <button class="btn ghost" data-a="restore">Ripristina backup</button><p class="hint" id="bmsg"></p></div>`,
+  admin:()=>admView(),
   aiuto:()=>`<div class="box"><h3>Trofei PlayStation non visibili?</h3><p class="hint">Sulla PS5 vai in Impostazioni › Utenti e account › Privacy e metti "Trofei" su "Chiunque", poi tocca Aggiorna.</p></div>
     <div class="box"><h3>Qualcuno si spaccia per te?</h3><button class="btn ghost" data-a="report">Segnala</button></div>
     <p class="hint" style="text-align:center;margin:10px 0 20px">Phantom Trophy · dati da PlayStation, Steam e Xbox · mancabili dalle guide PowerPyx · <a href="/privacy.html" target="_blank" rel="noopener">Privacy</a><br>Sito non ufficiale, non collegato a Sony, Valve o Microsoft.</p>`
 };
 function renderProf(){
   if(auth&&!pushState.asked){pushState.asked=true;pushInfo()}
-  if(SETP[setPg]&&((!auth&&['account','collegati','notifiche'].includes(setPg))||(setPg==='installa'&&!installBox())))setPg='menu';
+  if(SETP[setPg]&&!setOk(setPg))setPg='menu';
   $('#top').dataset.p=setPg?'on':'';
   $('#vProf').morph=(SETP[setPg]?`<button class="back" data-a="setpg" data-v="menu">‹ Impostazioni</button><h2>${SETP[setPg]}</h2>${SETV[setPg]()}`:setPg?setMenu():profHome())+(auth?'<input type="file" id="pfile" accept="image/*" hidden>':'');
 }
