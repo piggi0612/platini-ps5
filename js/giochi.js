@@ -13,8 +13,8 @@ function renderHead(){
   const L=owned();
   const pl=L.filter(g=>g.status==='plat').length,co=heads(L).filter(g=>g.status==='corso').length,tr=L.reduce((a,g)=>a+psnEarned(g),0);
   $('#hs').morph=[[pl,pl===1?'Platino':'Platini'],[co,'In corso'],[tr,'Trofei presi']].map(([n,l])=>`<div><b>${n}</b><span>${l}</span></div>`).join('');
-  const t={giochi:'<svg class="logo" width="32" height="32" viewBox="16 16 68 68" aria-hidden="true"><path d="M30 18h40v7h12c0 15-7 24-17 26-3 7-7 10-10 12v10h10v8H35v-8h10V63c-3-2-7-5-10-12-10-2-17-11-17-26h12zm0 14h-5c1 8 3 12 7 14-1-4-2-9-2-14zm40 0c0 5-1 10-2 14 4-2 6-6 7-14z"/></svg>Phantom Trophy',stat:'Statistiche',classifica:'Community',profilo:'Profilo'}[view]||'<svg class="logo" width="32" height="32" viewBox="16 16 68 68" aria-hidden="true"><path d="M30 18h40v7h12c0 15-7 24-17 26-3 7-7 10-10 12v10h10v8H35v-8h10V63c-3-2-7-5-10-12-10-2-17-11-17-26h12zm0 14h-5c1 8 3 12 7 14-1-4-2-9-2-14zm40 0c0 5-1 10-2 14 4-2 6-6 7-14z"/></svg>Phantom Trophy';
-  $('#ht').innerHTML=t;
+  const t={giochi:'<img class="logo" src="/logo-mark.png" width="40" height="40" alt="">Phantom Trophy',stat:'Statistiche',classifica:'Community',profilo:'Profilo'}[view]||'<img class="logo" src="/logo-mark.png" width="40" height="40" alt="">Phantom Trophy';
+  {const h=$('#ht');if(h.dataset.t!==t){h.dataset.t=t;h.innerHTML=t}} // il logo non si ridisegna a ogni aggiornamento
   const me=$('#mebtn');
   if(auth)me.innerHTML=`${img(auth.user.avatar)?`<img class="av" src="${img(auth.user.avatar)}" alt="">`:'<i class="av"></i>'}<span>${esc(auth.user.onlineId)}${auth.user.verified?' <span class="v">✓</span>':''}</span>`;
   else me.innerHTML='<i class="av"></i><span>Entra</span>';
