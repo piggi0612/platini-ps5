@@ -191,7 +191,7 @@ export default async function handler(req, res) {
     }
 
     if (action === "remove") {
-      await unfriend(me, id);
+      if (await areFriends(me, id)) await unfriend(me, id);
       return send(res, 200, { ok: true, rel: "none" });
     }
 

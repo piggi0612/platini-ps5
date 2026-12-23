@@ -15,7 +15,7 @@ import { deleteCommunity, rateLimit } from "../lib/community.js";
 import { getProfileFromUserName } from "psn-api";
 import crypto from "node:crypto";
 import { getAuth, send, fail, PsnError } from "../lib/psn.js";
-import { cmd, getJSON, setJSON, mgetJSON } from "../lib/db.js";
+import { cmd, pipe, getJSON, setJSON, mgetJSON } from "../lib/db.js";
 import { createSession, requireUser, refreshStats, publicStats, hashPassword, checkPassword, nameKey, psnOf, isVerified, PLATFORMS } from "../lib/session.js";
 
 const pickAvatar = (p) => {
@@ -39,6 +39,25 @@ async function psnOwner(psnId) {
   return p && String(p.id) === String(psnId) ? String(psnId) : null;
 }
 const clientIp = (req) => crypto.createHash("sha256").update(String(req.headers["x-forwarded-for"] || "").split(",")[0].trim()).digest("hex").slice(0, 16);
+
+/** Conta un tentativo PRIMA di provare la password: così il limite vale anche con tante richieste insieme. */
+async function countTry(key, max) {
+  const [, n] = await pipe([
+    ["SET", key, 0, "EX", 900, "NX"],
+    ["INCR", key],
+  ]);
+  if (+n > max) throw new PsnError("too_many", "Troppi tentativi sbagliati: riprova tra 15 minuti.", 429);
+}
+/** Controlla la password: 10 errori ogni 15 minuti da una connessione, 50 in tutto per account. */
+async function guardedCheck(req, accountId, password, stored) {
+  const mine = `fail:${accountId}:${clientIp(req)}`,
+    all = "fail:" + accountId;
+  await countTry(mine, 10);
+  await countTry(all, 50);
+  if (!(await checkPassword(password, stored))) return false;
+  await cmd("DEL", mine, all);
+  return true;
+}
 
 function makeCode() {
   const abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -94,22 +113,16 @@ export default async function handler(req, res) {
       const name = String(body.user || "").normalize("NFKC").trim().slice(0, 40);
       if (!name) throw new PsnError("bad_user", "Scrivi il nome utente.", 400);
       if (typeof body.password !== "string" || !body.password) throw new PsnError("bad_password", "Scrivi la password.", 400);
+      // e al massimo 60 accessi ogni 15 minuti dalla stessa connessione, qualunque sia il nome
+      await countTry("logip:" + clientIp(req), 60);
       let accountId = await cmd("GET", nameKey(name));
       if (accountId && String(accountId).startsWith("held:")) accountId = null;
       // vecchi account: chi ha cambiato nome sul PSN entra anche con quello nuovo
       if (!accountId && /^[A-Za-z0-9_-]{3,16}$/.test(name)) accountId = await findProfile(name).then((p) => psnOwner(p.accountId)).catch(() => null);
       if (!accountId) throw new PsnError("no_account", `Nessun account si chiama "${name}": controlla il nome o tocca "Registrati".`, 404);
-      // massimo 10 tentativi sbagliati ogni 15 minuti
-      const fails = +(await cmd("GET", "fail:" + accountId)) || 0;
-      if (fails >= 10) throw new PsnError("too_many", "Troppi tentativi sbagliati: riprova tra 15 minuti.", 429);
       const stored = await getJSON("pw:" + accountId);
       if (!stored) throw new PsnError("no_account", `Nessun account si chiama "${name}": controlla il nome o tocca "Registrati".`, 404);
-      if (!(await checkPassword(body.password, stored))) {
-        await cmd("INCR", "fail:" + accountId);
-        await cmd("EXPIRE", "fail:" + accountId, 900);
-        throw new PsnError("wrong_password", "Password sbagliata.", 401);
-      }
-      await cmd("DEL", "fail:" + accountId);
+      if (!(await guardedCheck(req, accountId, body.password, stored))) throw new PsnError("wrong_password", "Password sbagliata.", 401);
       const user = (await getJSON("puser:" + accountId)) || { accountId, onlineId: name };
       const token = await createSession(accountId);
       const stats = publicStats(await getJSON("stats:" + accountId));
@@ -191,7 +204,7 @@ export default async function handler(req, res) {
 
     if (action === "delete" && req.method === "POST") {
       const { accountId, user } = await requireUser(req);
-      if (!(await checkPassword(String(body.password || ""), await getJSON("pw:" + accountId))))
+      if (!(await guardedCheck(req, accountId, String(body.password || ""), await getJSON("pw:" + accountId))))
         throw new PsnError("wrong_password", "Password sbagliata: l'account non è stato cancellato.", 403);
       // esce da tutti i gruppi (e cancella i gruppi rimasti vuoti)
       const codes = (await cmd("SMEMBERS", "ugroups:" + accountId)) || [];
