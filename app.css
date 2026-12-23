@@ -603,3 +603,13 @@ html[data-theme=light] .norec,html[data-theme=light] .btn.danger{background:#fde
   .tools{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr)}.tools>#q{grid-column:auto}.tools>.chips{order:9}#pfw[hidden]+.srt{grid-column:span 2}
   #hs{max-width:560px}
 }
+
+/* presentazione per chi non ha fatto l'accesso (è anche il testo che legge Google) */
+[data-in] #info{display:none}
+#info{padding:12px 0 28px;border-top:1px solid var(--line);margin-top:12px}
+#info h2{font-size:26px;text-wrap:balance;margin:16px 0 6px}
+#info p{color:var(--mut);margin:0;text-wrap:pretty}
+#info ul{list-style:none;padding:0;margin:20px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px 28px}
+#info h3{font-size:19px;margin:0 0 2px}
+#info .fine{font-size:14px}
+#info a{color:inherit;text-decoration:underline}

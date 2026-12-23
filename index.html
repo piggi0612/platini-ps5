@@ -7,13 +7,23 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Phantom Trophy">
-<title>Phantom Trophy</title>
-<meta name="description" content="Tieni traccia dei trofei dei tuoi giochi PlayStation, Steam e Xbox e arriva al platino: mancabili, guide, classifica e sfide con gli amici.">
+<title>Phantom Trophy: trofei PlayStation, Steam e Xbox</title>
+<meta name="description" content="Tieni traccia dei trofei dei tuoi giochi PlayStation, Steam e Xbox e arriva al platino: trofei mancabili, guide, classifica e sfide con gli amici. Gratis.">
+<link rel="canonical" href="https://platini-ps5.vercel.app/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Phantom Trophy">
+<meta property="og:locale" content="it_IT">
+<meta property="og:url" content="https://platini-ps5.vercel.app/">
+<meta property="og:title" content="Phantom Trophy: trofei PlayStation, Steam e Xbox">
+<meta property="og:description" content="Tieni traccia dei trofei dei tuoi giochi PlayStation, Steam e Xbox e arriva al platino: trofei mancabili, guide, classifica e sfide con gli amici. Gratis.">
+<meta property="og:image" content="https://platini-ps5.vercel.app/icon-512.png">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Phantom Trophy","url":"https://platini-ps5.vercel.app/","inLanguage":"it"}</script>
 <link rel="icon" type="image/png" href="/logo-mark.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<script>try{var d=document.documentElement,t=localStorage.getItem('platini-theme');if(t==='chiaro'||(t==='auto'&&matchMedia('(prefers-color-scheme: light)').matches))d.dataset.theme='light';var c=localStorage.getItem('platini-colore');if(c)d.dataset.color=c}catch(e){}</script>
-<link rel="stylesheet" href="/app.css?v=74a06a5b">
+<script>try{var d=document.documentElement,t=localStorage.getItem('platini-theme');if(t==='chiaro'||(t==='auto'&&matchMedia('(prefers-color-scheme: light)').matches))d.dataset.theme='light';var c=localStorage.getItem('platini-colore');if(c)d.dataset.color=c;if(localStorage.getItem('platini-auth-v1'))d.dataset.in='1'}catch(e){}</script>
+<link rel="stylesheet" href="/app.css?v=10c8d0dc">
 </head>
 <body>
 
@@ -36,6 +46,17 @@
     </label>
   </div>
   <div id="cards"></div>
+  <section id="info">
+    <h2>Tutti i tuoi trofei in un posto solo</h2>
+    <p>Phantom Trophy raccoglie trofei e obiettivi dei tuoi giochi PlayStation, Steam e Xbox e ti aiuta ad arrivare al platino.</p>
+    <ul>
+      <li><h3>Si aggiorna da solo</h3><p>Colleghi i tuoi account e giochi, trofei e progressi arrivano senza scrivere niente.</p></li>
+      <li><h3>Trofei mancabili</h3><p>Vedi quali trofei rischi di perdere e trovi le guide, anche per i trofei segreti.</p></li>
+      <li><h3>Classifica e sfide</h3><p>Confronti i platini con gli amici, crei gruppi e lanci sfide.</p></li>
+      <li><h3>Forum e chat</h3><p>Chiedi una mano per un trofeo o scrivi ai tuoi amici.</p></li>
+    </ul>
+    <p class="fine">Gratis e senza pubblicità. Sito amatoriale, non collegato a Sony, Valve o Microsoft. <a href="/privacy.html">Privacy</a></p>
+  </section>
 </main>
 
 <section class="wrap" id="vDet" hidden></section>
@@ -78,7 +99,7 @@
 <div id="miscSheet" class="sheet" hidden><div class="sh" id="miscBody"></div></div>
 
 <script src="/js/base.js?v=f1a537c0"></script>
-<script src="/js/giochi.js?v=b313a5d7"></script>
+<script src="/js/giochi.js?v=90ef808c"></script>
 <script src="/js/community.js?v=a33b50c6"></script>
 <script src="/js/app.js?v=bed1c054"></script>
 <script src="/js/piattaforme.js?v=f7d1ac11"></script>
