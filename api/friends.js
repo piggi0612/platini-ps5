@@ -2,15 +2,19 @@
 //  GET  ?action=summary                → richieste ricevute e messaggi non letti (per i pallini rossi)
 //  GET  ?action=list                   → amici, richieste ricevute e inviate
 //  GET  ?action=user&id=ACCOUNT        → profilo pubblico di un utente registrato
+//  GET  ?action=game&id=ACCOUNT&np=… → un gioco del suo profilo: trofei presi, date e ore (solo tra amici)
 //  GET  ?action=search&q=NOME          → cerca un utente registrato per nome
 //  GET  ?action=chat&id=ACCOUNT        → messaggi con un amico (e li segna come letti)
 //  POST ?action=request|accept|decline|cancel|remove {id}
 //  POST ?action=send {id,text}         → manda un messaggio a un amico
 //  POST ?action=psnsync                → aggiunge gli amici di tutte le piattaforme collegate già registrati
 import crypto from "node:crypto";
-import { send, fail, PsnError } from "../lib/psn.js";
+import { getUserTrophiesEarnedForTitle } from "psn-api";
+import { send, fail, PsnError, getAuth, psnOk, LANG } from "../lib/psn.js";
 import { cmd, pipe, getJSON, mgetJSON } from "../lib/db.js";
-import { requireUser, publicStats, nameKey } from "../lib/session.js";
+import { requireUser, publicStats, nameKey, psnOf } from "../lib/session.js";
+import { readList, versions, catKey } from "../lib/catalog.js";
+import { playOf } from "../lib/h-playtime.js";
 import { notify } from "../lib/notify.js";
 import { parse, cleanText, rateLimit, areFriends, makeFriends, unfriend, chatKey, friendSync } from "../lib/community.js";
 
@@ -103,14 +107,67 @@ export default async function handler(req, res) {
         .filter(([, t]) => t[2])
         .map(([np, t]) => ({ np, name: t[0], date: t[3], icon: /^https:\/\//.test(t[4] || "") ? t[4] : "" }))
         .sort((a, b) => String(b.date).localeCompare(String(a.date)));
-      const inProgress = Object.values(st.titles || {})
+      const inProgress = Object.entries(st.titles || {})
+        .map(([np, t]) => [...t.slice(0, 5), np])
         .filter((t) => !t[2] && t[1] > 0)
         .sort((a, b) => String(b[3]).localeCompare(String(a[3])))
         .slice(0, 6)
-        .map((t) => ({ name: t[0], progress: t[1], icon: /^https:\/\//.test(t[4] || "") ? t[4] : "" }));
+        .map((t) => ({ np: t[5], name: t[0], progress: t[1], icon: /^https:\/\//.test(t[4] || "") ? t[4] : "" }));
       const rel = id === me ? "me" : fr ? "friend" : rin ? "in" : rout ? "out" : "none";
       const nfr = await cmd("HLEN", "fr:" + id);
       return send(res, 200, { user: publicStats(st), links: st.links || {}, badges: st.badges || [], plats: plats.slice(0, 60), platCount: plats.length, inProgress, friends: +nfr || 0, rel });
+    }
+
+    if (action === "game") {
+      const id = String(req.query.id || ""),
+        np = String(req.query.np || "");
+      if (!okId(id) || !/^NPWR\d{5}_\d{2}$/.test(np)) throw new PsnError("bad", "Gioco non valido.", 400);
+      await rateLimit("fgame:" + me, 120, 3600, "Hai aperto troppi giochi: riprova tra un po'.");
+      const [st, pw, owner, friend] = await Promise.all([getJSON("stats:" + id), cmd("EXISTS", "pw:" + id), getJSON("puser:" + id), id === me ? true : areFriends(me, id)]);
+      const t = st && !st.ban && +pw && Object.hasOwn(st.titles || {}, np) ? st.titles[np] : null;
+      if (!t) throw new PsnError("not_found", "Questo gioco non è più nel suo profilo.", 404);
+      const ver = (await versions(catKey(t[0]))).find((v) => v[0] === np);
+      const platform = ver ? ver[1] : "",
+        svcs = ver ? [ver[2]] : ["trophy2", "trophy"];
+      const psn = psnOf(owner);
+      // senza amicizia si vede il gioco, non quando e come lo ha giocato
+      const open = !!friend && !!psn && String(psn.id) === String(st.psnId);
+      let mine = null,
+        hid = "",
+        svc = svcs[0];
+      if (!friend) hid = "friend";
+      else if (!open) hid = "psn";
+      else {
+        const auth = await getAuth();
+        for (const s of svcs) {
+          try {
+            mine = psnOk(await getUserTrophiesEarnedForTitle(auth, psn.id, np, "all", { npServiceName: s, ...LANG }));
+            svc = s;
+            break;
+          } catch (e) {
+            if (e.code === "private") {
+              hid = "psn";
+              break;
+            }
+            if (s === svcs[svcs.length - 1]) throw e;
+          }
+        }
+      }
+      const got = new Map(((mine && mine.trophies) || []).map((x) => [String(x.trophyId), x]));
+      // le ore si mostrano solo se il proprietario ha detto di sì, e solo di un profilo PlayStation verificato
+      const askHours = !!mine && (id === me || (owner.hrs === "amici" && !!psn.verified));
+      const [list, play] = await Promise.all([readList(np, svc, got.size), askHours ? getAuth().then((a) => playOf(a, psn.id, t[0], platform)).catch(() => null) : null]);
+      return send(res, 200, {
+        game: { np, name: t[0], icon: /^https:\/\//.test(t[4] || "") ? t[4] : "", platform, progress: t[1], plat: !!t[2] },
+        groups: list.groups,
+        trophies: list.trophies.map((x) => {
+          const e = got.get(String(x.id)) || {};
+          return { ...x, rate: e.trophyEarnedRate != null ? Number(e.trophyEarnedRate) : x.rate, done: !!e.earned, date: (e.earned && e.earnedDateTime) || null };
+        }),
+        hid,
+        hours: !!askHours,
+        play,
+      });
     }
 
     if (action === "search") {

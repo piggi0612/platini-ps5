@@ -6,7 +6,8 @@ const rmBase=x=>!x.group||x.group==='default';
    1. la guida dice quali trofei arrivano con la storia, da quale capitolo si può fare ogni altro trofeo e in che zona;
    2. la storia è divisa in capitoli, e accanto a ogni capitolo ci sono le cose che si sbloccano lì;
    3. quello che si può già fare è raggruppato: per zona, missioni secondarie, collezionabili, sfide;
-   4. i traguardi che sommano tutto il resto (100% del gioco) stanno in fondo, prima del platino.
+   4. la crescita del personaggio segue le zone: un livello alto o dieci boss non si propongono a chi ha appena iniziato;
+   5. i traguardi che sommano tutto il resto (100% del gioco) stanno in fondo, prima del platino.
    Senza guida si usano le descrizioni e quanti giocatori hanno il trofeo. */
 const RX={
   story:/\b(capitolo|prologo|epilogo|tutorial|atto [0-9ivx]+|missione principale|chapter|prologue|epilogue|(completa|concludi|finisci|termina|complete|finish|beat) (il gioco|la storia|la campagna|the (game|story|campaign)))\b/i,
@@ -29,6 +30,7 @@ const STEP_INFO={
   zone:['Zona','Tutto quello che c\'è da fare qui, in un giro solo.'],
   side:['Missioni secondarie','Personaggi e incarichi da seguire fino in fondo.'],
   grow:['Crescita del personaggio','Salgono mentre giochi.'],
+  power:['Con il personaggio potenziato','Traguardi per chi è già forte: prima fai crescere il personaggio.'],
   collect:['Collezionabili e attività','Le cose lunghe: meglio farne un po\' alla volta.'],
   hard:['Le sfide più dure','Quelle che hanno in meno giocatori, dalla più rara.'],
   other:['Tutto il resto','Trofei veloci da fare quando vuoi.'],
@@ -46,10 +48,11 @@ function buildRoadmap(g,P){
   const T=g.trophies.filter(x=>P.dlc||rmBase(x)),W=Object.fromEntries(T.map(x=>[x.id,whenOf(g,x)])),guided=T.some(x=>W[x.id].a||W[x.id].c||W[x.id].m);
   const hardFirst=P.style==='hard',rate=x=>x.rate??50,txt=x=>x.name+' '+x.desc,id=x=>+x.id||0;
   const easy=(a,b)=>rate(b)-rate(a)||id(a)-id(b),rare=(a,b)=>rate(a)-rate(b)||id(a)-id(b);
-  // i trofei a livelli (10, 50, 100…) restano vicini e in ordine: il primo viene sempre prima
+  // i trofei a livelli (10, 50, 100…) restano in ordine, e vicini solo se hanno una difficoltà simile: dal livello 1 al 10 può passare mezzo gioco
   const stem=x=>rmFold(String(x.desc||'').replace(/\d[\d.]*/g,'#')),num=x=>+(String(x.desc||'').match(/\d[\d.]*/)||['0'])[0].replace(/\./g,'');
   const sorted=(A,by)=>{const U=new Map();for(const x of A){const k=/\d/.test(x.desc||'')?stem(x):x.id;U.has(k)?U.get(k).push(x):U.set(k,[x])}
-    return [...U.values()].map(u=>u.sort((a,b)=>num(a)-num(b))).sort((a,b)=>by([...a].sort(by)[0],[...b].sort(by)[0])).flat()};
+    const runs=u=>by===rare?[u]:u.reduce((R,x)=>{const r=R[R.length-1];r&&rate(x)>=rate(r[r.length-1])*.6?r.push(x):R.push([x]);return R},[]);
+    return [...U.values()].flatMap(u=>runs(u.sort((a,b)=>num(a)-num(b)))).sort((a,b)=>by([...a].sort(by)[0],[...b].sort(by)[0])).flat()};
   const main=hardFirst?rare:easy;
 
   // zone: dalla guida, altrimenti dalle descrizioni
@@ -95,14 +98,31 @@ function buildRoadmap(g,P){
       add('chap',[...story.filter(x=>chapOf[x.id]===n),...near.sort((a,b)=>!W[a.id].z-!W[b.id].z||String(W[a.id].z||'').localeCompare(String(W[b.id].z||''))||main(a,b))],'Capitolo '+n);
     });
   };
-  const doZones=()=>{
+  const zones=()=>{
     const Z=Object.entries(zone).map(([z,A])=>[z,A.filter(x=>!used.has(x.id)&&!late(x)&&!is('story','final','online')(x))]).filter(([,A])=>A.filter(x=>!x.done).length>1||A.length>1&&A.every(x=>x.done));
     const avg=A=>A.reduce((s,x)=>s+rate(x),0)/A.length;
     Z.sort(([,a],[,b])=>!guided?Math.min(...a.map(id))-Math.min(...b.map(id)):hardFirst?avg(a)-avg(b):avg(b)-avg(a));
-    // nella zona "completa tutto" viene per ultimo: comprende gli altri
-    for(const [z,A] of Z)add('zone',sorted(A.filter(x=>!RX.all.test(x.desc)),main).concat(sorted(A.filter(x=>RX.all.test(x.desc)),main)),z);
+    return Z;
   };
-  const group=(k,by)=>add(k,sorted(left(x=>is(k)(x)&&!late(x)),by||main));
+  /* Livelli, età, fama: quanti giocatori ci arrivano dice a che punto del gioco succede.
+     Con le zone in fila, ognuno va all'inizio della zona che si fa quando ci sei arrivato; quelli più in là di tutto aspettano la fine. */
+  const mid={};
+  const doGrow=()=>{
+    const G=sorted(left(x=>is('grow')(x)&&!late(x)),easy),Z=guided?[]:zones(),first=[];
+    const eff=Z.map((_,i)=>Math.max(...Z.slice(i).flatMap(([,A])=>A.map(rate))));
+    const R=T.filter(is('side','collect','other')).map(rate).sort((a,b)=>a-b),half=R.length>2?R[R.length>>1]:0;
+    for(const x of G){
+      if(x.done||(Z.length?rate(x)>=eff[0]:rate(x)>=half)){first.push(x);continue}
+      const i=Z.findIndex(([,A],i)=>rate(x)>=eff[i]&&A.some(y=>!y.done));
+      if(i>=0)(mid[Z[i][0]]=mid[Z[i][0]]||[]).push(x);
+    }
+    add('grow',first);
+  };
+  const doZones=()=>{
+    // nella zona "completa tutto" viene per ultimo: comprende gli altri
+    for(const [z,A] of zones())add('zone',(mid[z]||[]).concat(sorted(A.filter(x=>!RX.all.test(x.desc)),main),sorted(A.filter(x=>RX.all.test(x.desc)),main)),z);
+  };
+  const group=(k,by,key)=>add(key||k,sorted(left(x=>is(k)(x)&&!late(x)),by||main));
 
   if(P.miss==='first')add('miss',left(x=>x.miss).sort((a,b)=>(W[a.id].c||99)-(W[b.id].c||99)||main(a,b)));
   if(P.online==='first')group('online');
@@ -114,9 +134,12 @@ function buildRoadmap(g,P){
     const A=left(x=>is('hard','collect','side','other')(x)&&!locked(x)&&!late(x)&&!(zoneOf.has(x.id)&&!guided)&&(over||!RX.all.test(x.desc)&&(guided||is('hard')(x)||rate(x)<5))),todo=A.filter(x=>!x.done).sort(rare);
     add('hard',sorted(todo.slice(0,Math.min(12,Math.ceil(todo.length/3))),rare));
     for(const x of T)if(kind[x.id]==='hard')kind[x.id]='other';
-    doStory();group('grow',easy);doZones();for(const k of ['side','collect','other'])group(k);
-  }else if(P.style==='long'){doZones();group('collect');group('side');doStory();group('grow',easy);group('other');group('hard')}
-  else{doStory();group('grow',easy);doZones();group('side');group('other');group('collect');group('hard')}
+    doStory();doGrow();doZones();for(const k of ['side','collect','other'])group(k);group('grow',easy,'power');
+  }else if(P.style==='long'){
+    if(!guided){add('story',story.filter(x=>rate(x)>=60),'Per cominciare');doGrow()}
+    doZones();group('collect');group('side');doStory();if(guided)doGrow();group('other');group('grow',easy,'power');group('hard')
+  }
+  else{doStory();doGrow();doZones();group('side');group('other');group('collect');group('grow',easy,'power');group('hard')}
   if(P.online==='last')group('online');
   add('after',left(late).sort(main));
   add('final',left(x=>!is('plat')(x)).sort((a,b)=>(RX.final.test(a.desc)-RX.final.test(b.desc))||easy(a,b)));

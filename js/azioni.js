@@ -9,7 +9,7 @@ function gBack(){soc.thread=null;soc.gcode=null;soc.group=null;soc.groups=null;r
 function thBack(){soc.thread=null;soc.th=null;clearInterval(thPoll);loadGroup(soc.gcode)}
 const PANELS=['#cel','#miscSheet','#trSheet','#loginSheet','#sheet'];
 const classLayers=()=>soc.seg==='amici'&&soc.chat?[chBack]:soc.seg==='forum'&&soc.fpost?[fBack]:soc.seg==='gruppi'&&soc.gcode?(soc.thread?[gBack,thBack]:[gBack]):[];
-const viewLayers=v=>v==='giochi'?[]:v==='det'?[...viewLayers(detFrom),dBack]:v==='utente'?[...viewLayers(prevView==='utente'?'classifica':prevView),uBack]:[()=>go('giochi'),...(v==='classifica'?classLayers():v==='profilo'&&setPg?[()=>setGo(''),...(SETP[setPg]?[()=>setGo('menu')]:[])]:[])];
+const viewLayers=v=>v==='giochi'?[]:v==='det'?[...viewLayers(detFrom),dBack]:v==='utente'?[...viewLayers(prevView==='utente'?'classifica':prevView),uBack,...(uprof&&uprof.game?[ugBack]:[])]:[()=>go('giochi'),...(v==='classifica'?classLayers():v==='profilo'&&setPg?[()=>setGo(''),...(SETP[setPg]?[()=>setGo('menu')]:[])]:[])];
 const layers=()=>[...viewLayers(view),...PANELS.filter(s=>!$(s).hidden).reverse().map(s=>()=>{$(s).hidden=true})];
 const navDepth=()=>(history.state&&history.state.d)||0;
 let navAt=navDepth(),navWait=0,navT=0;
@@ -143,17 +143,23 @@ document.addEventListener('click',async e=>{
     }catch(err){vidMsg[kk]={t:err.message,err:1}}
     vidDraw(gg,tid)}
   else if(a==='nrep'){const gg=games[open];try{await api('/api/social?action=reportnote',{body:{np:gg&&shareKey(gg),by:v,tid:b.dataset.t||null}});b.textContent='Segnalata ✓';b.disabled=true}catch(err){alert(err.message)}}
-  else if(a==='ginfoadd'){const x=catFind(v);addWish(v,x);const r=sgOut&&sgOut.find(c=>fold(c.n)===fold(v));if(r)r.added=true;openGameInfo(v);renderList()}
+  else if(a==='ginfoadd'){const x=catFind(v);addWish(v,x);const r=sgOut&&sgOut.find(c=>fold(c.n)===fold(v));if(r)r.added=true;openGameInfo(v);if(view==='utente')renderUser();renderList()}
   else if(a==='sgmore'){sgMore=!sgMore;renderList()}
   else if(a==='sgadd'){const x=CAT.find(c=>c.n===v);if(x&&addWish(x.n,x)){const r=sgOut&&sgOut.find(c=>c.n===v);if(r)r.added=true}renderList()}
   else if(a==='sgaddf'){addWish(v);renderList()}
-  else if(a==='wstart'){const w=games[b.dataset.id];if(w){w.status='dafare';upd(w);$('#miscSheet').hidden=true;renderList()}}
+  else if(a==='wstart'){const w=games[b.dataset.id];if(w){w.status='dafare';upd(w);$('#miscSheet').hidden=true;if(view==='utente')renderUser();renderList()}}
   else if(a==='wdel'){const id=b.dataset.id;if(!wishAsk[id]){wishAsk[id]=1;renderList();return}delete wishAsk[id];const w=games[id];if(w){delete games[id];save();markDirty(id)}renderList()}
   else if(a==='feedall'){soc.feedAll=!soc.feedAll;renderClass()}
   else if(a==='bmode'){soc.bmode=v;if(v==='amici')soc.fboard=null;renderClass()}
   else if(a==='pjoin'){try{const r=await api('/api/social?action=join',{body:{code:v}});soc.pub=null;soc.groups=null;loadGroup(r.code)}catch(err){alert(err.message)}}
   else if(a==='gpub'){try{await api('/api/social?action=setpublic',{body:{code:soc.gcode,public:!soc.group.public}});soc.pub=null;loadGroup(soc.gcode)}catch(err){alert(err.message)}}
   else if(a==='uback')uBack();
+  else if(a==='ug')ugOpen(v);
+  else if(a==='ugback')ugBack();
+  else if(a==='ugretry')ugOpen(uprof.game.np,1);
+  else if(a==='ugf'){uprof.game.f=v;renderUser()}
+  else if(a==='ugsave')ugSave();
+  else if(a==='hrs')setHours(v);
   else if(a==='freq')relAction('request',v);
   else if(a==='facc')relAction('accept',v);
   else if(a==='fdec')relAction('decline',v);
@@ -176,7 +182,7 @@ document.addEventListener('click',async e=>{
   else if(a==='poff')disablePush();
   else if(a==='ptest'){try{await api('/api/push?action=test',{method:'POST'});b.textContent='Inviata ✓'}catch(err){alert(err.message)}}
   else if(a==='install'){if(installEv){installEv.prompt();installEv=null;renderProf()}}
-  else if(a==='svela'||a==='svelatutti'){const gg=games[b.closest('.ncb')?b.closest('.ncb').dataset.id:open];if(gg)svela(gg,a==='svela'?[b.dataset.t]:gg.trophies.filter(x=>veiled(gg,x)).map(x=>x.id),b)}
+  else if(a==='svela'||a==='svelatutti'){const gg=view==='utente'&&b.closest('#vUser')?ugG():games[b.closest('.ncb')?b.closest('.ncb').dataset.id:open];if(gg)svela(gg,a==='svela'?[b.dataset.t]:gg.trophies.filter(x=>veiled(gg,x)).map(x=>x.id),b)}
   else if(a==='introset'){try{v==='no'?localStorage.setItem('platini-intro','no'):localStorage.removeItem('platini-intro')}catch(err){}renderProf()}
   else if(a==='introplay'){document.documentElement.dataset.intro='1';introPlay()}
   else if(a==='theme'){try{localStorage.setItem(LTH,v)}catch(err){}applyTheme();renderProf()}

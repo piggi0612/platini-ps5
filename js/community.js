@@ -82,6 +82,7 @@ function renderUser(){
   const back=`<button class="back" data-a="uback">‹ Indietro</button>`;
   if(uprof.err){el.morph=back+`<div class="box"><p class="hint">${esc(uprof.err)}</p></div>`;return}
   const D=uprof.data;if(!D){el.morph=back+'<p class="empty">Carico il profilo…</p>';return}
+  if(uprof.game){el.morph=ugView();return}
   const u=D.user,rel=D.rel;
   const btns={me:'<p class="hint">Questo sei tu. Così ti vedono gli altri.</p>',
     friend:`<div class="row"><button class="btn" data-a="chat" data-v="${esc(u.accountId)}">${ic('chat')}Scrivi</button><button class="btn ghost" data-a="unfriend" data-v="${esc(u.accountId)}">${soc.unfAsk===u.accountId?'Tocca per confermare':'Rimuovi amico'}</button></div>`,
@@ -94,8 +95,8 @@ function renderUser(){
   <div class="box">${btns}</div>
   ${Object.keys(D.links||{}).length?`<div class="box"><h3>Altre piattaforme</h3>${Object.entries(D.links).map(([p,l])=>`<div class="acc"><span class="acci">${(EXTP[p]||{}).i||'PS'}</span><div><b>${(EXTP[p]||{}).n||p} · ${esc(l.name)} <i class="vb">✓</i></b><small>${l.games} giochi · ${l.completed} completati al 100%${l.earned?` · ${l.earned.toLocaleString('it-IT')} obiettivi`:''}${l.gs?` · ${l.gs.toLocaleString('it-IT')} G`:''}</small></div></div>`).join('')}</div>`:''}
   ${bd.length?`<div class="box"><h3>Traguardi</h3><div class="bdg">${bd.map(b=>`<div class="bd on"><i>${b.icon}</i><b>${b.name}</b><small>${b.desc}</small></div>`).join('')}</div></div>`:''}
-  ${D.plats.length?`<div class="box"><h3>Platini <small class="hint">${D.platCount}</small></h3><div class="pgrid">${D.plats.map(p=>`<div class="pc">${img(p.icon)?`<img src="${img(p.icon)}" alt="" loading="lazy">`:'<i class="gi"></i>'}<b>${esc(p.name)}</b>${p.date?`<small>${fmtDate(p.date)}</small>`:''}</div>`).join('')}</div></div>`:''}
-  ${D.inProgress.length?`<div class="box"><h3>Ci sta giocando</h3>${D.inProgress.map(t=>`<div class="br"><span class="t">${esc(t.name)}</span><span class="bar"><i style="width:${t.progress}%"></i></span><em>${t.progress}%</em></div>`).join('')}</div>`:''}`;
+  ${D.plats.length?`<div class="box"><h3>Platini <small class="hint">${D.platCount}</small></h3><p class="hint">Tocca un gioco per aprirlo.</p><div class="pgrid">${D.plats.map(p=>`<button class="pc" data-a="ug" data-v="${esc(p.np)}">${img(p.icon)?`<img src="${img(p.icon)}" alt="" loading="lazy">`:'<i class="gi"></i>'}<b>${esc(p.name)}</b>${p.date?`<small>${fmtDate(p.date)}</small>`:''}</button>`).join('')}</div></div>`:''}
+  ${D.inProgress.length?`<div class="box"><h3>Ci sta giocando</h3>${D.inProgress.map(t=>`<button class="br" data-a="ug" data-v="${esc(t.np)}"><span class="t">${esc(t.name)}</span><span class="bar"><i style="width:${t.progress}%"></i></span><em>${t.progress}%</em></button>`).join('')}</div>`:''}`;
 }
 async function relAction(action,id){
   try{const r=await api('/api/friends?action='+action,{body:{id}});
@@ -103,6 +104,112 @@ async function relAction(action,id){
     soc.fr=null;loadSummary();
     if(view==='utente')renderUser();else renderClass();
   }catch(e){alert(e.message)}
+}
+
+/* ---------- un gioco visto dal profilo di un altro ---------- */
+const ugCache={};
+const ugKey=np=>uprof.id+'|'+np;
+const ugName=n=>String(n||'').replace(/[™®©]/g,'').replace(/^(trofei|trophies)( di| per| of)? /i,'').trim();
+// lo stesso gioco nella mia lista: prima la stessa lista di trofei, poi l'altra versione (PS4/PS5), poi le altre piattaforme e i desideri
+function ugMine(D){
+  const same=games['np:'+D.np];if(same)return same;
+  const k=verKey(D.name),L=list().filter(g=>verKey(g.title)===k);
+  return L.find(g=>g.np)||L.find(g=>g.status!=='desideri')||L[0]||null;
+}
+async function ugOpen(np,force){
+  if(!uprof||!uprof.data)return;
+  const D=uprof.data,p=[...D.plats,...D.inProgress].find(x=>x.np===np);if(!p)return;
+  const id=uprof.id,k=ugKey(np),first=!uprof.game;
+  if(first)uprof.y=window.scrollY;
+  uprof.game={np,name:p.name,icon:p.icon,f:'tutti',err:''};
+  if(force)delete ugCache[k];
+  renderUser();if(first){play($('#vUser'),'a-fwd');window.scrollTo(0,0)}
+  if(ugCache[k]&&Date.now()-ugCache[k].at<10*60000)return;
+  let err='';
+  try{ugCache[k]={at:Date.now(),d:await api(`/api/friends?action=game&id=${encodeURIComponent(id)}&np=${encodeURIComponent(np)}`)}}catch(e){err=e.message}
+  if(!uprof||uprof.id!==id||!uprof.game||uprof.game.np!==np)return;
+  uprof.game.err=err;if(view==='utente')renderUser();
+}
+function ugBack(){if(!uprof)return;const y=uprof.y||0;uprof.game=null;renderUser();play($('#vUser'),'a-back');window.scrollTo(0,y)}
+function ugSave(){
+  const G=uprof&&uprof.game;if(!G)return;
+  const n=ugName(G.name);
+  if(!ugMine(G))addWish(n,catFind(n),G.icon);
+  renderUser();
+}
+// i trofei segreti restano coperti se non li ho presi io, anche se li ha presi lui
+function ugG(){
+  const G=uprof&&uprof.game,c=G&&ugCache[ugKey(G.np)];if(!c)return null;
+  const m=ugMine(G),same=m&&m.id==='np:'+G.np,own=new Set(m?m.trophies.filter(x=>x.done).map(x=>same?x.id:fold(x.name)):[]);
+  return {id:'np:'+G.np,mine:m,trophies:c.d.trophies.map(x=>({...x,id:String(x.id),type:PT[x.type]||'bronzo',his:!!x.done,done:own.has(same?String(x.id):fold(x.name))}))};
+}
+const nOf=(n,s,p)=>`${n.toLocaleString('it-IT')} ${n===1?s:p}`;
+function spanTxt(ms){
+  const m=Math.round(ms/60000),h=Math.round(ms/3600000),d=Math.round(ms/86400000);
+  return m<60?nOf(Math.max(1,m),'minuto','minuti'):h<48?nOf(h,'ora','ore'):nOf(d,'giorno','giorni');
+}
+/* In quanto tempo è arrivato al platino. I giorni vanno dal primo trofeo al platino.
+   Il PSN dà solo le ore totali: valgono per il platino se dopo non ci ha quasi più giocato, altrimenti va detto. */
+function platTime(T,play){
+  const at=x=>Date.parse(x.date||'')||0,his=T.filter(x=>x.his&&at(x)),pl=his.find(x=>x.type==='platino');
+  const s=play&&play.secs||0;
+  if(!pl)return {secs:s};
+  const first=Math.min(...his.map(at)),end=at(pl),near=his.filter(x=>Math.abs(at(x)-end)<10*60000).length; // tanti trofei tutti insieme
+  const after=Date.parse(play&&play.last||'')||0;
+  return {plat:true,first,end,span:end-first,moved:near>8&&near>=his.length*.6,secs:s,exact:!!s&&!!after&&after-end<36*3600000};
+}
+function ugTime(c,G,T,who){
+  const d=c.d,t=platTime(T,d.play),n=esc(who),w=catFind(ugName(G.name))||votoDi(ugName(G.name)),m=ugMine(G),est=(m&&+m.hours)||(w&&+w.h)||0;
+  if(d.hid==='friend')return `<div class="box"><h3>In quanto tempo?</h3><p class="hint">I trofei presi e il tempo per il platino si vedono solo tra amici: chiedi l'amicizia dal suo profilo.</p></div>`;
+  if(d.hid)return `<div class="box"><h3>Trofei nascosti</h3><p class="hint">PlayStation non ci lascia vedere i trofei di ${n}. Qui sotto trovi comunque l'elenco del gioco.</p></div>`;
+  const H=t.secs?fmtDur(t.secs):'',B=[];
+  if(t.plat&&!t.moved)B.push([spanTxt(t.span),'dal primo trofeo al platino']);
+  if(H&&!t.moved)B.push([(t.plat&&t.exact?'~ ':'')+H,t.plat?(t.exact?'di gioco per il platino':'di gioco in tutto'):'di gioco finora']);
+  const me=uprof.data.rel==='me';
+  const L=[t.plat?`Primo trofeo il ${fmtDate(t.first)}, platino il ${fmtDate(t.end)}.`:'',
+    t.moved?'I trofei sono arrivati tutti insieme: di solito vuol dire che li ha trasferiti da un\'altra versione del gioco, quindi il tempo vero non si può sapere.':'',
+    H&&t.plat&&!t.exact&&!t.moved?'Ci ha giocato anche dopo il platino, quindi le ore per prenderlo sono meno di queste.':'',
+    !H&&!d.hours&&!me?`Le ore di gioco compaiono se ${n} sceglie di mostrarle agli amici.`:!H?'PlayStation non dice quante ore ci ha giocato.':'',
+    est?`Di solito per il platino servono circa ${est} ore.`:''].filter(Boolean);
+  return `<div class="box"><h3>${t.plat?'In quanto tempo l\'ha platinato':'Il suo tempo di gioco'}</h3>${B.length?`<div class="ugt">${B.map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('')}</div>`:''}${L.map(x=>`<p class="hint">${x}</p>`).join('')}</div>`;
+}
+function ugRow(g,x){
+  const V=veiled(g,x),M=[];
+  if(x.his)M.push(`<em class="ok">${x.date?fmtDate(x.date):'Preso'}</em>`);
+  if(x.done)M.push('<em>Ce l\'hai anche tu</em>');
+  if(x.hidden)M.push('<em>Segreto</em>');
+  if(x.rate!=null)M.push(`<em>${fmtRate(x.rate)}%</em>`);
+  const nm=V?'Trofeo segreto':x.name;
+  return `<div class="tr ugr${x.his?' done':''}" data-t="${esc(x.id)}">${V?`<span class="tiw svl">${ic('lock')}</span>`:img(x.icon)?`<span class="tiw"><img class="ti" src="${img(x.icon)}" alt="" loading="lazy">${cup(x.type,'gem')}</span>`:`<span class="tiw svl">${cup(x.type,'cupi')}</span>`}<div class="tx"><b>${esc(nm)}</b>${!V&&x.desc?`<small>${esc(x.desc)}</small>`:''}${V?svBtn(x):''}${M.length?`<span class="tags">${M.join('')}</span>`:''}</div></div>`;
+}
+function ugView(){
+  const G=uprof.game,who=uprof.data.user.onlineId,c=ugCache[ugKey(G.np)],m=ugMine(G),name=ugName(G.name),d=c&&c.d;
+  const g=ugG(),T=g?g.trophies:[],hid=d&&d.hid,BT=T.filter(isBase),n=BT.filter(x=>x.his).length,p=!d?0:hid?d.game.progress:BT.length?Math.round(n/BT.length*100):0;
+  const plat=d&&d.game.plat,wish=m&&m.status==='desideri';
+  let mid='';
+  if(G.err&&!d)mid=`<div class="box gen"><h3>Non riesco a caricare il gioco</h3><p class="hint">${esc(G.err)}</p><button class="btn" data-a="ugretry">Riprova</button></div>`;
+  else if(!d)mid='<div class="box gen"><h3>Carico i trofei…</h3><span class="bar"><i class="run"></i></span></div>';
+  else{
+    const F=hid?'tutti':G.f,S=T.filter(x=>F==='presi'?x.his:F==='no'?!x.his:true),names=new Map((d.groups||[]).map(x=>[String(x.id),x.name]));
+    const gr=[...new Set(S.filter(x=>!isBase(x)).map(x=>x.group))],B=S.filter(isBase),nv=T.filter(x=>veiled(g,x)).length,sec=L=>`<div class="tl">${L.map(x=>ugRow(g,x)).join('')}</div>`;
+    mid=ugTime(c,G,T,who)+(hid?'':`<div class="chips">${[['tutti','Tutti'],['presi','Presi da '+esc(who)],['no','Non ancora presi']].map(([k,v])=>`<button class="chip" aria-pressed="${G.f===k}" data-a="ugf" data-v="${k}">${v}</button>`).join('')}</div>`)
+    +(nv>1?`<button class="btn ghost svall" data-a="svelatutti">${ic('lock')}Sblocca tutti i ${nv} trofei segreti</button>`:'')
+    +(S.length?(B.length?(gr.length?'<h3 class="sec">Gioco base <small>serve per il platino</small></h3>':'')+sec(B):'')+gr.map((k,i)=>`<h3 class="sec">DLC · ${esc(names.get(String(k))||'DLC '+(i+1))}</h3>${sec(S.filter(x=>x.group===k))}`).join(''):'<p class="empty">Nessun trofeo in questo filtro.</p>');
+  }
+  const act=m?`<p class="hint">${wish?'È nella tua lista dei desideri.':`Ce l'hai anche tu${hidProg(m)?'':m.status==='plat'?': platinato':`: sei al ${prog(m)}%`}.`}</p><div class="row"><button class="btn" data-a="open" data-id="${esc(m.id)}">${wish?'Apri il gioco':'Apri il mio gioco'}</button>`
+    :`<p class="hint">Non è ancora nella tua lista.</p><div class="row"><button class="btn" data-a="ugsave">Salva nei desideri</button>`;
+  return `<div class="dh">${img(G.icon)?`<div class="bgimg" style="background-image:url('${img(G.icon)}')"></div>`:''}<button class="back" data-a="ugback">‹ ${esc(who)}</button><div class="dtop">${img(G.icon)?`<img src="${img(G.icon)}" alt="">`:''}<div><h2>${esc(name)}</h2><small>${d&&d.game.platform?esc(d.game.platform)+' · ':''}dal profilo di ${esc(who)}</small></div></div>
+  ${d?`<div class="big"><b>${p}%</b><span>${hid?(plat?'Platinato':'Giocato da '+esc(who)):`${n} di ${BT.length} trofei · ${plat?'Platinato':'In corso'}`}</span></div><div class="bar${plat?' goldbar':''}"><i style="width:${p}%"></i></div>`:''}</div>
+  <div class="box ugact">${act}<button class="btn ghost" data-a="ginfo" data-v="${esc(m?m.title:name)}">Guida e prezzi</button></div></div>${mid}`;
+}
+/* le mie ore di gioco: gli amici le vedono solo se dico di sì */
+const HRS={amici:'I miei amici',io:'Solo io'};
+const hoursBox=()=>auth.user.psn?`<div class="box"><h3>Chi vede le tue ore di gioco</h3><p class="hint">Quando un amico apre un tuo gioco vede i trofei presi e in quanti giorni hai platinato. Scegli se fargli vedere anche le ore.</p><div class="seg">${Object.entries(HRS).map(([k,l])=>`<button data-a="hrs" data-v="${k}" aria-pressed="${(auth.user.hrs||'io')===k}">${l}</button>`).join('')}</div></div>`:'';
+const hoursNews=()=>auth&&auth.user.psn&&!auth.user.hrs?`<div class="box"><h3>Vuoi mostrare le tue ore agli amici?</h3><p class="hint">Ora gli amici possono aprire i tuoi giochi e vedere i trofei presi e in quanti giorni hai platinato. Se vuoi, vedranno anche le ore di gioco. Puoi cambiare idea in Impostazioni › Account.</p><div class="row"><button class="btn ghost sm" data-a="hrs" data-v="io">No, solo io</button><button class="btn sm" data-a="hrs" data-v="amici">Sì, mostrale</button></div></div>`:'';
+async function setHours(v){
+  if(!auth||!HRS[v])return;
+  const old=auth.user.hrs;auth.user.hrs=v;render();
+  try{await api('/api/auth?action=hours',{body:{v}});if(auth)saveAuth()}catch(e){if(auth){auth.user.hrs=old;render()}alert(e.message)}
 }
 
 /* ---------- amici ---------- */
