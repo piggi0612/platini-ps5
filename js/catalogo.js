@@ -265,3 +265,24 @@ const CAT=[
  ['Tony Hawk\'s Pro Skater 1 + 2',5,30,['corse'],1,0,'ps4',"Lo skate dei vecchi tempi rifatto: combo, VHS e musica punk."],
  ['Rocket League',0,0,[],0,0,'',''],
 ].filter(x=>x[1]>0&&x[2]>0&&x[3].length&&x[6]&&x[6]!=='ps3').map(([n,d,h,g,o,m,p,t])=>({n,s:d,d:diffOf(d,h),h,g,o:!!o,m:!!m,p,t:t||''}));
+// Voti cercati a mano (dicembre 2026) per i giochi senza una guida che l'app sa leggere: [nomi, quanto è duro su 10, ore].
+// Fonti: PowerPyx, knoef.info, PSNProfiles, PlatPrices, PlatGet, Nerdburglars, LaPS4 e simili. Dove le fonti danno un intervallo c'è la via di mezzo.
+// Voto 0 = oggi il platino non risulta più ottenibile (server chiusi o trofei bloccati). Chi non è in elenco resta "non ancora valutato".
+const VOTI=[
+ ['ea sports fc 27',4,110],['ea sports fc 26',6,70],['ea sports fc 25',5,80],['fifa 21',6,80],['fifa 20',7,30],['fifa 19',6,40],['fifa 18',3,50],['fifa 17',6,40],
+ ['nba 2k25',0,0],['nba 2k20',0,0],['ufl',0,0],['warface',0,0],['wwe 2k18',0,0],['realm royale',0,0],['laser league',0,0],['knockout city',0,0],
+ ['wobbly life',3,12],['the last of us parte ii remastered|the last of us part ii remastered',2,28],['the last of us remastered',8,112],
+ ['call of duty modern warfare iii',5,50],['call of duty modern warfare',4,11],['call of duty wwii',6,55],['call of duty black ops iii',8,150],
+ ['ciao vicino|hello neighbor',3,5],['grounded',5,60],['the crew motorfest',3,30],['rematch',4,30],['f1 2017',2,65],['the elder scrolls online',10,750],
+ ['monopoly',2,7],['rocket league',3,35],['core keeper',4,80],['blue prince',5,80],['five nights at freddy s help wanted 2',3,20],['hamster playground',2,35],
+ ['topspin 2k25',5,45],['overwatch',7,110],['fortnite salva il mondo|fortnite save the world|fortnite',5,850],
+ ['harry potter campioni di quidditch|harry potter quidditch champions',3,15],['giochi olimpici di tokyo 2020|olympic games tokyo 2020',2,8],
+ ['superhot',6,20],['the forest',3,35],['trackmania',10,125],['minecraft playstation 4 edition',3,10],['the dark pictures anthology little hope',5,20],
+ ['ea sports ufc 4',5,25],["uncharted drake s fortune remastered",5,16],['uncharted 2 il covo dei ladri remastered|uncharted 2 among thieves remastered',5,25],
+ ['tom clancy s rainbow six siege',7,400],['stranded deep',4,33],['brawlhalla',6,100],['assassin s creed unity',4,45],['cities skylines',4,125],
+ ['for honor',5,55],['destiny 2',6,50],['need for speed',4,27],['star wars battlefront',7,75],['the sims 4',2,4],['smite',7,125],['steep',6,30],
+ ['tom clancy s the division',4,63],['battlefield 4',5,42],['dimmi chi sei|that s you',1,14],['maneater',2,12],
+];
+const VOTO=new Map(VOTI.flatMap(([n,s,h])=>n.split('|').map(k=>[k,{s,h}])));
+/** { s: voto, h: ore } oppure null; s 0 = platino non più ottenibile */
+const votoDi=t=>VOTO.get(fold(t).replace(/^(trofei|trophies) (di |per |of )?/,'').replace(/ (trophies|trophy set)$/,''))||null;

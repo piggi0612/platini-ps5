@@ -309,11 +309,12 @@ async function resumeLogin(){
 function logoutLocal(){adm=null;document.cookie='pt_in=; Max-Age=0; Path=/; Secure; SameSite=Lax';clearTimeout(pushT);dirty.clear();auth=null;saveAuth();if(psn||ownerId)switchProfile(null);soc={seg:'tutti',board:null,boardErr:'',groups:null,group:null,gcode:null,err:'',leaveAsk:false}}
 
 /* ---------- difficoltà automatica ---------- */
-// quanto è duro il gioco: { v: voto 1-10, src } dalla guida, altrimenti dal catalogo dell'app, altrimenti stimato
+// quanto è duro il gioco: { v: voto 1-10, src } dalla guida, altrimenti dal catalogo dell'app o dai voti cercati a mano. null = non ancora valutato.
+// La percentuale di chi ha il platino non si usa mai. v 0 = il platino non risulta più ottenibile.
 function hardOf(g){
   const G=g.guide||{},p=+(G.pdiff??G.difficulty)||0;if(p)return {v:p,src:'guide'};
   const c=catFind(g.title)||catFind(ytGame(g));if(c&&c.s)return {v:c.s,src:'cat',h:c.h};
-  const e=g.trophies.length?guessHard(g.trophies):0;return e?{v:e,src:'stima'}:null;
+  const w=votoDi(g.title)||votoDi(ytGame(g));return w?{v:w.s,src:'cat',h:w.h}:null;
 }
 function autoDiff(g){
   const rates=g.trophies.map(x=>x.rate).filter(r=>typeof r==='number'&&!isNaN(r));
