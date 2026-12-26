@@ -2,6 +2,7 @@
 //  POST ?action=register { user, password, privacy, age14 } → { token, user, stats }
 //  POST ?action=login    { user, password }                 → { token, user, stats }
 //  GET  ?action=me                (login)                   → { user, stats }
+//  POST ?action=resume             (cookie)                 → { token, user, stats }  accesso ripreso dall'app sulla schermata Home
 //  POST ?action=logout            (login)
 //  POST ?action=delete   { password } (login)               → cancella account e tutti i dati
 //  POST ?action=rename   { user }     (login)               → cambia nome utente
@@ -25,6 +26,11 @@ const pickAvatar = (p) => {
   return ((a.find((x) => x.size === "l") || a[a.length - 1] || {}).avatarUrl || "").replace(/^http:\/\//, "https://");
 };
 const SITE = "https://platini-ps5.vercel.app";
+/** Cookie tecnico con l'accesso: serve a chi aggiunge il sito alla schermata Home, che altrimenti dovrebbe rientrare. JavaScript vede solo "pt_in", non il codice. */
+const YEAR = 60 * 60 * 24 * 365;
+const keepLogin = (res, token) =>
+  res.setHeader("Set-Cookie", [`pt_s=${token || ""}; Path=/api/auth; Max-Age=${token ? YEAR : 0}; HttpOnly; Secure; SameSite=Strict`, `pt_in=${token ? 1 : ""}; Path=/; Max-Age=${token ? YEAR : 0}; Secure; SameSite=Lax`]);
+const cookieToken = (req) => (/(?:^|;\s*)pt_s=([A-Za-z0-9_-]{20,100})(?:;|$)/.exec(String(req.headers.cookie || "")) || [])[1] || "";
 const COLORS = ["verde", "blu", "steam", "retro"];
 const publicUser = async (u) => ({ color: u.color || undefined, admin: isAdmin(u.accountId) || undefined, accountId: u.accountId, onlineId: u.onlineId, avatar: u.avatar || "", pic: !!u.pic, since: u.since, psn: psnOf(u), verified: await isVerified(u.accountId, u) });
 
@@ -109,7 +115,9 @@ export default async function handler(req, res) {
       await setJSON("puser:" + accountId, user);
       await setJSON("pw:" + accountId, await hashPassword(body.password));
       const stats = publicStats(await refreshStats(accountId));
-      return send(res, 200, { token: await createSession(accountId), user: await publicUser(user), stats });
+      const token = await createSession(accountId);
+      keepLogin(res, token);
+      return send(res, 200, { token, user: await publicUser(user), stats });
     }
 
     if (action === "login" && req.method === "POST") {
@@ -129,12 +137,27 @@ export default async function handler(req, res) {
       const user = (await getJSON("puser:" + accountId)) || { accountId, onlineId: name };
       if (user.ban) throw new PsnError("banned", `Questo account è stato sospeso${user.ban.reason ? `: ${user.ban.reason}` : ""}. Per chiarimenti usa l'indirizzo nella pagina privacy.`, 403);
       const token = await createSession(accountId);
+      keepLogin(res, token);
       const stats = publicStats(await getJSON("stats:" + accountId));
       return send(res, 200, { token, user: await publicUser(user), stats });
     }
 
+    if (action === "resume" && req.method === "POST") {
+      // l'accesso arriva dal cookie: si dà un codice nuovo, così uscire da una parte non fa uscire dall'altra
+      const old = cookieToken(req);
+      const who = old ? await requireUser({ headers: { authorization: "Bearer " + old } }).catch(() => null) : null;
+      if (!who) {
+        keepLogin(res, "");
+        return send(res, 200, { token: null });
+      }
+      const token = await createSession(who.accountId);
+      keepLogin(res, token);
+      return send(res, 200, { token, user: await publicUser(who.user), stats: publicStats(await getJSON("stats:" + who.accountId)) });
+    }
+
     if (action === "me") {
-      const { accountId, user } = await requireUser(req);
+      const { accountId, user, token } = await requireUser(req);
+      if (cookieToken(req) !== token) keepLogin(res, token); // chi era già entrato prima che esistesse il cookie
       return send(res, 200, { user: await publicUser(user), stats: publicStats(await getJSON("stats:" + accountId)) });
     }
 
@@ -211,6 +234,7 @@ export default async function handler(req, res) {
       const { accountId, token } = await requireUser(req);
       await cmd("DEL", "sess:" + token);
       await cmd("SREM", "usess:" + accountId, token);
+      keepLogin(res, "");
       return send(res, 200, { ok: true });
     }
 
@@ -219,6 +243,7 @@ export default async function handler(req, res) {
       if (!(await guardedCheck(req, accountId, String(body.password || ""), await getJSON("pw:" + accountId))))
         throw new PsnError("wrong_password", "Password sbagliata: l'account non è stato cancellato.", 403);
       await deleteAccount(accountId, user);
+      keepLogin(res, "");
       return send(res, 200, { ok: true });
     }
 
