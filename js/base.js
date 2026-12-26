@@ -165,8 +165,34 @@ async function refreshMe(){
   if(!auth)return;
   try{const r=await api('/api/auth?action=me');if(!auth)return;if(r.stats)auth.stats=r.stats;const ch=setUser(r.user);render();if(ch&&psn)syncTitles()}catch(e){}
 }
-function readGames(k){const out={};try{const o=JSON.parse(localStorage.getItem(k)||'{}')||{};for(const id in o)out[id]=norm(o[id],id)}catch(e){}return out}
-function save(){try{localStorage.setItem(gkey(),JSON.stringify(games))}catch(e){setSync('Memoria del telefono piena: non riesco a salvare.',1)}}
+/* Safari dà a ogni sito circa 2,5 milioni di caratteri: con tanti giochi l'elenco dei trofei non ci stava.
+   Si salva quindi in forma compatta: ogni trofeo è una riga di valori, e la parte uguale degli indirizzi delle icone si scrive una volta sola. */
+const PKT=['platino','oro','argento','bronzo'];
+function packGame(g,bare){
+  const o={};for(const k in g){const v=g[k];if(k==='trophies'||v==null||v===''||v===false||v===0||Array.isArray(v)&&!v.length)continue;o[k]=v}
+  const T=g.trophies||[];if(!T.length)return o;
+  if(bare){o.cmiss=T.filter(x=>x.miss).map(x=>x.id);o.cmu=T.filter(x=>x.mu).map(x=>x.id);if(g.cat)o.cdone=T.filter(x=>x.done).map(x=>x.id);delete o.tUpdated;return o}
+  const I=T.map(x=>x.icon||'').filter(Boolean);let p=I[0]||'';for(const u of I){let n=0;while(n<p.length&&u[n]===p[n])n++;p=p.slice(0,n)}
+  if(p.length>8)o.ip=p;else p='';
+  o.T=T.map(x=>{const a=[x.id,x.name,x.nameEn===x.name?1:x.nameEn||0,x.desc||0,Math.max(0,PKT.indexOf(x.type)),(x.miss?1:0)|(x.mu?2:0)|(x.done?4:0)|(x.hidden?8:0),x.icon?x.icon.slice(p.length):0,x.rate??'',x.date||0,x.group==='default'?0:x.group];while(a.length>8&&a[a.length-1]===0)a.pop();if(a.length===8&&a[7]==='')a.pop();return a});
+  return o;
+}
+function unpackGame(o){
+  if(!o||!Array.isArray(o.T))return o;
+  const p=o.ip||'',{T,ip,...g}=o;
+  g.trophies=T.map(a=>({id:a[0],name:a[1],nameEn:a[2]===1?a[1]:a[2]||'',desc:a[3]||'',type:PKT[a[4]],miss:!!(a[5]&1),mu:!!(a[5]&2),done:!!(a[5]&4),hidden:!!(a[5]&8),icon:a[6]?p+a[6]:a[6]===''?p:'',rate:a[7]===''||a[7]==null?null:a[7],date:a[8]||null,group:a[9]||'default'}));
+  return g;
+}
+function readGames(k){const out={};try{const o=JSON.parse(localStorage.getItem(k)||'{}')||{};for(const id in o)out[id]=norm(unpackGame(o[id]),id)}catch(e){}return out}
+// se non basta ancora, dei giochi fermi da più tempo si tiene tutto tranne l'elenco dei trofei, che si riscarica da solo quando li apri. Quelli scritti a mano restano sempre interi.
+function save(){
+  const can=g=>g.np||extOf(g)||g.cat,L=Object.values(games),old=L.filter(g=>g.trophies.length&&can(g)).sort((a,b)=>String(a.psnUpdated||'').localeCompare(String(b.psnUpdated||'')));
+  for(const f of [0,.25,.5,.75,1]){
+    const bare=new Set(old.slice(0,Math.ceil(old.length*f))),o={};for(const g of L)o[g.id]=packGame(g,bare.has(g));
+    try{localStorage.setItem(gkey(),JSON.stringify(o));return true}catch(e){}
+  }
+  setSync(auth?'Lo spazio che il browser dà al sito è finito: le tue note sono salvate online, il resto si riscarica.':'Lo spazio che il browser dà al sito è finito: entra con un account per non perdere niente.',1);return false;
+}
 function upd(g){g.updated=Date.now();games[g.id]=g;save();markDirty(g.id)}
 function load(){
   try{psn=JSON.parse(localStorage.getItem(LP)||'null')}catch(e){psn=null}
@@ -271,8 +297,16 @@ async function syncStats(force){
   statsAt=Date.now();
   try{const r=await api('/api/me?action=sync',{method:'POST'});if(!auth)return;try{localStorage.setItem(k,String(Date.now()))}catch(e){}auth.stats=r.stats;saveAuth();if(view==='classifica'){soc.board=null;renderClass()}}catch(e){}
 }
-function saveAuth(){try{auth?localStorage.setItem(LA,JSON.stringify(auth)):localStorage.removeItem(LA)}catch(e){}}
-function logoutLocal(){adm=null;clearTimeout(pushT);dirty.clear();auth=null;saveAuth();if(psn||ownerId)switchProfile(null);soc={seg:'tutti',board:null,boardErr:'',groups:null,group:null,gcode:null,err:'',leaveAsk:false}}
+function saveAuth(){
+  const go=()=>auth?localStorage.setItem(LA,JSON.stringify(auth)):localStorage.removeItem(LA);
+  try{go()}catch(e){try{localStorage.removeItem(gkey());go();save()}catch(e){}} // l'accesso viene prima dei giochi: quelli si riscaricano
+}
+// l'app sulla schermata Home non vede i dati di Safari, ma riceve i suoi cookie (iOS 17.2 e successivi): se c'è un accesso aperto lo riprende da lì
+async function resumeLogin(){
+  if(auth||!/(?:^|; )pt_in=1/.test(document.cookie))return false;
+  try{const r=await api('/api/auth?action=resume',{method:'POST'});if(!r.token||auth)return false;await finishLogin(r);$('#loginSheet').hidden=true;return true}catch(e){return false}
+}
+function logoutLocal(){adm=null;document.cookie='pt_in=; Max-Age=0; Path=/; Secure; SameSite=Lax';clearTimeout(pushT);dirty.clear();auth=null;saveAuth();if(psn||ownerId)switchProfile(null);soc={seg:'tutti',board:null,boardErr:'',groups:null,group:null,gcode:null,err:'',leaveAsk:false}}
 
 /* ---------- difficoltà automatica ---------- */
 const DIFF_SCALE=[[50,1],[30,2],[20,3],[12,4],[8,5],[5,6],[3,7],[1.5,8],[0.5,9],[0,10]];
@@ -300,7 +334,7 @@ async function loadAllInBackground(){
 }
 
 /* ---------- trofei mancabili dalla guida PowerPyx ---------- */
-const guideBusy=new Set(),guideTry={},GUIDE_V=7; // guideTry: ultimo tentativo, per non richiederla di continuo se non risponde
+const guideBusy=new Set(),guideTry={},GUIDE_V=8; // guideTry: ultimo tentativo, per non richiederla di continuo se non risponde
 const guideOld=g=>!g.guide||g.guide.v!==GUIDE_V;
 const srcName=G=>/knoef\.info/.test((G&&G.url)||'')?'knoef.info':'PowerPyx';
 async function syncGuide(g){

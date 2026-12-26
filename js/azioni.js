@@ -349,8 +349,7 @@ applyTheme();load();render();navStart();
 startSummary();if(auth)loadExtStatus().then(()=>{if(xst&&Object.keys(EXTP).some(p=>linked(p))&&!list().some(g=>extOf(g)))syncAllExt()});
 if(/[?&]v=/.test(location.search)){const u=location.href;history.replaceState(history.state,'','/');setTimeout(()=>openLink(u),50)}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&auth){loadSummary();if(psn&&Date.now()-(psn.last||0)>5*60*1000)syncTitles()}});
-if(auth){pullCloud();refreshMe()}
-pubStart();
+if(auth){pullCloud();refreshMe();pubStart()}else resumeLogin().then(ok=>{pubStart()});
 if(psn&&Date.now()-(psn.last||0)>5*60*1000)syncTitles();else{loadAllInBackground();syncStats()}
 
 
