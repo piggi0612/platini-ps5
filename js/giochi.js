@@ -166,55 +166,140 @@ function renderDet(){
 /* ---------- roadmap: ordine consigliato per il platino ---------- */
 const LR='platini-roadmap-v1';
 let rmPrefs=null;try{rmPrefs=JSON.parse(localStorage.getItem(LR)||'null')}catch(e){}
+/* Come nasce l'ordine:
+   1. la guida dice quali trofei arrivano con la storia, da quale capitolo si può fare ogni altro trofeo e in che zona;
+   2. la storia è divisa in capitoli, e accanto a ogni capitolo ci sono le cose che si sbloccano lì;
+   3. quello che si può già fare è raggruppato: per zona, missioni secondarie, collezionabili, sfide;
+   4. i traguardi che sommano tutto il resto (100% del gioco) stanno in fondo, prima del platino.
+   Senza guida si usano le descrizioni e quanti giocatori hanno il trofeo. */
 const RX={
-  story:/\b(capitol|storia|prologo|epilogo|finale|completa (il|la) (gioco|storia|campagna)|finisci il gioco|atto|missione principale|sconfiggi|chapter|story|complete the game|beat the game|defeat)/i,
-  collect:/\b(tutt[ieao]|raccogli|trova|colleziona|collezionabil|ottieni ogni|completa (tutt|ogni)|100%|ogni |all |collect|find every|every )/i,
-  hard:/\b(difficolt|senza (morire|subire|essere)|difficile|estrem|incubo|hardcore|grounded|speedrun|in meno di|livello massimo|perfett|no damage|without dying|hard mode)/i,
-  online:/\b(online|multigiocatore|multiplayer|partit[ae] classificat|cooperativ|co-op|pvp|classificat)/i
+  story:/\b(capitolo|prologo|epilogo|tutorial|atto [0-9ivx]+|missione principale|chapter|prologue|epilogue|(completa|concludi|finisci|termina|complete|finish|beat) (il gioco|la storia|la campagna|the (game|story|campaign)))\b/i,
+  side:/\b(second[ao]ri[aeo]?|sconosciut|strangers?|side (quest|mission)|incaric|favor[ei]|ultima missione per|missioni? (di|del|per)\b|contratt[oi]|taglie)/i,
+  all:/\b(tutt[ieao]|ogni|ciascun[ao]?|all|every|each)\b|100 ?%/i,
+  collect:/\b(raccogli|trova (tutt|ogni|\d)|colleziona|collezionabil|scopri (tutt|ogni|\d)|ottieni ogni|acquista tutt|completa (tutt|ogni)|collect|find (every|all)|set di)|\b(tutt[ie] (i|gli|le))\b/i,
+  many:/(?<!meno di |in |entro )\b[1-9]\d+(\.\d{3})*\b(?! ?(%|\$|€|minut|second|or[ae]\b))/i,
+  quest:/^completa ["“«]/i,
+  hard:/\b(difficolt[aà]|senza (morire|subire|essere|farti)|difficile|estrem[ao]|incubo|hardcore|speedrun|in meno di|perfett[oa]|medagli[ae] d'oro|no damage|without (dying|taking)|hard mode)\b/i,
+  online:/\b(online|multigiocatore|multiplayer|partit[ae] classificat|cooperativ|co-op|pvp|matchmaking)/i,
+  grow:/^\s*(raggiungi|sali|arriva|reach|evolviti|sopravvivi (alla|di nuovo))\b/i,
+  final:/(gioco|game|completamento|completion)[^.]{0,20}100 ?%|100 ?%[^.]{0,12}(completamento|completion|(il|del|the) (gioco|game))|(prendi|ottieni) tutti gli altri/i
 };
-function classify(x){
-  const t=(x.name+' '+x.desc);
-  if(x.type==='platino')return 'plat';
-  if(RX.online.test(t))return 'online';
-  if(RX.hard.test(t)||(x.rate!=null&&x.rate<3))return 'hard';
-  if(RX.collect.test(t))return 'collect';
-  if(RX.story.test(t)||(x.rate!=null&&x.rate>=60))return 'story';
-  return 'other';
-}
 const STEP_INFO={
-  miss:['Trofei mancabili','Falli per primi: se li perdi potresti dover ricominciare.'],
-  online:['Trofei online','Meglio subito: i server possono chiudere.'],
-  story:['Storia','Gioca la storia: questi arrivano quasi da soli.'],
-  collect:['Collezionabili e completamento','Le cose lunghe: oggetti, attività, 100%.'],
-  hard:['Sfide difficili','I trofei più tosti e rari.'],
-  other:['Tutto il resto','Trofei vari da sistemare.'],
+  miss:['Trofei mancabili','Attento a questi: se li perdi potresti dover ricominciare.'],
+  online:['Trofei online','I server possono chiudere: non lasciarli per anni.'],
+  story:['Storia','Vai avanti con la storia: questi arrivano quasi da soli.'],
+  chap:['Capitolo','La storia, e accanto quello che si sblocca in questo punto.'],
+  zone:['Zona','Tutto quello che c\'è da fare qui, in un giro solo.'],
+  side:['Missioni secondarie','Personaggi e incarichi da seguire fino in fondo.'],
+  grow:['Crescita del personaggio','Salgono mentre giochi.'],
+  collect:['Collezionabili e attività','Le cose lunghe: meglio farne un po\' alla volta.'],
+  hard:['Le sfide più dure','Quelle che hanno in meno giocatori, dalla più rara.'],
+  other:['Tutto il resto','Trofei veloci da fare quando vuoi.'],
+  after:['Dopo la storia','Si sbloccano solo a storia finita.'],
+  final:['Arrivano facendo il resto','Sommano quello che hai già fatto: controllali alla fine.'],
   nuovi:['Trofei nuovi','Arrivati dopo che hai salvato la roadmap.'],
   easy:['Dal più facile al più difficile','In ordine di quanti giocatori li hanno ottenuti.'],
   plat:['Il platino','Arriva da solo quando hai tutti gli altri.']
 };
+function stepInfo(st){const [t,d]=STEP_INFO[st.key]||STEP_INFO.other;return [st.n||t,d]}
+const whenOf=(g,x)=>(g.guide&&g.guide.when&&g.guide.when[x.id])||{};
+// "Cap. 3 · Vice City" accanto al trofeo, se la tappa non lo dice già
+function whenTag(g,x,st){
+  const w=whenOf(g,x),L=[];if(w.a||x.done||st.key==='final'||st.key==='plat'||RX.story.test(x.desc))return '';
+  const over=!g.trophies.some(y=>whenOf(g,y).a&&!y.done); // storia finita: è già tutto sbloccato
+  if(over);else if(w.c>1&&st.key!=='chap')L.push('dal capitolo '+w.c);else if(w.m>1)L.push('dalla missione '+w.m);else if(w.f&&st.key!=='after')L.push('dopo la storia');
+  if(w.z&&st.n!==w.z)L.push(w.z);
+  return L.length?`<small class="wt">${esc(L.join(' · '))}</small>`:'';
+}
+// senza guida: il posto è il nome proprio in fondo alla descrizione ("… nel Bayou di Fawtick")
+const placeOf=x=>{const m=/\b(?:nel|nello|nella|nelle|nei|negli|nell['’]|in|al|allo|alla|ad?|del|dello|della|dell['’]|in the|at|in)\s*([A-ZÀ-Ý][^.,;:!?()"]{2,40})\.?\s*$/.exec(x.desc||'');return m?m[1].trim():''};
 function buildRoadmap(g,P){
-  let T=g.trophies.filter(x=>P.dlc||isBase(x));
-  const byEase=(a,b)=>(b.rate??50)-(a.rate??50),byHard=(a,b)=>(a.rate??50)-(b.rate??50);
-  const steps=[],used=new Set();
-  const take=(key,arr,sorter)=>{const a=arr.filter(x=>!used.has(x.id));if(!a.length)return;a.sort(sorter||byEase);a.forEach(x=>used.add(x.id));steps.push({key,items:a})};
-  const cls=Object.fromEntries(T.map(x=>[x.id,classify(x)]));
-  const of=k=>T.filter(x=>cls[x.id]===k);
-  if(P.miss==='first')take('miss',T.filter(x=>x.miss));
-  if(P.online==='first')take('online',of('online'));
-  const order={story:['story','collect','other','hard'],easy:['easy'],long:['collect','story','other','hard'],hard:['hard','story','collect','other']}[P.style]||['story','collect','other','hard'];
-  for(const k of order){
-    if(k==='easy')take('easy',T.filter(x=>cls[x.id]!=='plat'&&!(P.online==='last'&&cls[x.id]==='online')),byEase);
-    else take(k,of(k),k==='hard'?(P.style==='hard'?byHard:byEase):byEase);
+  const T=g.trophies.filter(x=>P.dlc||isBase(x)),W=Object.fromEntries(T.map(x=>[x.id,whenOf(g,x)])),guided=T.some(x=>W[x.id].a||W[x.id].c||W[x.id].m);
+  const hardFirst=P.style==='hard',rate=x=>x.rate??50,txt=x=>x.name+' '+x.desc,id=x=>+x.id||0;
+  const easy=(a,b)=>rate(b)-rate(a)||id(a)-id(b),rare=(a,b)=>rate(a)-rate(b)||id(a)-id(b);
+  // i trofei a livelli (10, 50, 100…) restano vicini e in ordine: il primo viene sempre prima
+  const stem=x=>fold(String(x.desc||'').replace(/\d[\d.]*/g,'#')),num=x=>+(String(x.desc||'').match(/\d[\d.]*/)||['0'])[0].replace(/\./g,'');
+  const sorted=(A,by)=>{const U=new Map();for(const x of A){const k=/\d/.test(x.desc||'')?stem(x):x.id;U.has(k)?U.get(k).push(x):U.set(k,[x])}
+    return [...U.values()].map(u=>u.sort((a,b)=>num(a)-num(b))).sort((a,b)=>by([...a].sort(by)[0],[...b].sort(by)[0])).flat()};
+  const main=hardFirst?rare:easy;
+
+  // zone: dalla guida, altrimenti dalle descrizioni
+  const zone={};
+  for(const x of T){const z=guided?(RX.all.test(x.desc)?'':W[x.id].z):placeOf(x);if(z&&x.type!=='platino')(zone[z]=zone[z]||[]).push(x)}
+  for(const z in zone)if(zone[z].length<2)delete zone[z];
+  const zoneOf=new Map(Object.entries(zone).flatMap(([z,A])=>A.map(x=>[x.id,z])));
+  // "tutti i superpredatori" quando ce n'è uno per zona: è la somma degli altri
+  const words=x=>fold(x.desc).split(' ').filter(w=>w.length>6).map(w=>w.slice(0,8)),inZones=!guided&&Object.keys(zone).length>2?Object.values(zone).flat().map(words):[];
+  const sums=x=>inZones.length&&!zoneOf.has(x.id)&&RX.all.test(x.desc)&&words(x).some(w=>inZones.filter(A=>A.includes(w)).length>2);
+
+  const kind={};
+  for(const x of T){
+    const w=W[x.id],t=txt(x),d=x.desc||'';
+    kind[x.id]=x.type==='platino'?'plat':RX.online.test(t)?'online'
+      :w.a&&!RX.collect.test(d)||RX.story.test(d)&&!RX.hard.test(d)&&!RX.all.test(d)||!guided&&rate(x)>=60?'story'
+      :RX.final.test(d)||w.n||sums(x)?'final'
+      :RX.grow.test(d)?'grow':RX.side.test(d)||RX.quest.test(d)?'side':RX.hard.test(d)&&!RX.many.test(d)?'hard':RX.collect.test(d)||RX.many.test(d)||/\b(ogni|tutt[ao])\b/i.test(d)?'collect':'other';
   }
-  if(P.online==='last')take('online',of('online'));
-  take('other',T.filter(x=>cls[x.id]!=='plat'));
-  take('plat',of('plat'));
-  return steps;
+  const is=(...k)=>x=>k.includes(kind[x.id]);
+  const steps=[],used=new Set(),left=f=>T.filter(x=>!used.has(x.id)&&f(x));
+  const add=(key,A,n)=>{A=A.filter(x=>!used.has(x.id));if(!A.length)return;A.forEach(x=>used.add(x.id));steps.push({key,items:A,...(n?{n}:{})})};
+
+  // la storia va sempre in avanti: più giocatori hanno il trofeo, prima arriva
+  const story=T.filter(is('story')).sort((a,b)=>(W[a.id].m&&W[b.id].m?W[a.id].m-W[b.id].m:0)||easy(a,b));
+  let c=0;const chapOf={};for(const x of story){c=Math.max(c,W[x.id].e?c:W[x.id].c||c);chapOf[x.id]=c||1}
+  const chaps=[...new Set(story.map(x=>chapOf[x.id]))].sort((a,b)=>a-b),split=guided&&chaps.length>1;
+  const over=!!story.length&&(guided?story[story.length-1].done:story.some(x=>x.done&&/\b(storia|gioco|campagna|epilogo|story|game|campaign)\b/i.test(x.desc)));
+  const reach=over?Infinity:Math.max(0,...story.filter(x=>x.done).map(x=>chapOf[x.id])),reachM=over?Infinity:Math.max(0,...story.filter(x=>x.done).map(x=>W[x.id].m||0));
+  // si può già fare? altrimenti si mette accanto al punto della storia in cui si sblocca
+  const locked=x=>{const w=W[x.id];return !x.done&&!w.f&&(split&&w.c?w.c>reach:w.m?w.m>reachM:false)};
+  const late=x=>!x.done&&W[x.id].f&&!over;
+
+  const doStory=()=>{
+    if(!split){
+      const S=story.filter(x=>!used.has(x.id)),B=left(x=>is('side','hard','other','grow')(x)&&W[x.id].m&&locked(x)),out=[];
+      const m=x=>W[x.id].m||0;B.sort((a,b)=>m(a)-m(b));
+      for(const x of S){while(B.length&&m(x)&&m(B[0])<m(x))out.push(B.shift());out.push(x)}
+      add('story',[...out,...B]);return;
+    }
+    chaps.forEach((n,i)=>{
+      const next=chaps[i+1]||Infinity,near=left(x=>is('side','hard','other','grow')(x)&&W[x.id].c>=n&&W[x.id].c<next&&locked(x));
+      add('chap',[...story.filter(x=>chapOf[x.id]===n),...near.sort((a,b)=>!W[a.id].z-!W[b.id].z||String(W[a.id].z||'').localeCompare(String(W[b.id].z||''))||main(a,b))],'Capitolo '+n);
+    });
+  };
+  const doZones=()=>{
+    const Z=Object.entries(zone).map(([z,A])=>[z,A.filter(x=>!used.has(x.id)&&!late(x)&&!is('story','final','online')(x))]).filter(([,A])=>A.filter(x=>!x.done).length>1||A.length>1&&A.every(x=>x.done));
+    const avg=A=>A.reduce((s,x)=>s+rate(x),0)/A.length;
+    Z.sort(([,a],[,b])=>!guided?Math.min(...a.map(id))-Math.min(...b.map(id)):hardFirst?avg(a)-avg(b):avg(b)-avg(a));
+    // nella zona "completa tutto" viene per ultimo: comprende gli altri
+    for(const [z,A] of Z)add('zone',sorted(A.filter(x=>!RX.all.test(x.desc)),main).concat(sorted(A.filter(x=>RX.all.test(x.desc)),main)),z);
+  };
+  const group=(k,by)=>add(k,sorted(left(x=>is(k)(x)&&!late(x)),by||main));
+
+  if(P.miss==='first')add('miss',left(x=>x.miss).sort((a,b)=>(W[a.id].c||99)-(W[b.id].c||99)||main(a,b)));
+  if(P.online==='first')group('online');
+  if(P.online==='mix')T.forEach(x=>{if(kind[x.id]==='online')kind[x.id]='other'});
+  if(P.style==='easy')add('easy',sorted(left(x=>!is('plat','final')(x)&&!(P.online==='last'&&is('online')(x))),easy));
+  else if(hardFirst){
+    // le più rare tra quelle che si possono fare adesso: un terzo dei trofei, al massimo dodici.
+    // "Tutti", "100%" e simili non sono un punto di partenza finché la storia non è finita.
+    const A=left(x=>is('hard','collect','side','other')(x)&&!locked(x)&&!late(x)&&!(zoneOf.has(x.id)&&!guided)&&(over||!RX.all.test(x.desc)&&(guided||is('hard')(x)||rate(x)<5))),todo=A.filter(x=>!x.done).sort(rare);
+    add('hard',sorted(todo.slice(0,Math.min(12,Math.ceil(todo.length/3))),rare));
+    for(const x of T)if(kind[x.id]==='hard')kind[x.id]='other';
+    doStory();group('grow',easy);doZones();for(const k of ['side','collect','other'])group(k);
+  }else if(P.style==='long'){doZones();group('collect');group('side');doStory();group('grow',easy);group('other');group('hard')}
+  else{doStory();group('grow',easy);doZones();group('side');group('other');group('collect');group('hard')}
+  if(P.online==='last')group('online');
+  add('after',left(late).sort(main));
+  add('final',left(x=>!is('plat')(x)).sort((a,b)=>(RX.final.test(a.desc)-RX.final.test(b.desc))||easy(a,b)));
+  add('plat',left(is('plat')));
+  // due tappe con lo stesso nome diventano una sola
+  const one=new Map();for(const st of steps){const k=st.key+'|'+(st.n||'');one.has(k)?one.get(k).items.push(...st.items):one.set(k,st)}
+  return [...one.values()];
 }
 let rmEdit=null,rmAsk=null;
 function savedSteps(g){
   const R=g.rmap,byId=Object.fromEntries(g.trophies.map(x=>[x.id,x])),used=new Set();
-  const steps=R.steps.map(st=>({key:st.key,items:st.ids.map(id=>{const x=byId[id];if(x)used.add(id);return x}).filter(Boolean)}));
+  const steps=R.steps.map(st=>({key:st.key,n:st.n,items:st.ids.map(id=>{const x=byId[id];if(x)used.add(id);return x}).filter(Boolean)}));
   const fresh=g.trophies.filter(x=>!used.has(x.id)&&(R.prefs.dlc||isBase(x))&&x.type!=='platino');
   if(fresh.length){const pi=steps.findIndex(st=>st.key==='plat');steps.splice(pi<0?steps.length:pi,0,{key:'nuovi',items:fresh})}
   return steps.filter(st=>st.items.length);
@@ -230,28 +315,29 @@ function roadmapView(g){
   const P=saved?g.rmap.prefs:rmPrefs,steps=saved?savedSteps(g):buildRoadmap(g,P),edit=saved&&rmEdit===g.id;
   const all=steps.reduce((a,st)=>a+st.items.length,0),done=steps.reduce((a,st)=>a+st.items.filter(x=>x.done).length,0);
   const head=saved
-    ?`<div class="box rmsaved"><h3>Roadmap salvata</h3><p class="hint">Salvata il ${fmtDate(g.rmap.saved)} · ordine ${prefLabel(P)}. ${done}/${all} trofei fatti.${auth?' La ritrovi su tutti i tuoi dispositivi.':''}</p>
+    ?`<div class="box rmsaved"><h3>Roadmap salvata</h3><p class="hint">Salvata il ${fmtDate(g.rmap.saved)} · ordine ${prefLabel(P)}. ${done}/${all} trofei fatti.${auth?' La ritrovi su tutti i tuoi dispositivi.':''}</p>${g.rmap.v>=2?'':'<p class="hint"><b>L\'ordine è stato migliorato.</b> Questa roadmap è quella vecchia: tocca "Rifai" per avere la nuova.</p>'}
       <div class="row"><button class="btn ${edit?'':'ghost '}sm" data-a="rmedit">${edit?ic('check')+'Fine modifiche':ic('edit')+'Cambia l\'ordine'}</button><button class="btn ghost sm" data-a="rmcopy">${ic('copy')}Copia come testo</button></div>
       <div class="row"><button class="btn ghost sm" data-a="rmredo">${rmAsk==='redo'?'Tocca di nuovo: rifaccio l\'ordine':ic('refresh')+'Rifai con le preferenze attuali'}</button><button class="btn ghost sm" data-a="rmdel">${rmAsk==='del'?'Tocca di nuovo per eliminarla':'Elimina il salvataggio'}</button></div></div>`
     :`<p class="hint">Ordine pensato ${prefLabel(P)}. <button data-a="rmprefs" style="color:var(--blue2);font-weight:700;padding:0;text-decoration:underline">Cambia preferenze</button></p>
       <button class="btn" data-a="rmsave" style="width:100%;margin-bottom:12px">${ic('save')}Salva questa roadmap</button>`;
   let n=0;
-  return head+`<div class="rm">${steps.map((st,si)=>{n++;const [t,d]=STEP_INFO[st.key]||STEP_INFO.other;const dn=st.items.filter(x=>x.done).length,al=st.items.length,ok=dn===al;
-    return `<div class="rs${ok&&!edit?' done':''}"><div class="rsh"><span class="rsn">${ok?ic('check'):n}</span><div><b>${t}</b><small>${d} · ${dn}/${al}</small></div></div>
+  return head+`<div class="rm">${steps.map((st,si)=>{n++;const [t,d]=stepInfo(st);const dn=st.items.filter(x=>x.done).length,al=st.items.length,ok=dn===al;
+    const fold=ok&&!edit; // le tappe finite restano chiuse: si aprono toccandole
+    return `<${fold?'details':'div'} class="rs${fold?' done':''}"><${fold?'summary':'div'} class="rsh"><span class="rsn">${ok?ic('check'):n}</span><div><b>${esc(t)}</b><small>${fold?'Fatta':esc(d)} · ${dn}/${al}</small></div></${fold?'summary':'div'}>
     ${st.items.map(x=>edit
       ?`<div class="rsi${x.done?' ok':''}"><i class="dot t-${x.type}"></i><span>${esc(x.name)}</span><button class="mv" data-a="rmmv" data-t="${esc(x.id)}" data-v="-1" aria-label="Sposta su">↑</button><button class="mv" data-a="rmmv" data-t="${esc(x.id)}" data-v="1" aria-label="Sposta giù">↓</button></div>`
-      :`<div class="rsi${x.done?' ok':''}" data-a="tr" data-t="${esc(x.id)}" role="button" tabindex="0">${img(x.icon)?`<span class="tiw sm"><img class="ti" src="${img(x.icon)}" alt="" loading="lazy">${cup(x.type,'gem')}</span>`:cup(x.type,'cupi')}<span>${esc(x.name)}</span>${x.miss?'<em style="color:var(--err)">mancabile</em>':''}${x.rate!=null?`<em>${fmtRate(x.rate)}%</em>`:''}</div>`).join('')}</div>`}).join('')}</div>
+      :`<div class="rsi${x.done?' ok':''}" data-a="tr" data-t="${esc(x.id)}" role="button" tabindex="0">${img(x.icon)?`<span class="tiw sm"><img class="ti" src="${img(x.icon)}" alt="" loading="lazy">${cup(x.type,'gem')}</span>`:cup(x.type,'cupi')}<span>${esc(x.name)}${x.desc?`<small>${esc(x.desc)}</small>`:''}${whenTag(g,x,st)}</span>${x.miss?'<em style="color:var(--err)">mancabile</em>':''}${x.rate!=null?`<em>${fmtRate(x.rate)}%</em>`:''}</div>`).join('')}</${fold?'details':'div'}>`}).join('')}</div>
   ${edit?'<p class="hint">Usa ↑ e ↓ per spostare i trofei, anche da una tappa all\'altra. Le modifiche si salvano da sole.</p>':''}
-  <p class="hint">La roadmap è calcolata dai dati dei trofei (rarità, mancabili, descrizioni): è un aiuto, non una regola.${g.guide&&g.guide.url?` Per l'ordine scritto da un esperto guarda la <a href="${esc(g.guide.url)}" target="_blank" rel="noopener">roadmap di PowerPyx</a>.`:''}</p>`;
+  <p class="hint">${g.guide&&g.guide.when&&Object.keys(g.guide.when).length?'Capitoli, zone e ordine vengono dalla guida di PowerPyx, la percentuale da quanti giocatori hanno il trofeo.':'Per questo gioco non ho una guida: l\'ordine viene dalle descrizioni dei trofei e da quanti giocatori li hanno.'} È un aiuto, non una regola.${g.guide&&g.guide.url?` Per l'ordine scritto da un esperto guarda la <a href="${esc(g.guide.url)}" target="_blank" rel="noopener">roadmap di PowerPyx</a>.`:''}</p>`;
 }
 function saveRoadmap(g,P){
-  const steps=buildRoadmap(g,P).map(st=>({key:st.key,ids:st.items.map(x=>x.id)}));
-  g.rmap={saved:Date.now(),prefs:{...P},steps};upd(g);
+  const steps=buildRoadmap(g,P).map(st=>({key:st.key,...(st.n?{n:st.n}:{}),ids:st.items.map(x=>x.id)}));
+  g.rmap={v:2,saved:Date.now(),prefs:{...P},steps};upd(g);
 }
 function moveRm(g,id,dir){
   const S=g.rmap.steps;
   // tiene allineati i passi salvati con quelli mostrati (trofei nuovi compresi)
-  const shown=savedSteps(g);S.length=0;shown.forEach(st=>S.push({key:st.key,ids:st.items.map(x=>x.id)}));
+  const shown=savedSteps(g);S.length=0;shown.forEach(st=>S.push({key:st.key,...(st.n?{n:st.n}:{}),ids:st.items.map(x=>x.id)}));
   const si=S.findIndex(st=>st.ids.includes(id));if(si<0)return;
   const ids=S[si].ids,ii=ids.indexOf(id),j=ii+dir;
   if(j>=0&&j<ids.length){[ids[ii],ids[j]]=[ids[j],ids[ii]]}
@@ -262,14 +348,14 @@ function moveRm(g,id,dir){
 }
 function roadmapText(g){
   const steps=savedSteps(g);let n=0;
-  return `Roadmap platino: ${g.title}\n`+steps.map(st=>{n++;const [t]=STEP_INFO[st.key]||STEP_INFO.other;return `\n${n}. ${t}\n`+st.items.map(x=>`  ${x.done?'✅':'⬜'} ${x.name}${x.miss?' (mancabile)':''}`).join('\n')}).join('\n')+'\n\nCreata con Phantom Trophy · https://platini-ps5.vercel.app';
+  return `Roadmap platino: ${g.title}\n`+steps.map(st=>{n++;const [t]=stepInfo(st);return `\n${n}. ${t}\n`+st.items.map(x=>`  ${x.done?'✅':'⬜'} ${x.name}${x.miss?' (mancabile)':''}`).join('\n')}).join('\n')+'\n\nCreata con Phantom Trophy · https://platini-ps5.vercel.app';
 }
 function openRmPrefs(){
   const P=rmPrefs||{style:'story',miss:'first',online:'first',dlc:false};
   const q=(name,opts)=>`<div class="opt">${opts.map(([v,t,d])=>`<label><input type="radio" name="${name}" value="${v}"${String(P[name])===String(v)?' checked':''}><span>${t}<small>${d}</small></span></label>`).join('')}</div>`;
   $('#miscBody').innerHTML=`<i class="grab"></i><h2>Come ti piace platinare?</h2>
   <form id="frm" style="display:grid;gap:14px">
-  <h3>1. Da dove vuoi partire?</h3>${q('style',[['story','Seguendo la storia','Prima giochi, poi sistemi il resto'],['easy','Dal più facile','Tanti trofei subito, i difficili alla fine'],['long','Prima le cose lunghe','Collezionabili e grind mentre giochi'],['hard','Prima i più difficili','Togli subito il pensiero più grosso']])}
+  <h3>1. Da dove vuoi partire?</h3>${q('style',[['story','Seguendo la storia','Prima giochi, poi sistemi il resto'],['easy','Dal più facile','Tanti trofei subito, i difficili alla fine'],['long','Prima le cose lunghe','Zone, collezionabili e missioni secondarie'],['hard','Prima i più difficili','Quelli che hanno in meno giocatori, poi il resto']])}
   <h3>2. Trofei mancabili?</h3>${q('miss',[['first','Subito (consigliato)','Così non rischi di perderli'],['mix','Quando capitano','Nell\'ordine normale']])}
   <h3>3. Trofei online?</h3>${q('online',[['first','Per primi','I server potrebbero chiudere'],['mix','Quando capitano',''],['last','Alla fine','']])}
   <h3>4. DLC?</h3>${q('dlc',[['false','Solo il gioco base','Quello che serve per il platino'],['true','Includi anche i DLC','Per il 100%']])}
@@ -286,14 +372,14 @@ function nextList(){
   const out=[];
   for(const g of L){
     const steps=g.rmap?savedSteps(g):buildRoadmap(g,rmPrefs||RM_DEFAULT);
-    for(const st of steps){const x=st.items.find(t=>!t.done&&t.type!=='platino');if(x){out.push({g,x,step:st.key});break}}
+    for(const st of steps){const x=st.items.find(t=>!t.done&&t.type!=='platino');if(x){out.push({g,x,st});break}}
     if(out.length>=8)break;
   }
   return out;
 }
 function nextCard(){
   const N=nextList();if(!N.length)return '';
-  const it=N[nextIdx%N.length],{g,x}=it,[t]=STEP_INFO[it.step]||STEP_INFO.other;
+  const it=N[nextIdx%N.length],{g,x}=it,[t]=stepInfo(it.st);
   return `<div class="nextc"><div class="nch"><span>Stasera fai questo</span>${N.length>1?`<button data-a="nextother">Un altro ›</button>`:''}</div>
   <button class="ncb" data-a="nexttr" data-id="${esc(g.id)}" data-t="${esc(x.id)}">${img(x.icon)?`<span class="tiw"><img class="ti" src="${img(x.icon)}" alt="">${cup(x.type,'gem')}</span>`:cup(x.type,'cupl')}
   <span class="ncx"><small>${esc(g.title)} · ${g.rmap?'dalla tua roadmap':'tappa'}: ${t}</small><b>${esc(x.name)}</b>${x.desc?`<em>${esc(x.desc)}</em>`:''}<span class="tags">${x.miss?'<em class="m">Mancabile</em>':''}${x.rate!=null?`<em>${fmtRate(x.rate)}% dei giocatori</em>`:''}</span></span></button></div>`;

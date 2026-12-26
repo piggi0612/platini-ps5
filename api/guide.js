@@ -3,7 +3,8 @@
 // Trova la guida ai trofei di PowerPyx del gioco e legge quali trofei sono mancabili.
 import { toItalian, fieldsToItalian } from "../lib/translate.js";
 import { getTitleTrophies, getTitleTrophyGroups } from "psn-api";
-import { getAuth, send, fail } from "../lib/psn.js";
+import { getAuth, send, fail, psnOk } from "../lib/psn.js";
+import { whenWhere, belongs } from "../lib/roadguide.js";
 
 const EN = { headerOverrides: { "Accept-Language": "en-US" } };
 const UA =
@@ -37,29 +38,40 @@ async function get(url, trail) {
 
 const isGuide = (html) => /Estimated trophy difficulty|Number of missable trophies|Trophy\s+Roadmap/i.test(toText(html));
 
-async function findGuide(title, trail) {
+// i numeri del titolo devono essere quelli: la guida di GTA VI non vale per GTA V, quella di Ragnarök non vale per God of War
+const ROMAN = { ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8, ix: 9 };
+const numbers = (words) => [...new Set(words.map((w) => (/^\d{1,3}$/.test(w) ? +w : ROMAN[w] || 0)).filter((n) => n > 1))].sort().join();
+
+/** Cerca la guida. Con l'elenco dei trofei inglesi controlla che ci siano davvero: altrimenti è di un altro gioco. */
+async function findGuide(title, trail, list) {
+  const ours = (p) => p && isGuide(p.html) && (!list || belongs(toText(p.html), list) >= 0.4);
   const base = slugify(cleanTitle(title));
   const tries = [base, base.replace(/-(remastered|remake|directors-cut|deluxe-edition|complete-edition)$/, "")];
   for (const s of [...new Set(tries)]) {
     const p = await get(`https://www.powerpyx.com/${s}-trophy-guide-roadmap/`, trail);
-    if (p && isGuide(p.html)) return p;
+    if (ours(p)) return p;
   }
   // ricerca sul sito
   const q = encodeURIComponent(cleanTitle(title) + " trophy guide");
   const sr = await get(`https://www.powerpyx.com/?s=${q}`, trail);
   if (!sr) return null;
   const links = [...sr.html.matchAll(/href="(https:\/\/www\.powerpyx\.com\/[a-z0-9-]+-trophy-guide-roadmap\/)"/g)].map((m) => m[1]);
-  const stop = new Set(["the", "and", "of", "edition", "deluxe", "remastered", "ps4", "ps5"]);
+  const stop = new Set(["the", "and", "of", "edition", "deluxe", "remastered", "ps4", "ps5", "marvels", "trofei", "di", "trophies"]);
   const want = base.split("-").filter((w) => w && !stop.has(w));
   const score = (l) => {
     const slug = l.replace("https://www.powerpyx.com/", "").replace("-trophy-guide-roadmap/", "").split("-");
-    const hit = want.filter((w) => slug.includes(w)).length;
+    // senza l'elenco dei trofei il nome deve corrispondere: niente numeri diversi né parole in più ("God of War" non è "God of War Ragnarök")
+    const extra = (w) => !want.includes(w) && !stop.has(w) && !/^\d+$/.test(w) && !/^(remake|game|gta|ps[345]|xbox|directors|cut|complete|collection|roadmap)$/.test(w) && !ROMAN[w];
+    if (!list && (numbers(want) !== numbers(slug) || slug.some(extra))) return 0;
+    const hit = want.filter((w) => slug.includes(w) || (ROMAN[w] && slug.includes(String(ROMAN[w])))).length;
     return hit / want.length - slug.length * 0.01;
   };
-  const best = [...new Set(links)].filter((l) => !/dlc/.test(l)).map((l) => [score(l), l]).filter(([sc]) => sc >= 0.6).sort((a, b) => b[0] - a[0])[0]?.[1] || null;
-  if (!best) return null;
-  const p = await get(best, trail);
-  return p && isGuide(p.html) ? p : null;
+  const best = [...new Set(links)].filter((l) => !/dlc/.test(l)).map((l) => [score(l), l]).filter(([sc]) => sc >= (list ? 0.5 : 0.7)).sort((a, b) => b[0] - a[0]).slice(0, list ? 3 : 1);
+  for (const [, l] of best) {
+    const p = await get(l, trail);
+    if (ours(p)) return p;
+  }
+  return null;
 }
 
 const toText = (html) =>
@@ -101,7 +113,7 @@ export default async function handler(req, res) {
   const byName = String(req.query.name || "").trim().slice(0, 100);
   if (!/^NPWR\d{5}_\d{2}$/.test(np) && byName.length >= 2) {
     // lista desideri: solo difficoltà e ore stimate, cercando la guida per nome
-    const key = "guiden:" + foldName(byName).slice(0, 80);
+    const key = "guiden3:" + foldName(byName).slice(0, 80);
     try {
       const hit = await readGuide(key);
       if (hit) return send(res, 200, { ...hit, title: byName }, 86400);
@@ -139,18 +151,18 @@ export default async function handler(req, res) {
   }
   if (!/^NPWR\d{5}_\d{2}$/.test(np)) return send(res, 400, { error: "bad_game", message: "Gioco non valido." });
   const debug = req.query.debug === "1";
-  const key = "guide:" + np;
+  const key = "guide3:" + np;
   try {
     const hit = debug ? null : await readGuide(key);
     if (hit) return send(res, 200, hit, 86400);
     const auth = await getAuth();
     const [groups, list] = await Promise.all([
-      getTitleTrophyGroups(auth, np, { npServiceName: svc, ...EN }),
-      getTitleTrophies(auth, np, "all", { npServiceName: svc, ...EN }),
+      getTitleTrophyGroups(auth, np, { npServiceName: svc, ...EN }).then(psnOk),
+      getTitleTrophies(auth, np, "all", { npServiceName: svc, ...EN }).then(psnOk),
     ]);
     const trail = [];
     const title = groups.trophyTitleName || "";
-    const page = await findGuide(title, trail);
+    const page = await findGuide(title, trail, list.trophies || []);
     if (!page) return debug ? send(res, 200, { found: false, title, trail }, 0) : keepGuide(res, key, { found: false, title });
 
     const text = toText(page.html);
@@ -219,6 +231,7 @@ export default async function handler(req, res) {
         missableCount: Number.isFinite(missableCount) ? missableCount : null,
         missableNote: await toItalian(missStr.slice(0, 200)),
         missable: finalIds,
+        when: whenWhere(text, list.trophies || [], title), // quando e dove si può fare ogni trofeo: serve alla roadmap
         difficulty: diffStr ? Number(diffStr) : null,
         hours: hoursStr ? await toItalian(hoursStr.slice(0, 60)) : null,
         ...(debug ? { trail, sample: text.slice(text.search(/Trophy Roadmap/i), text.search(/Trophy Roadmap/i) + 600) } : {}),

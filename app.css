@@ -225,6 +225,7 @@ code{overflow-wrap:anywhere;background:var(--card2);padding:1px 6px;border-radiu
 .rsi .dot{width:12px;height:12px}
 .rsi span{flex:1;font-size:15px}.rsi em{font-style:normal;font-size:12px;color:var(--mut)}
 .rsi.ok span{text-decoration:line-through;color:var(--mut)}
+.rsi small{display:block;color:var(--mut);font-size:13px;line-height:1.35}.rsi .wt{color:var(--blue2);font-weight:600}.rs summary{list-style:none;cursor:pointer}.rs summary::-webkit-details-marker{display:none}.rsi .tiw{flex:none}
 .mv{width:36px;height:36px;flex:none;border-radius:10px;background:var(--bg2);border:1px solid var(--line);font-weight:800;color:var(--k26)}
 .rmsaved{border-color:#f2c14e66;background:linear-gradient(180deg,#1d1a0e,var(--k17))}
 html[data-theme=light] .rmsaved{background:#fff8e6}
