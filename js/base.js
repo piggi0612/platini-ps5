@@ -300,7 +300,7 @@ async function loadAllInBackground(){
 }
 
 /* ---------- trofei mancabili dalla guida PowerPyx ---------- */
-const guideBusy=new Set(),guideTry={},GUIDE_V=6; // guideTry: ultimo tentativo, per non richiederla di continuo se non risponde
+const guideBusy=new Set(),guideTry={},GUIDE_V=7; // guideTry: ultimo tentativo, per non richiederla di continuo se non risponde
 const guideOld=g=>!g.guide||g.guide.v!==GUIDE_V;
 const srcName=G=>/knoef\.info/.test((G&&G.url)||'')?'knoef.info':'PowerPyx';
 async function syncGuide(g){

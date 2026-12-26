@@ -79,6 +79,9 @@ function applyTheme(){
   const m=document.querySelector('meta[name=theme-color]');if(m)m.content=light?'#f2f6f4':'#050706';
 }
 window.matchMedia('(prefers-color-scheme: light)').addEventListener('change',applyTheme);
+// animazione di apertura (il disegno è in index.html e app.css): si può spegnere o rivedere
+const introOn=()=>{try{return localStorage.getItem('platini-intro')!=='no'}catch(e){return true}};
+const introBox=()=>`<div class="box"><h3>Animazione di apertura</h3><p class="hint">Il fantasma esce dal logo quando apri l'app. Per saltarla basta un tocco.</p><div class="seg3">${[['si','Attiva'],['no','Spenta']].map(([k,l])=>`<button aria-pressed="${introOn()===(k==='si')}" data-a="introset" data-v="${k}">${l}</button>`).join('')}</div><button class="btn ghost sm" data-a="introplay" style="margin-top:10px">Rivedila</button></div>`;
 function themeBox(){const t=theme();return `<div class="box"><h3>Stile</h3>${colorPick()}</div><div class="box"><h3>Tema</h3><div class="seg3">${[['scuro','Scuro'],['chiaro','Chiaro'],['auto','Automatico']].map(([k,v])=>`<button data-a="theme" data-v="${k}" aria-pressed="${t===k}">${v}</button>`).join('')}</div></div>`}
 
 /* ---------- link dalle notifiche ---------- */
@@ -169,7 +172,7 @@ const SETV={
     <p class="hint">Note, priorità e mancabili sono salvati online: li ritrovi su ogni dispositivo dove entri.</p></div>
     <div class="box"><h3>Cancella account</h3><p class="hint">Cancella il tuo account e tutti i dati salvati sul sito. Non si può annullare.</p><button class="btn danger" data-a="delacc">Cancella account</button></div>`,
   collegati:()=>accountsBox(),
-  aspetto:()=>themeBox(),
+  aspetto:()=>themeBox()+introBox(),
   notifiche:()=>notifBox(),
   installa:()=>installBox(),
   backup:()=>`<div class="box"><p class="hint">Copia tutti i dati di questo profilo per conservarli, oppure incolla un backup per ripristinarlo (non cancella niente).</p>

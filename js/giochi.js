@@ -58,17 +58,42 @@ function renderList(){
     const p=prog(g),[d,t]=cnt(g),ph=playedH(g),left=Math.max(0,g.hours-ph),miss=g.trophies.filter(x=>x.miss&&!x.done).length;
     return `<button class="gc" data-a="open" data-id="${esc(g.id)}">${img(g.icon)?`<img src="${img(g.icon)}" alt="" loading="lazy">`:'<i class="gi"></i>'}<span><span class="gt"><b>${esc(verTitle(g,F.get(g)))}</b>${g.status==='plat'?`<span class="gp">${cup('platino','cupi')}</span>`:`<span class="gp">${p}<small>%</small></span>`}</span><span class="bar${g.status==='plat'?' goldbar':''}"><i style="width:${p}%"></i></span><span class="gm">${g.status==='plat'?'<span class="ptx">Platinato</span>':['pausa','desideri'].includes(g.status)?`<span>${ST[g.status]}</span>`:''}${t?`<span>${d}/${t}</span>`:''}${g.platform?`<span class="pf pf-${srcOf(g)}">${esc(verPlat(F.get(g)))}</span>`:''}${g.diff?`<span>Diff. ${g.diff}/10</span>`:''}${ph&&!(g.hours&&left>0&&g.status!=='plat')?`<span>${ph} h giocate</span>`:''}${g.hours&&left>0&&g.status!=='plat'&&g.status!=='desideri'?`<span>mancano ${left} h</span>`:''}${miss?`<span class="warn">${miss} mancabil${miss===1?'e':'i'}</span>`:''}</span></span></button>`}).join('');
 }
+/* ---------- trofei segreti: coperti finché non tocchi Sblocca (poi passa il fantasma) ----------
+   Quelli già presi si vedono. Cosa hai scoperto resta su questo dispositivo. */
+const LSV='platini-svelati';let svelati={};try{svelati=JSON.parse(localStorage.getItem(LSV)||'{}')||{}}catch(e){}
+const veiled=(g,x)=>!!x.hidden&&!x.done&&!(svelati[g.id]||[]).includes(x.id);
+const vName=(g,x)=>veiled(g,x)?'Trofeo segreto':x.name,vDesc=(g,x)=>veiled(g,x)?'':x.desc,vIcon=(g,x)=>veiled(g,x)?'':x.icon;
+const svBtn=x=>`<button class="svb" data-a="svela" data-t="${esc(x.id)}" aria-label="Sblocca il trofeo segreto">${ic('lock')}Sblocca</button>`;
+function reveal(g,ids){svelati[g.id]=[...new Set([...(svelati[g.id]||[]),...ids])];try{localStorage.setItem(LSV,JSON.stringify(svelati))}catch(e){}}
+// il fantasma attraversa il trofeo da sinistra a destra e al suo passaggio lo scopre
+function ghostPass(el,then){
+  const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,b=el&&el.getBoundingClientRect();
+  if(calm||!b||!b.width){then();return}
+  const f=document.createElement('div');f.className='fant';f.setAttribute('aria-hidden','true');const h=Math.max(130,Math.min(230,b.height*1.7));
+  f.style.cssText=`top:${b.top+b.height/2-h*.56}px;height:${h}px;--w:${innerWidth}px`;f.innerHTML='<i></i><img src="/intro-fantasma.webp" alt="">';document.body.append(f);
+  if(navigator.vibrate)navigator.vibrate(25);
+  setTimeout(then,430);setTimeout(()=>f.remove(),1150);
+}
+function svela(g,ids,from){
+  const el=from.closest('.tr,.rsi,.ncb,.sh .box,.svall')||from,sheet=!!from.closest('#trBody');
+  if(ghostPass.on)return;ghostPass.on=1;
+  ghostPass(el,()=>{ghostPass.on=0;reveal(g,ids);
+    if(view==='det'&&open===g.id)renderDet();else if(view==='giochi')renderList();
+    if(sheet&&trOpen)openTrophy(trOpen);
+    const S=new Set(ids);document.querySelectorAll('.tr[data-t],.rsi[data-t],.ncb[data-t]').forEach(e=>{if(S.has(e.dataset.t))play(e,'svel')});if(sheet)play($('#trBody'),'svel');
+  });
+}
 function trRow(g,x){
-  const meta=[];
+  const meta=[],V=veiled(g,x);if(V)x={...x,name:'Trofeo segreto',desc:'',icon:''};
   if(x.miss)meta.push('<em class="m">Mancabile</em>');
   if(x.hidden)meta.push('<em>Segreto</em>');
   if(x.rate!=null)meta.push(`<em>${fmtRate(x.rate)}%</em>`);
   if(x.done&&x.date)meta.push(`<em class="ok">${fmtDate(x.date)}</em>`);
   const fresh=newSeen&&newSeen.has(x.id);if(fresh)meta.unshift('<em class="nw">Nuovo!</em>');
   {const mine=g.tnotes[x.id],others=shareKey(g)&&notesCache[shareKey(g)]&&notesCache[shareKey(g)].data.trophies[x.id];if(mine||others)meta.push(`<em class="nt">${ic('note')}${others?' '+others.length:''}</em>`)}
-  const check=g.np||extOf(g)?(img(x.icon)?`<span class="tiw"><img class="ti" src="${img(x.icon)}" alt="" loading="lazy">${cup(x.type,'gem')}</span>`:`<i class="ck" aria-hidden="true" ${x.done?'aria-checked="true"':''}></i>`)
+  const check=V?`<span class="tiw svl">${ic('lock')}</span>`:g.np||extOf(g)?(img(x.icon)?`<span class="tiw"><img class="ti" src="${img(x.icon)}" alt="" loading="lazy">${cup(x.type,'gem')}</span>`:`<i class="ck" aria-hidden="true" ${x.done?'aria-checked="true"':''}></i>`)
     :`<button class="ck" role="checkbox" aria-checked="${x.done}" aria-label="Ottenuto: ${esc(x.name)}" data-a="tog" data-t="${esc(x.id)}"></button>`;
-  return `<div class="tr${x.done?' done':''}${x.id===justDone?' pop':''}${fresh?' fresh':''}" data-a="tr" data-t="${esc(x.id)}" role="button" tabindex="0" aria-label="Dettagli del trofeo ${esc(x.name)}">${check}<div class="tx"><b>${(g.np||extOf(g))&&img(x.icon)?'':cup(x.type,'cupi')}${esc(x.name)}</b>${x.desc?`<small>${esc(x.desc)}</small>`:''}${meta.length?`<span class="tags">${meta.join('')}</span>`:''}</div><button class="mk" aria-pressed="${x.miss}" data-a="miss" data-t="${esc(x.id)}" aria-label="Segna come mancabile" title="Segna come mancabile">M</button></div>`;
+  return `<div class="tr${x.done?' done':''}${x.id===justDone?' pop':''}${fresh?' fresh':''}" data-a="tr" data-t="${esc(x.id)}" role="button" tabindex="0" aria-label="Dettagli del trofeo ${esc(x.name)}">${check}<div class="tx"><b>${(g.np||extOf(g))&&img(x.icon)?'':cup(x.type,'cupi')}${esc(x.name)}</b>${x.desc?`<small>${esc(x.desc)}</small>`:''}${V?svBtn(x):''}${meta.length?`<span class="tags">${meta.join('')}</span>`:''}</div><button class="mk" aria-pressed="${x.miss}" data-a="miss" data-t="${esc(x.id)}" aria-label="Segna come mancabile" title="Segna come mancabile">M</button></div>`;
 }
 function guideBox(g){
   const G=g.guide,link=G&&G.url?` <a href="${esc(G.url)}" target="_blank" rel="noopener">Apri la guida</a>`:'';
@@ -125,7 +150,7 @@ function renderDet(){
     let T=g.trophies;if(tf==='mancanti')T=T.filter(x=>!x.done);if(tf==='mancabili')T=T.filter(x=>x.miss);if(tf==='dlc')T=T.filter(x=>!isBase(x));
     if(tsort!=='gioco'){T=[...T].sort((a,b)=>tsort==='rari'?(a.rate??101)-(b.rate??101):(b.rate??-1)-(a.rate??-1))}
     const hasDlc=g.trophies.some(x=>!isBase(x)),hasRate=g.trophies.some(x=>x.rate!=null);
-    body=gb+`<div class="chips">${[['tutti','Tutti'],['mancanti','Mancanti'],['mancabili','Mancabili'],...(hasDlc?[['dlc','Solo DLC']]:[])].map(([k,v])=>`<button class="chip" aria-pressed="${tf===k}" data-a="tf" data-v="${k}">${v}</button>`).join('')}</div>
+    body=gb+`<div class="chips">${[['tutti','Tutti'],['mancanti','Mancanti'],['mancabili','Mancabili'],...(hasDlc?[['dlc','Solo DLC']]:[])].map(([k,v])=>`<button class="chip" aria-pressed="${tf===k}" data-a="tf" data-v="${k}">${v}</button>`).join('')}</div>${(n=>n>1?`<button class="btn ghost svall" data-a="svelatutti">${ic('lock')}Sblocca tutti i ${n} trofei segreti</button>`:'')(g.trophies.filter(x=>veiled(g,x)).length)}
     ${hasRate?`<label class="tsort">Ordina<select id="tsort"><option value="gioco"${tsort==='gioco'?' selected':''}>Ordine del gioco</option><option value="rari"${tsort==='rari'?' selected':''}>Più rari prima</option><option value="facili"${tsort==='facili'?' selected':''}>Più facili prima</option></select></label>`:''}
     ${g.np&&g.trophies.length?guideBox(g):''}
     ${trophySections(g,T,st)}`;
@@ -203,8 +228,8 @@ function roadmapView(g){
     const fold=ok&&!edit; // le tappe finite restano chiuse: si aprono toccandole
     return `<${fold?'details':'div'} class="rs${fold?' done':''}"><${fold?'summary':'div'} class="rsh"><span class="rsn">${ok?ic('check'):n}</span><div><b>${esc(t)}</b><small>${fold?'Fatta':esc(d)} · ${dn}/${al}</small></div></${fold?'summary':'div'}>
     ${st.items.map(x=>edit
-      ?`<div class="rsi${x.done?' ok':''}"><i class="dot t-${x.type}"></i><span>${esc(x.name)}</span><button class="mv" data-a="rmmv" data-t="${esc(x.id)}" data-v="-1" aria-label="Sposta su">↑</button><button class="mv" data-a="rmmv" data-t="${esc(x.id)}" data-v="1" aria-label="Sposta giù">↓</button></div>`
-      :`<div class="rsi${x.done?' ok':''}" data-a="tr" data-t="${esc(x.id)}" role="button" tabindex="0">${img(x.icon)?`<span class="tiw sm"><img class="ti" src="${img(x.icon)}" alt="" loading="lazy">${cup(x.type,'gem')}</span>`:cup(x.type,'cupi')}<span>${esc(x.name)}${x.desc?`<small>${esc(x.desc)}</small>`:''}${whenTag(g,x,st)}</span>${x.miss?'<em style="color:var(--err)">mancabile</em>':''}${x.rate!=null?`<em>${fmtRate(x.rate)}%</em>`:''}</div>`).join('')}</${fold?'details':'div'}>`}).join('')}</div>
+      ?`<div class="rsi${x.done?' ok':''}"><i class="dot t-${x.type}"></i><span>${esc(vName(g,x))}</span><button class="mv" data-a="rmmv" data-t="${esc(x.id)}" data-v="-1" aria-label="Sposta su">↑</button><button class="mv" data-a="rmmv" data-t="${esc(x.id)}" data-v="1" aria-label="Sposta giù">↓</button></div>`
+      :`<div class="rsi${x.done?' ok':''}" data-a="tr" data-t="${esc(x.id)}" role="button" tabindex="0">${img(vIcon(g,x))?`<span class="tiw sm"><img class="ti" src="${img(vIcon(g,x))}" alt="" loading="lazy">${cup(x.type,'gem')}</span>`:cup(x.type,'cupi')}<span>${esc(vName(g,x))}${vDesc(g,x)?`<small>${esc(x.desc)}</small>`:''}${veiled(g,x)?svBtn(x):''}${whenTag(g,x,st)}</span>${x.miss?'<em style="color:var(--err)">mancabile</em>':''}${x.rate!=null?`<em>${fmtRate(x.rate)}%</em>`:''}</div>`).join('')}</${fold?'details':'div'}>`}).join('')}</div>
   ${edit?'<p class="hint">Usa ↑ e ↓ per spostare i trofei, anche da una tappa all\'altra. Le modifiche si salvano da sole.</p>':''}
   <p class="hint">${g.guide&&g.guide.when&&Object.keys(g.guide.when).length?'Capitoli, zone e ordine vengono dalla guida di '+srcName(g.guide)+', la percentuale da quanti giocatori hanno il trofeo.':'Per questo gioco non ho una guida: l\'ordine viene dalle descrizioni dei trofei e da quanti giocatori li hanno.'} È un aiuto, non una regola.${g.guide&&g.guide.url?` Per l'ordine scritto da un esperto guarda la <a href="${esc(g.guide.url)}" target="_blank" rel="noopener">roadmap di ${srcName(g.guide)}</a>.`:''}</p>`;
 }
@@ -226,7 +251,7 @@ function moveRm(g,id,dir){
 }
 function roadmapText(g){
   const steps=savedSteps(g);let n=0;
-  return `Roadmap platino: ${g.title}\n`+steps.map(st=>{n++;const [t]=stepInfo(st);return `\n${n}. ${t}\n`+st.items.map(x=>`  ${x.done?'✅':'⬜'} ${x.name}${x.miss?' (mancabile)':''}`).join('\n')}).join('\n')+'\n\nCreata con Phantom Trophy · https://platini-ps5.vercel.app';
+  return `Roadmap platino: ${g.title}\n`+steps.map(st=>{n++;const [t]=stepInfo(st);return `\n${n}. ${t}\n`+st.items.map(x=>`  ${x.done?'✅':'⬜'} ${vName(g,x)}${x.miss?' (mancabile)':''}`).join('\n')}).join('\n')+'\n\nCreata con Phantom Trophy · https://platini-ps5.vercel.app';
 }
 function openRmPrefs(){
   const P=rmPrefs||{style:'story',miss:'first',online:'first',dlc:false};
@@ -259,8 +284,8 @@ function nextCard(){
   const N=nextList();if(!N.length)return '';
   const it=N[nextIdx%N.length],{g,x}=it,[t]=stepInfo(it.st);
   return `<div class="nextc"><div class="nch"><span>Stasera fai questo</span>${N.length>1?`<button data-a="nextother">Un altro ›</button>`:''}</div>
-  <button class="ncb" data-a="nexttr" data-id="${esc(g.id)}" data-t="${esc(x.id)}">${img(x.icon)?`<span class="tiw"><img class="ti" src="${img(x.icon)}" alt="">${cup(x.type,'gem')}</span>`:cup(x.type,'cupl')}
-  <span class="ncx"><small>${esc(g.title)} · ${g.rmap?'dalla tua roadmap':'tappa'}: ${t}</small><b>${esc(x.name)}</b>${x.desc?`<em>${esc(x.desc)}</em>`:''}<span class="tags">${x.miss?'<em class="m">Mancabile</em>':''}${x.rate!=null?`<em>${fmtRate(x.rate)}% dei giocatori</em>`:''}</span></span></button></div>`;
+  <button class="ncb" data-a="nexttr" data-id="${esc(g.id)}" data-t="${esc(x.id)}">${img(vIcon(g,x))?`<span class="tiw"><img class="ti" src="${img(vIcon(g,x))}" alt="">${cup(x.type,'gem')}</span>`:cup(x.type,'cupl')}
+  <span class="ncx"><small>${esc(g.title)} · ${g.rmap?'dalla tua roadmap':'tappa'}: ${t}</small><b>${esc(vName(g,x))}</b>${veiled(g,x)?'<em>Toccalo per scoprirlo.</em>':x.desc?`<em>${esc(x.desc)}</em>`:''}<span class="tags">${x.miss?'<em class="m">Mancabile</em>':''}${x.rate!=null?`<em>${fmtRate(x.rate)}% dei giocatori</em>`:''}</span></span></button></div>`;
 }
 
 /* ---------- lista desideri ---------- */
@@ -268,7 +293,11 @@ function wishHead(){
   return `<div class="box wishh"><h3>Lista desideri</h3><p class="hint">I giochi che vuoi platinare in futuro. Per ognuno cerco nelle guide la difficoltà e le ore stimate, così scegli il prossimo.</p><button class="btn" data-a="newwish">+ Aggiungi un desiderio</button></div>`;
 }
 const wishBusy=new Set();
-function wishHours(h){const n=String(h||'').match(/\d+/g);if(!n)return 0;const a=n.map(Number).slice(0,2);return Math.round(a.reduce((x,y)=>x+y,0)/a.length)}
+// "40-60 ore" → 50; "150+ ore (50-60 da solo, 100+ online)" → 150: i numeri tra parentesi sono solo dettagli
+function wishHours(h){
+  const s=String(h||'').replace(/(\d)[.,](\d{3})\b/g,'$1$2'),t=/\d/.test(s.split('(')[0])?s.split('(')[0]:s,m=/(\d+)(?:\s*(?:-|–|—|a|o|to|or)\s*(\d+))?/.exec(t);
+  return m?Math.round(m[2]&&+m[2]>+m[1]?(+m[1]+ +m[2])/2:+m[1]):0;
+}
 async function wishFetch(L){
   for(const g of L){
     if(g.guide&&g.guide.wish&&g.diffSrc&&Date.now()-(g.guide.at||0)<14*86400000)continue;
@@ -294,6 +323,13 @@ function openTrophy(id){
   const yt=`https://www.youtube.com/results?search_query=${qq(tt+' '+en+(g.np?' trophy guide':' achievement guide'))}`;
   const pp=g.guide&&g.guide.url?`${g.guide.url}#:~:text=${qq(en)}`:`https://www.powerpyx.com/?s=${qq(tt+' trophy guide')}`;
   const dlc=!isBase(x)?(g.groups.find(r=>r.id===x.group)||{}).name:null;
+  if(veiled(g,x)){ // ancora segreto: niente nome, descrizione, note o guide, che lo svelerebbero
+    $('#trBody').innerHTML=`<i class="grab"></i>
+  <div class="trh">${cup(x.type,'cupl')}<div><span class="tags"><em>${TY[x.type]}</em><em>Segreto</em></span><h2>Trofeo segreto</h2></div></div>
+  <div class="box svbox"><h3>Vuoi scoprirlo?</h3><p class="hint">Nome e descrizione sono coperti per non rovinarti la storia.${x.rate!=null?` Lo ha ottenuto il <b>${fmtRate(x.rate)}%</b> dei giocatori.`:''}</p>
+  ${x.miss?'<p class="hint" style="color:var(--err);font-weight:700">Attenzione: è mancabile. Conviene scoprirlo per non perderlo.</p>':''}<button class="btn" data-a="svela" data-t="${esc(x.id)}">${ic('lock')}Sblocca</button></div>
+  <button class="btn ghost" data-a="trclose">Chiudi</button>`;$('#trSheet').hidden=false;return;
+  }
   $('#trBody').innerHTML=`<i class="grab"></i>
   <div class="trh">${img(x.icon)?`<img src="${img(x.icon)}" alt="">`:`${cup(x.type,'cupl')}`}<div><span class="tags"><em>${TY[x.type]}</em>${x.hidden?'<em>Segreto</em>':''}${dlc!=null?`<em>DLC${dlc?' · '+esc(dlc):''}</em>`:''}</span><h2>${esc(x.name)}</h2>${x.nameEn&&x.nameEn!==x.name?`<small class="hint">${esc(x.nameEn)}</small>`:''}</div></div>
   <div class="box"><h3>Come si ottiene</h3><p style="margin:0;font-size:17px">${x.desc?esc(x.desc):'Nessuna descrizione.'}</p>
