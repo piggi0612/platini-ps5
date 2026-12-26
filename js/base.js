@@ -118,11 +118,16 @@ function cleanTnotes(o){
   for(const [k,v] of Object.entries(o).slice(0,500)){if(!v||!String(v.t||'').trim())continue;out[String(k).slice(0,12)]={t:String(v.t).slice(0,2000),v:['amici','tutti'].includes(v.v)?v.v:'io',...(v.m?{m:1}:{})}}
   return out;
 }
+function cleanWhen(o){
+  const out={};if(!o||typeof o!=='object')return out;
+  for(const [k,v] of Object.entries(o).slice(0,300)){if(!v||typeof v!=='object')continue;const e={};for(const n of ['a','c','m','e','f','n'])if(+v[n]>0)e[n]=+v[n];if(v.z)e.z=String(v.z).slice(0,40);out[String(k).slice(0,12)]=e}
+  return out;
+}
 function cleanRmap(r){
   if(!r||typeof r!=='object'||!Array.isArray(r.steps))return null;
   const P=r.prefs||{};
-  return {saved:+r.saved||Date.now(),prefs:{style:String(P.style||'story'),miss:String(P.miss||'first'),online:String(P.online||'first'),dlc:!!P.dlc},
-    steps:r.steps.slice(0,20).map(x=>({key:String(x&&x.key||'other').slice(0,12),ids:(Array.isArray(x&&x.ids)?x.ids:[]).slice(0,400).map(String)}))};
+  return {v:+r.v||0,saved:+r.saved||Date.now(),prefs:{style:String(P.style||'story'),miss:String(P.miss||'first'),online:String(P.online||'first'),dlc:!!P.dlc},
+    steps:r.steps.slice(0,20).map(x=>({key:String(x&&x.key||'other').slice(0,12),...(x&&x.n?{n:String(x.n).slice(0,48)}:{}),ids:(Array.isArray(x&&x.ids)?x.ids:[]).slice(0,400).map(String)}))};
 }
 function norm(g,id){
   // difficoltà e ore valgono solo se calcolate dall'app (rarità, guida o catalogo)
@@ -295,7 +300,7 @@ async function loadAllInBackground(){
 }
 
 /* ---------- trofei mancabili dalla guida PowerPyx ---------- */
-const guideBusy=new Set(),GUIDE_V=2;
+const guideBusy=new Set(),GUIDE_V=3;
 const guideOld=g=>!g.guide||g.guide.v!==GUIDE_V;
 async function syncGuide(g){
   if(!g.np||guideBusy.has(g.id))return;
@@ -305,7 +310,7 @@ async function syncGuide(g){
     const r=await api(`/api/guide?np=${encodeURIComponent(g.np)}&svc=${g.svc}`);
     const g2=games[g.id];if(!g2||!psn||psn.accountId!==acc){guideBusy.delete(g.id);return}
     if(r.hours){const h=wishHours(r.hours);if(h){g2.hours=h;g2.hoursSrc='guide'}}
-    g2.guide={pdiff:r.difficulty??null,found:!!r.found,title:String(r.title||''),url:/^https:\/\//.test(r.url||'')?r.url:null,count:typeof r.missableCount==='number'?r.missableCount:null,note:String(r.missableNote||''),hours:r.hours?String(r.hours):null,ids:(r.missable||[]).map(String),checked:Date.now(),v:GUIDE_V};
+    g2.guide={pdiff:r.difficulty??null,found:!!r.found,title:String(r.title||''),url:/^https:\/\//.test(r.url||'')?r.url:null,count:typeof r.missableCount==='number'?r.missableCount:null,note:String(r.missableNote||''),hours:r.hours?String(r.hours):null,ids:(r.missable||[]).map(String),when:cleanWhen(r.when),checked:Date.now(),v:GUIDE_V};
     g2.trophies.forEach(x=>{if(!x.mu)x.miss=false});
     if(r.found){
       const ids=new Set(g2.guide.ids);
