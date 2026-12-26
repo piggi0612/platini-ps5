@@ -200,7 +200,7 @@ code{overflow-wrap:anywhere;background:var(--card2);padding:1px 6px;border-radiu
 .sh{background:linear-gradient(180deg,var(--k43),var(--k2));border:1px solid var(--line);border-bottom:0;border-radius:26px 26px 0 0;padding:20px 16px calc(20px + var(--safe-b));display:grid;gap:12px;max-width:640px;width:100%;margin:0 auto;max-height:92vh;max-height:92dvh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .sh h2{font-size:30px}
 .sh label{display:grid;gap:6px;font-weight:600;font-size:15px}
-.grab{width:40px;height:5px;border-radius:9px;background:#ffffff33;justify-self:center;margin-top:-8px}
+.grab{width:40px;height:5px;border-radius:9px;background:#ffffff33;justify-self:center;margin-top:-8px;position:relative;cursor:pointer}.grab::after{content:'';position:absolute;inset:-14px -120px}
 .sug{display:grid;margin-top:-6px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;max-height:300px;overflow-y:auto}
 .sug button{text-align:left;min-height:46px;padding:10px 14px;border-bottom:1px solid var(--line);font-weight:600}
 .sug button:last-child{border-bottom:0}
@@ -373,6 +373,7 @@ html[data-theme=light] .wopt,html[data-theme=light] .wc{background:#fff}html[dat
 html[data-theme=light] .sgd{color:#334}
 .objd{display:grid;grid-template-columns:1fr 1fr;gap:8px}.objd div{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:2px}.objd b{font:700 28px/1 "Saira Condensed",sans-serif}.objd span{font-size:12px;color:var(--mut)}
 .vis{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.vis span{font-size:13px;color:var(--mut);margin-right:2px}
+.pub{display:grid;gap:10px;margin-top:10px}.pub .hint{margin:0}.pub .vis{margin:0}.pub .btn[disabled]{opacity:.45}.pon{color:var(--ok)}.perr{color:var(--err);font-weight:600}
 .vis button{min-height:36px;padding:0 12px;border-radius:999px;background:var(--bg2);border:1px solid var(--line);font-weight:700;font-size:13px;color:var(--mut)}
 .vis button[aria-pressed=true]{background:#fff;color:var(--k1);border-color:#fff}
 .cnotes .cn{border-top:1px solid #ffffff12;padding-top:10px;margin-top:10px;display:grid;gap:6px}.cnotes .cn:first-of-type{border-top:0;margin-top:0;padding-top:0}
