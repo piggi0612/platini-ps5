@@ -166,6 +166,9 @@ document.addEventListener('click',async e=>{
   else if(a==='poff')disablePush();
   else if(a==='ptest'){try{await api('/api/push?action=test',{method:'POST'});b.textContent='Inviata ✓'}catch(err){alert(err.message)}}
   else if(a==='install'){if(installEv){installEv.prompt();installEv=null;renderProf()}}
+  else if(a==='svela'||a==='svelatutti'){const gg=games[b.closest('.ncb')?b.closest('.ncb').dataset.id:open];if(gg)svela(gg,a==='svela'?[b.dataset.t]:gg.trophies.filter(x=>veiled(gg,x)).map(x=>x.id),b)}
+  else if(a==='introset'){try{v==='no'?localStorage.setItem('platini-intro','no'):localStorage.removeItem('platini-intro')}catch(err){}renderProf()}
+  else if(a==='introplay'){document.documentElement.dataset.intro='1';introPlay()}
   else if(a==='theme'){try{localStorage.setItem(LTH,v)}catch(err){}applyTheme();renderProf()}
   else if(a==='wrapped')makeWrapped();
   else if(a==='wshare'){try{await navigator.share({files:[window.__wfile],title:'I miei platini',text:'I miei trofei su Phantom Trophy 🏆'})}catch(err){}}

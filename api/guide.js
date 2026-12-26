@@ -214,7 +214,7 @@ export default async function handler(req, res) {
   }
   if (!/^NPWR\d{5}_\d{2}$/.test(np)) return send(res, 400, { error: "bad_game", message: "Gioco non valido." });
   const debug = req.query.debug === "1";
-  const key = "guide4:" + np;
+  const key = "guide5:" + np;
   try {
     const hit = debug ? null : await readGuide(key);
     if (hit) return send(res, 200, hit, 86400);
