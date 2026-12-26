@@ -12,7 +12,7 @@ import crypto from "node:crypto";
 import { getUserTrophiesEarnedForTitle } from "psn-api";
 import { send, fail, PsnError, getAuth, psnOk, LANG } from "../lib/psn.js";
 import { cmd, pipe, getJSON, mgetJSON } from "../lib/db.js";
-import { requireUser, publicStats, nameKey, psnOf } from "../lib/session.js";
+import { requireUser, publicStats, nameOnly, nameKey, psnOf } from "../lib/session.js";
 import { readList, versions, catKey } from "../lib/catalog.js";
 import { playOf } from "../lib/h-playtime.js";
 import { notify } from "../lib/notify.js";
@@ -25,9 +25,10 @@ const hashObj = (raw) => {
   return o;
 };
 
-async function statsList(ids) {
+/** Con `open` si vedono i numeri anche dei profili privati: solo per gli amici e per sé stessi. */
+async function statsList(ids, open = false) {
   const st = await mgetJSON(ids.map((id) => "stats:" + id));
-  return ids.map((id, i) => publicStats(st[i]) || { accountId: id, onlineId: "?", plat: 0, total: 0, points: 0 });
+  return ids.map((id, i) => (st[i] && st[i].priv && !open ? nameOnly(st[i]) : publicStats(st[i])) || { accountId: id, onlineId: "?", plat: 0, total: 0, points: 0 });
 }
 
 export default async function handler(req, res) {
@@ -59,7 +60,7 @@ export default async function handler(req, res) {
         U = hashObj(unread);
       const fids = Object.keys(F);
       const lasts = fids.length ? await pipe(fids.map((id) => ["LRANGE", chatKey(me, id), -1, -1])) : [];
-      const friends = (await statsList(fids)).map((s, i) => {
+      const friends = (await statsList(fids, true)).map((s, i) => {
         const meta = parse(F[fids[i]]) || {};
         const last = parse((lasts[i] || [])[0]);
         return { ...s, since: meta.since, via: meta.via || (meta.psn ? "psn" : ""), unread: +U[fids[i]] || 0, last: last ? { text: last.text.slice(0, 80), at: last.at, mine: last.by === me } : null };
@@ -103,6 +104,9 @@ export default async function handler(req, res) {
       if (!okId(id)) throw new PsnError("bad", "Utente non valido.", 400);
       const [st, pw, fr, rin, rout] = await Promise.all([getJSON("stats:" + id), cmd("EXISTS", "pw:" + id), cmd("HGET", "fr:" + me, id), cmd("HGET", "freq:" + me, id), cmd("HGET", "fout:" + me, id)]);
       if (!st || !+pw || st.ban) throw new PsnError("not_found", "Questo utente non è registrato sul sito.", 404);
+      const rel = id === me ? "me" : fr ? "friend" : rin ? "in" : rout ? "out" : "none";
+      // profilo privato: chi non è suo amico vede solo nome e foto
+      if (st.priv && rel !== "me" && rel !== "friend") return send(res, 200, { user: nameOnly(st), priv: true, links: {}, badges: [], plats: [], platCount: 0, inProgress: [], friends: null, rel });
       const plats = Object.entries(st.titles || {})
         .filter(([, t]) => t[2])
         .map(([np, t]) => ({ np, name: t[0], date: t[3], icon: /^https:\/\//.test(t[4] || "") ? t[4] : "" }))
@@ -113,9 +117,8 @@ export default async function handler(req, res) {
         .sort((a, b) => String(b[3]).localeCompare(String(a[3])))
         .slice(0, 6)
         .map((t) => ({ np: t[5], name: t[0], progress: t[1], icon: /^https:\/\//.test(t[4] || "") ? t[4] : "" }));
-      const rel = id === me ? "me" : fr ? "friend" : rin ? "in" : rout ? "out" : "none";
       const nfr = await cmd("HLEN", "fr:" + id);
-      return send(res, 200, { user: publicStats(st), links: st.links || {}, badges: st.badges || [], plats: plats.slice(0, 60), platCount: plats.length, inProgress, friends: +nfr || 0, rel });
+      return send(res, 200, { user: publicStats(st), links: st.links || {}, badges: st.badges || [], priv: !!st.priv, plats: plats.slice(0, 60), platCount: plats.length, inProgress, friends: +nfr || 0, rel });
     }
 
     if (action === "game") {
@@ -124,6 +127,7 @@ export default async function handler(req, res) {
       if (!okId(id) || !/^NPWR\d{5}_\d{2}$/.test(np)) throw new PsnError("bad", "Gioco non valido.", 400);
       await rateLimit("fgame:" + me, 120, 3600, "Hai aperto troppi giochi: riprova tra un po'.");
       const [st, pw, owner, friend] = await Promise.all([getJSON("stats:" + id), cmd("EXISTS", "pw:" + id), getJSON("puser:" + id), id === me ? true : areFriends(me, id)]);
+      if (st && st.priv && !friend) throw new PsnError("private_profile", "Questo profilo è privato: i giochi li vedono solo i suoi amici.", 403);
       const t = st && !st.ban && +pw && Object.hasOwn(st.titles || {}, np) ? st.titles[np] : null;
       if (!t) throw new PsnError("not_found", "Questo gioco non è più nel suo profilo.", 404);
       const ver = (await versions(catKey(t[0]))).find((v) => v[0] === np);
@@ -175,7 +179,7 @@ export default async function handler(req, res) {
       if (q.length < 3) return send(res, 200, { results: [] });
       const id = String((await cmd("GET", nameKey(q))) || "");
       if (!okId(id) || !+(await cmd("EXISTS", "pw:" + id))) return send(res, 200, { results: [] });
-      return send(res, 200, { results: await statsList([id]) });
+      return send(res, 200, { results: await statsList([id], id === me || (await areFriends(me, id))) });
     }
 
     if (action === "chat") {
@@ -183,7 +187,7 @@ export default async function handler(req, res) {
       if (!okId(id) || !(await areFriends(me, id))) throw new PsnError("not_friend", "Potete scrivervi solo se siete amici.", 403);
       const raw = (await cmd("LRANGE", chatKey(me, id), -150, -1)) || [];
       await cmd("HDEL", "unread:" + me, id);
-      const [other] = await statsList([id]);
+      const [other] = await statsList([id], true);
       return send(res, 200, {
         friend: other,
         messages: raw.map(parse).filter(Boolean).map((m) => ({ id: m.id, text: m.text, at: m.at, mine: m.by === me })),
