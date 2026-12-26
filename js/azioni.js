@@ -160,6 +160,7 @@ document.addEventListener('click',async e=>{
   else if(a==='ugf'){uprof.game.f=v;renderUser()}
   else if(a==='ugsave')ugSave();
   else if(a==='hrs')setHours(v);
+  else if(a==='pvis')setPriv(v);
   else if(a==='freq')relAction('request',v);
   else if(a==='facc')relAction('accept',v);
   else if(a==='fdec')relAction('decline',v);

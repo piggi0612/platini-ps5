@@ -177,7 +177,7 @@ function setMenu(){
 const SETV={
   account:()=>`<div class="box"><h3>Foto e nome</h3><div class="row"><button class="btn ghost sm" data-a="pic">${auth.user.pic?'Cambia foto':'Scegli una foto'}</button><button class="btn ghost sm" data-a="rename">Cambia nome</button></div>${auth.user.pic?'<button data-a="picdel" class="hint" style="padding:6px 0;text-decoration:underline">Togli la foto</button>':''}
     <p class="hint">Note, priorità e mancabili sono salvati online: li ritrovi su ogni dispositivo dove entri.</p></div>
-    ${hoursBox()}<div class="box"><h3>Cancella account</h3><p class="hint">Cancella il tuo account e tutti i dati salvati sul sito. Non si può annullare.</p><button class="btn danger" data-a="delacc">Cancella account</button></div>`,
+    ${profBox()}${hoursBox()}<div class="box"><h3>Cancella account</h3><p class="hint">Cancella il tuo account e tutti i dati salvati sul sito. Non si può annullare.</p><button class="btn danger" data-a="delacc">Cancella account</button></div>`,
   collegati:()=>accountsBox(),
   aspetto:()=>themeBox()+introBox(),
   notifiche:()=>notifBox(),
