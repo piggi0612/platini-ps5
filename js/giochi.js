@@ -150,7 +150,7 @@ function renderDet(){
     let T=g.trophies;if(tf==='mancanti')T=T.filter(x=>!x.done);if(tf==='mancabili')T=T.filter(x=>x.miss);if(tf==='dlc')T=T.filter(x=>!isBase(x));
     if(tsort!=='gioco'){T=[...T].sort((a,b)=>tsort==='rari'?(a.rate??101)-(b.rate??101):(b.rate??-1)-(a.rate??-1))}
     const hasDlc=g.trophies.some(x=>!isBase(x)),hasRate=g.trophies.some(x=>x.rate!=null);
-    body=gb+`<div class="chips">${[['tutti','Tutti'],['mancanti','Mancanti'],['mancabili','Mancabili'],...(hasDlc?[['dlc','Solo DLC']]:[])].map(([k,v])=>`<button class="chip" aria-pressed="${tf===k}" data-a="tf" data-v="${k}">${v}</button>`).join('')}</div>${(n=>n>1?`<button class="btn ghost svall" data-a="svelatutti">${ic('lock')}Sblocca tutti i ${n} trofei segreti</button>`:'')(g.trophies.filter(x=>veiled(g,x)).length)}
+    body=gb+`<div class="chips">${[['tutti','Tutti'],['mancanti','Da prendere'],['mancabili','Mancabili'],...(hasDlc?[['dlc','Solo DLC']]:[])].map(([k,v])=>`<button class="chip" aria-pressed="${tf===k}" data-a="tf" data-v="${k}">${v}</button>`).join('')}</div>${(n=>n>1?`<button class="btn ghost svall" data-a="svelatutti">${ic('lock')}Sblocca tutti i ${n} trofei segreti</button>`:'')(g.trophies.filter(x=>veiled(g,x)).length)}
     ${hasRate?`<label class="tsort">Ordina<select id="tsort"><option value="gioco"${tsort==='gioco'?' selected':''}>Ordine del gioco</option><option value="rari"${tsort==='rari'?' selected':''}>Più rari prima</option><option value="facili"${tsort==='facili'?' selected':''}>Più facili prima</option></select></label>`:''}
     ${g.np&&g.trophies.length?guideBox(g):''}
     ${trophySections(g,T,st)}`;

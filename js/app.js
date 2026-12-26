@@ -37,7 +37,7 @@ const NCATS={sfide:'Sfide: nuove sfide, sorpassi, vincitori, scadenze',commenti:
 function notifBox(){
   if(!auth)return '';
   const P=pushState.prefs;
-  const how=isIOS&&!standalone()?`<div class="tip"><b>Su iPhone:</b><ol class="steps"><li>Apri il sito in <b>Safari</b></li><li>Tocca <b>Condividi</b> (il quadrato con la freccia)</li><li>Scegli <b>Aggiungi alla schermata Home</b></li><li>Apri Phantom Trophy dall'icona e torna qui per attivare le notifiche</li></ol></div>`:'';
+  const how=isIOS&&!standalone()?`<div class="tip"><b>Su iPhone:</b><ol class="steps"><li>Apri il sito in <b>Safari</b> ed entra con il tuo account: così l'app si apre già collegata</li><li>Tocca <b>Condividi</b> (il quadrato con la freccia)</li><li>Scegli <b>Aggiungi alla schermata Home</b></li><li>Apri Phantom Trophy dall'icona e torna qui per attivare le notifiche</li></ol></div>`:'';
   return `<div class="box"><h3>Notifiche</h3>
   ${how||(pushState.on?`<p class="hint">Attive su questo dispositivo.</p><div class="row"><button class="btn ghost sm" data-a="ptest">Manda una prova</button><button class="btn ghost sm" data-a="poff">Disattiva qui</button></div>`:`<p class="hint">Ricevi un avviso quando un amico ti supera, ti scrive o ti chiede l'amicizia.</p><button class="btn" data-a="pon">${ic('bell')}Attiva le notifiche</button>`)}
   ${P?`<div class="opt">${Object.entries(NCATS).map(([k,v])=>`<label><input type="checkbox" data-np="${k}"${P[k]?' checked':''}><span>${v}</span></label>`).join('')}</div>`:''}</div>`;
@@ -49,7 +49,7 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e
 function installBox(){
   if(standalone())return '';
   if(installEv)return `<div class="box"><h3>Installa l'app</h3><p class="hint">Icona sulla schermata Home, a schermo intero e anche senza internet.</p><button class="btn" data-a="install">${ic('down')}Installa Phantom Trophy</button></div>`;
-  if(isIOS)return `<div class="box"><h3>Installa l'app sull'iPhone</h3><p class="hint">Icona sulla Home, schermo intero, notifiche e funziona anche senza internet:</p><ol class="steps"><li>Apri il sito in <b>Safari</b></li><li>Tocca <b>Condividi</b> (il quadrato con la freccia in su)</li><li>Scegli <b>Aggiungi alla schermata Home</b> e poi <b>Aggiungi</b></li></ol></div>`;
+  if(isIOS)return `<div class="box"><h3>Installa l'app sull'iPhone</h3><p class="hint">Icona sulla Home, schermo intero, notifiche e funziona anche senza internet:</p><ol class="steps"><li>Apri il sito in <b>Safari</b> ed entra con il tuo account: così l'app si apre già collegata</li><li>Tocca <b>Condividi</b> (il quadrato con la freccia in su)</li><li>Scegli <b>Aggiungi alla schermata Home</b> e poi <b>Aggiungi</b></li></ol></div>`;
   return '';
 }
 
@@ -81,7 +81,14 @@ function applyTheme(){
 window.matchMedia('(prefers-color-scheme: light)').addEventListener('change',applyTheme);
 // animazione di apertura (il disegno è in index.html e app.css): si può spegnere o rivedere
 const introOn=()=>{try{return localStorage.getItem('platini-intro')!=='no'}catch(e){return true}};
-const introBox=()=>`<div class="box"><h3>Animazione di apertura</h3><p class="hint">Il fantasma esce dal logo quando apri l'app. Per saltarla basta un tocco.</p><div class="seg3">${[['si','Attiva'],['no','Spenta']].map(([k,l])=>`<button aria-pressed="${introOn()===(k==='si')}" data-a="introset" data-v="${k}">${l}</button>`).join('')}</div><button class="btn ghost sm" data-a="introplay" style="margin-top:10px">Rivedila</button></div>`;
+// dall'icona sulla Home l'app spesso non si ricarica: quando ci rientri dopo un po' l'animazione parte lo stesso
+let introHid=0;
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){introHid=Date.now();return}
+  if(standalone()&&introHid&&Date.now()-introHid>30000&&introOn()&&!matchMedia('(prefers-reduced-motion:reduce)').matches&&!document.documentElement.dataset.intro){document.documentElement.dataset.intro='1';introPlay()}
+  introHid=0;
+});
+const introBox=()=>`<div class="box"><h3>Animazione di apertura</h3><p class="hint">Il fantasma esce dal logo ogni volta che apri l'app. Per saltarla basta un tocco.</p><div class="seg3">${[['si','Attiva'],['no','Spenta']].map(([k,l])=>`<button aria-pressed="${introOn()===(k==='si')}" data-a="introset" data-v="${k}">${l}</button>`).join('')}</div><button class="btn ghost sm" data-a="introplay" style="margin-top:10px">Rivedila</button></div>`;
 function themeBox(){const t=theme();return `<div class="box"><h3>Stile</h3>${colorPick()}</div><div class="box"><h3>Tema</h3><div class="seg3">${[['scuro','Scuro'],['chiaro','Chiaro'],['auto','Automatico']].map(([k,v])=>`<button data-a="theme" data-v="${k}" aria-pressed="${t===k}">${v}</button>`).join('')}</div></div>`}
 
 /* ---------- link dalle notifiche ---------- */
