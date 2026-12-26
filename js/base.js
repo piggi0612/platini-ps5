@@ -133,7 +133,7 @@ function norm(g,id){
   // difficoltà e ore valgono solo se calcolate dall'app (rarità, guida o catalogo)
   const o=norm0(g,id);
   if(!o.hoursSrc)o.hours=0;
-  if(!o.diffSrc){o.diff=0;if(o.trophies.length)autoDiff(o)}
+  if(o.trophies.length||o.guide)autoDiff(o);else if(!o.diffSrc)o.diff=0;
   return o;
 }
 function norm0(g,id){
@@ -309,15 +309,18 @@ async function resumeLogin(){
 function logoutLocal(){adm=null;document.cookie='pt_in=; Max-Age=0; Path=/; Secure; SameSite=Lax';clearTimeout(pushT);dirty.clear();auth=null;saveAuth();if(psn||ownerId)switchProfile(null);soc={seg:'tutti',board:null,boardErr:'',groups:null,group:null,gcode:null,err:'',leaveAsk:false}}
 
 /* ---------- difficoltà automatica ---------- */
-const DIFF_SCALE=[[50,1],[30,2],[20,3],[12,4],[8,5],[5,6],[3,7],[1.5,8],[0.5,9],[0,10]];
+// quanto è duro il gioco: { v: voto 1-10, src } dalla guida, altrimenti dal catalogo dell'app, altrimenti stimato
+function hardOf(g){
+  const G=g.guide||{},p=+(G.pdiff??G.difficulty)||0;if(p)return {v:p,src:'guide'};
+  const c=catFind(g.title)||catFind(ytGame(g));if(c&&c.s)return {v:c.s,src:'cat',h:c.h};
+  const e=g.trophies.length?guessHard(g.trophies):0;return e?{v:e,src:'stima'}:null;
+}
 function autoDiff(g){
   const rates=g.trophies.map(x=>x.rate).filter(r=>typeof r==='number'&&!isNaN(r));
-  if(!rates.length)return;
-  const plat=g.trophies.find(x=>x.type==='platino'&&typeof x.rate==='number');
-  const rate=plat?plat.rate:Math.min(...base(g).map(x=>x.rate).filter(r=>typeof r==='number'),...rates);
-  g.diffRate=rate;
-  g.diffSrc='rarity';
-  g.diff=(DIFF_SCALE.find(([min])=>rate>=min)||[0,10])[1];
+  if(rates.length){const plat=g.trophies.find(x=>x.type==='platino'&&typeof x.rate==='number');g.diffRate=plat?plat.rate:Math.min(...base(g).map(x=>x.rate).filter(r=>typeof r==='number'),...rates)}
+  const k=hardOf(g);if(!k){g.diff=0;g.diffSrc='';return}
+  if(k.src==='cat'&&!g.hours&&k.h){g.hours=k.h;g.hoursSrc='cat'}
+  g.diff=diffOf(k.v,g.hours);g.diffSrc=k.src;
 }
 let bgRunning=false;
 async function loadAllInBackground(){
@@ -334,7 +337,7 @@ async function loadAllInBackground(){
 }
 
 /* ---------- trofei mancabili dalla guida PowerPyx ---------- */
-const guideBusy=new Set(),guideTry={},GUIDE_V=8; // guideTry: ultimo tentativo, per non richiederla di continuo se non risponde
+const guideBusy=new Set(),guideTry={},GUIDE_V=9; // guideTry: ultimo tentativo, per non richiederla di continuo se non risponde
 const guideOld=g=>!g.guide||g.guide.v!==GUIDE_V;
 const srcName=G=>/knoef\.info/.test((G&&G.url)||'')?'knoef.info':'PowerPyx';
 async function syncGuide(g){
@@ -353,7 +356,7 @@ async function syncGuide(g){
       g2.trophies.forEach(x=>{if(!x.mu&&ids.has(String(x.id)))x.miss=true});
       if(g2.guide.url&&!g2.links.some(l=>l.url===g2.guide.url))g2.links.push({id:nid(),name:'Guida ai trofei '+srcName(g2.guide),url:g2.guide.url});
     }
-    save();
+    autoDiff(g2);save();
   }catch(e){}
   guideBusy.delete(g.id);
 }
@@ -454,7 +457,7 @@ async function syncCat(g,force){
       g2.groups=(r.groups||[]).map(x=>({id:String(x.id),name:String(x.name||''),icon:String(x.icon||'')}));
       g2.cat={src:r.src,id:r.id,platform:r.platform};g2.catNo=0;g2.cdone=null;g2.cmiss=null;g2.cmu=null;
       if(r.guide)g2.guide={...(g2.guide||{}),found:true,url:/^https:\/\//.test(r.guide.url||'')?r.guide.url:'',title:String(r.guide.title||''),when:cleanWhen(r.guide.when)};
-      if(!g2.diff)autoDiff(g2);
+      autoDiff(g2);
     }else g2.catNo=Date.now();
     save();delete loading[g.id];
   }catch(e){loading[g.id]={state:'err',msg:e.message}}
