@@ -115,7 +115,7 @@ const fmtDate=d=>new Date(d).toLocaleDateString('it-IT',{day:'numeric',month:'sh
 
 function cleanTnotes(o){
   const out={};if(!o||typeof o!=='object')return out;
-  for(const [k,v] of Object.entries(o).slice(0,500)){if(!v||!String(v.t||'').trim())continue;out[String(k).slice(0,12)]={t:String(v.t).slice(0,2000),v:['amici','tutti'].includes(v.v)?v.v:'io'}}
+  for(const [k,v] of Object.entries(o).slice(0,500)){if(!v||!String(v.t||'').trim())continue;out[String(k).slice(0,12)]={t:String(v.t).slice(0,2000),v:['amici','tutti'].includes(v.v)?v.v:'io',...(v.m?{m:1}:{})}}
   return out;
 }
 function cleanRmap(r){
@@ -132,7 +132,7 @@ function norm(g,id){
   return o;
 }
 function norm0(g,id){
-  return {id,title:String(g.title||'Senza titolo'),status:ST[g.status]?g.status:'dafare',statusSet:!!g.statusSet,diffSet:false,diffRate:g.diffRate==null?null:+g.diffRate,diff:Math.min(10,Math.max(0,Math.round(+g.diff||0))),hours:Math.max(0,+g.hours||0),played:Math.max(0,+g.played||0),prio:PR[g.prio]?+g.prio:2,online:!!g.online,notes:String(g.notes||''),nvis:['amici','tutti'].includes(g.nvis)?g.nvis:'io',tnotes:cleanTnotes(g.tnotes),diffSrc:String(g.diffSrc||''),hoursSrc:String(g.hoursSrc||''),
+  return {id,title:String(g.title||'Senza titolo'),status:ST[g.status]?g.status:'dafare',statusSet:!!g.statusSet,diffSet:false,diffRate:g.diffRate==null?null:+g.diffRate,diff:Math.min(10,Math.max(0,Math.round(+g.diff||0))),hours:Math.max(0,+g.hours||0),played:Math.max(0,+g.played||0),prio:PR[g.prio]?+g.prio:2,online:!!g.online,notes:String(g.notes||''),nvis:['amici','tutti'].includes(g.nvis)?g.nvis:'io',nmod:g.nmod?1:0,tnotes:cleanTnotes(g.tnotes),diffSrc:String(g.diffSrc||''),hoursSrc:String(g.hoursSrc||''),
     links:(Array.isArray(g.links)?g.links:[]).filter(l=>/^https:\/\//i.test(l&&l.url||'')).map(l=>({id:String(l.id||nid()),name:String(l.name||''),url:String(l.url)})),
     trophies:(Array.isArray(g.trophies)?g.trophies:[]).map(x=>({id:String(x.id??nid()),name:String(x.name||'Trofeo'),nameEn:String(x.nameEn||''),desc:String(x.desc||''),type:TY[x.type]?x.type:'bronzo',miss:!!x.miss,mu:!!x.mu,done:!!x.done,date:x.date||null,rate:x.rate==null?null:+x.rate,hidden:!!x.hidden,group:String(x.group||'default'),icon:String(x.icon||'')})),
     np:/^(st|xb|ra):/.test(id)?null:g.np||null,svc:g.svc==='trophy'?'trophy':'trophy2',icon:String(g.icon||''),platform:String(g.platform||''),progress:+g.progress||0,defined:g.defined||null,earned:g.earned||null,psnUpdated:g.psnUpdated||null,tUpdated:g.tUpdated||null,xe:g.xe&&typeof g.xe==='object'?g.xe:null,
@@ -223,7 +223,7 @@ function overlay(g){
   if(!g.np&&g.cat)return {...g,trophies:[],groups:[],guide:null,cdone:g.trophies.length?g.trophies.filter(x=>x.done).map(x=>x.id):g.cdone,
     cmiss:g.trophies.length?g.trophies.filter(x=>x.miss).map(x=>x.id):g.cmiss,cmu:g.trophies.length?g.trophies.filter(x=>x.mu).map(x=>x.id):g.cmu};
   if(!g.np)return {...g,trophies:g.trophies,guide:null};
-  return {np:g.np,title:g.title,status:g.status,statusSet:g.statusSet,diff:g.diff,diffSet:g.diffSet,hours:g.hours,played:g.played,prio:g.prio,online:g.online,notes:g.notes,nvis:g.nvis,tnotes:g.tnotes,links:g.links,rmap:g.rmap||null,
+  return {np:g.np,title:g.title,status:g.status,statusSet:g.statusSet,diff:g.diff,diffSet:g.diffSet,hours:g.hours,played:g.played,prio:g.prio,online:g.online,notes:g.notes,nvis:g.nvis,nmod:g.nmod?1:0,tnotes:g.tnotes,links:g.links,rmap:g.rmap||null,
     cmiss:g.trophies.length?g.trophies.filter(x=>x.miss).map(x=>x.id):(g.cmiss||[]),cmu:g.trophies.length?g.trophies.filter(x=>x.mu).map(x=>x.id):(g.cmu||[]),updated:g.updated};
 }
 async function pushCloud(){
@@ -245,7 +245,7 @@ async function pullCloud(){
       const ext=!id.startsWith('np:'); // Steam, Xbox e Retro: la copia online ha già tutto il gioco
       if(ext&&!cur){games[id]=norm(o,id);n++;continue}
       const g=cur||norm({np:id.slice(3),title:o.title},id);
-      Object.assign(g,{title:o.title||g.title,status:ST[o.status]?o.status:g.status,statusSet:!!o.statusSet,played:+o.played||0,prio:PR[o.prio]?+o.prio:2,online:!!o.online,notes:String(o.notes||''),nvis:['amici','tutti'].includes(o.nvis)?o.nvis:'io',tnotes:cleanTnotes(o.tnotes),links:Array.isArray(o.links)?o.links:[],rmap:cleanRmap(o.rmap),updated:+o.updated||0});
+      Object.assign(g,{title:o.title||g.title,status:ST[o.status]?o.status:g.status,statusSet:!!o.statusSet,played:+o.played||0,prio:PR[o.prio]?+o.prio:2,online:!!o.online,notes:String(o.notes||''),nvis:['amici','tutti'].includes(o.nvis)?o.nvis:'io',nmod:o.nmod?1:0,tnotes:cleanTnotes(o.tnotes),links:Array.isArray(o.links)?o.links:[],rmap:cleanRmap(o.rmap),updated:+o.updated||0});
       const pick=(k,f)=>new Set((o[k]||(ext&&Array.isArray(o.trophies)?o.trophies.filter(x=>x&&x[f]).map(x=>x.id):[])).map(String));
       const ms=pick('cmiss','miss'),mu=pick('cmu','mu');
       if(g.trophies.length)g.trophies.forEach(x=>{if(mu.has(x.id)){x.mu=true;x.miss=ms.has(x.id)}else if(ms.has(x.id))x.miss=true});
@@ -332,6 +332,12 @@ function ptOf(g){
   for(const k in ptMap.g)if(k.length>3&&(k.startsWith(a)||a.startsWith(k))&&(!best||ptMap.g[k].s>best.s))best=ptMap.g[k];
   return best;
 }
+// ultima volta che ci hai giocato: vale la più recente tra l'ultima partita e l'ultimo trofeo.
+// Per le ore basta un nome simile, qui no: deve essere lo stesso, altrimenti un gioco prenderebbe la data di un altro della serie.
+function lastPlay(g){
+  const o=!extOf(g)&&ptMap&&ptMap.g&&ptMap.g[ptClean(g.title).replace(/^(di|per|of) /,'')];
+  return Math.max(o?o.r||Date.parse(o.l)||0:0,Date.parse(g.psnUpdated||'')||0)||+g.created||0;
+}
 function playedH(g){const p=ptOf(g);return p?Math.round(p.s/3600):(g.played||0)}
 function fmtDur(s){const h=Math.floor(s/3600),m=Math.round(s%3600/60);return h?`${h} h${m?` ${m} min`:''}`:`${m} min`}
 async function syncPlaytime(){
@@ -340,7 +346,7 @@ async function syncPlaytime(){
     const r=await api('/api/titles?action=playtime');
     if(ptKey()!==k)return;
     const g={};
-    for(const x of r.games||[])for(const n of [x.name,x.lname,x.concept]){const c=ptClean(n);if(!c)continue;const o=g[c];if(!o||x.secs>o.s)g[c]={s:x.secs,n:x.plays,f:x.first,l:x.last}}
+    for(const x of r.games||[])for(const n of [x.name,x.lname,x.concept]){const c=ptClean(n);if(!c)continue;const o=g[c];const r=Math.max(o&&o.r||0,Date.parse(x.last)||0);if(!o||x.secs>o.s)g[c]={s:x.secs,n:x.plays,f:x.first,l:x.last,r};else o.r=r}
     ptMap={at:Date.now(),g};ptErr='';try{localStorage.setItem(k,JSON.stringify(ptMap))}catch(e){}
   }catch(e){ptErr=e.message}
   render();
