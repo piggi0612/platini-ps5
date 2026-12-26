@@ -300,7 +300,7 @@ async function loadAllInBackground(){
 }
 
 /* ---------- trofei mancabili dalla guida PowerPyx ---------- */
-const guideBusy=new Set(),GUIDE_V=3;
+const guideBusy=new Set(),GUIDE_V=4;
 const guideOld=g=>!g.guide||g.guide.v!==GUIDE_V;
 async function syncGuide(g){
   if(!g.np||guideBusy.has(g.id))return;
@@ -310,6 +310,7 @@ async function syncGuide(g){
     const r=await api(`/api/guide?np=${encodeURIComponent(g.np)}&svc=${g.svc}`);
     const g2=games[g.id];if(!g2||!psn||psn.accountId!==acc){guideBusy.delete(g.id);return}
     if(r.hours){const h=wishHours(r.hours);if(h){g2.hours=h;g2.hoursSrc='guide'}}
+    else if(g2.hoursSrc==='guide'){g2.hours=0;g2.hoursSrc=''} // erano di una guida che non vale più
     g2.guide={pdiff:r.difficulty??null,found:!!r.found,title:String(r.title||''),url:/^https:\/\//.test(r.url||'')?r.url:null,count:typeof r.missableCount==='number'?r.missableCount:null,note:String(r.missableNote||''),hours:r.hours?String(r.hours):null,ids:(r.missable||[]).map(String),when:cleanWhen(r.when),checked:Date.now(),v:GUIDE_V};
     g2.trophies.forEach(x=>{if(!x.mu)x.miss=false});
     if(r.found){
