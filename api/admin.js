@@ -13,6 +13,7 @@ import { requireUser, isAdmin, psnOf, publicStats } from "../lib/session.js";
 import { parse, deletePost, cleanText } from "../lib/community.js";
 import { deleteAccount, suspendAccount, restoreAccount } from "../lib/account.js";
 import * as X from "../lib/ext.js";
+import { getVideo, removeVideo } from "../lib/video.js";
 
 const rid = (raw) => crypto.createHash("sha256").update(String(raw)).digest("hex").slice(0, 16);
 const pairs = (raw) => {
@@ -25,7 +26,7 @@ const okNp = (np) => /^(NPWR\d{5}_\d{2}|st:\d{1,10}|xb:\d{1,12}|ra:\d{1,10})$/.t
 const okId = (id) => /^\d{5,25}$/.test(String(id || ""));
 const loadReports = async () => ((await cmd("LRANGE", "reports", 0, 199)) || []).map((raw) => ({ raw, id: rid(raw), r: parse(raw) })).filter((x) => x.r);
 /** Dove punta una segnalazione: due segnalazioni con lo stesso bersaglio parlano dello stesso contenuto. */
-const target = (r) => (r.type === "forum" ? `f:${r.post}:${r.comment || ""}` : r.type === "note" ? `n:${r.np}:${r.tid || ""}:${r.author}` : "");
+const target = (r) => (r.type === "forum" ? `f:${r.post}:${r.comment || ""}` : r.type === "note" ? `n:${r.np}:${r.tid || ""}:${r.author}` : r.type === "video" ? `v:${r.np}:${r.tid}:${r.vid}` : "");
 
 /** Il contenuto segnalato com'è adesso; null se non c'è più. */
 async function content(r) {
@@ -35,6 +36,10 @@ async function content(r) {
     if (!r.comment) return { by: p.by, title: p.title, text: p.text, hidden: !!p.hidden };
     const c = parse(await cmd("HGET", "fpc:" + p.id, r.comment));
     return c && { by: c.by, title: p.title, text: c.text, hidden: !!c.hidden };
+  }
+  if (r.type === "video") {
+    const v = await getVideo(r.np, r.tid, r.vid);
+    return v && { by: v.by, title: "Video consigliato", text: `${v.t || "Senza titolo"} · ${v.c || ""}\nhttps://youtu.be/${r.vid}`, hidden: false };
   }
   if (r.type === "note" && okNp(r.np) && okId(r.author)) {
     const o = parse(await cmd("HGET", "gnotes:" + r.np, r.author)); // qui ci sono solo le note condivise
@@ -166,7 +171,8 @@ export default async function handler(req, res) {
           if (!o.g && !Object.keys(o.tr || {}).length) await pipe([["HDEL", "gnotes:" + r.np, r.author], ["SREM", "unotes:" + r.author, r.np]]);
           else await cmd("HSET", "gnotes:" + r.np, r.author, JSON.stringify(o));
         }
-      } else throw new PsnError("bad", "Qui non c'è un contenuto da cancellare.", 400);
+      } else if (r.type === "video") await removeVideo(r.np, r.tid, r.vid);
+      else throw new PsnError("bad", "Qui non c'è un contenuto da cancellare.", 400);
     }
     // tolto il contenuto, spariscono tutte le segnalazioni che ne parlavano
     const gone = action === "remove" ? all.filter((x) => t && target(x.r) === t) : [rep];

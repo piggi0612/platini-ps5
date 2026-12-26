@@ -90,7 +90,7 @@ function trRow(g,x){
   if(x.rate!=null)meta.push(`<em>${fmtRate(x.rate)}%</em>`);
   if(x.done&&x.date)meta.push(`<em class="ok">${fmtDate(x.date)}</em>`);
   const fresh=newSeen&&newSeen.has(x.id);if(fresh)meta.unshift('<em class="nw">Nuovo!</em>');
-  {const mine=g.tnotes[x.id],others=shareKey(g)&&notesCache[shareKey(g)]&&notesCache[shareKey(g)].data.trophies[x.id];if(mine||others)meta.push(`<em class="nt">${ic('note')}${others?' '+others.length:''}</em>`)}
+  {const mine=g.tnotes[x.id],others=shareKey(g)&&notesCache[shareKey(g)]&&notesCache[shareKey(g)].data.trophies[x.id];if(mine||others)meta.push(`<em class="nt">${ic('note')}${others?' '+others.length:''}</em>`);const nv=vidsOf(g,x.id).length;if(nv&&!V)meta.push(`<em class="nt">${ic('play')} ${nv}</em>`)}
   const check=V?`<span class="tiw svl">${ic('lock')}</span>`:g.np||extOf(g)?(img(x.icon)?`<span class="tiw"><img class="ti" src="${img(x.icon)}" alt="" loading="lazy">${cup(x.type,'gem')}</span>`:`<i class="ck" aria-hidden="true" ${x.done?'aria-checked="true"':''}></i>`)
     :`<button class="ck" role="checkbox" aria-checked="${x.done}" aria-label="Ottenuto: ${esc(x.name)}" data-a="tog" data-t="${esc(x.id)}"></button>`;
   return `<div class="tr${x.done?' done':''}${x.id===justDone?' pop':''}${fresh?' fresh':''}" data-a="tr" data-t="${esc(x.id)}" role="button" tabindex="0" aria-label="Dettagli del trofeo ${esc(x.name)}">${check}<div class="tx"><b>${(g.np||extOf(g))&&img(x.icon)?'':cup(x.type,'cupi')}${esc(x.name)}</b>${x.desc?`<small>${esc(x.desc)}</small>`:''}${V?svBtn(x):''}${meta.length?`<span class="tags">${meta.join('')}</span>`:''}</div><button class="mk" aria-pressed="${x.miss}" data-a="miss" data-t="${esc(x.id)}" aria-label="Segna come mancabile" title="Segna come mancabile">M</button></div>`;
@@ -173,10 +173,10 @@ function renderDet(){
     <div class="box"><button class="btn danger" data-a="delg">${delAsk?'Tocca di nuovo per toglierlo dalla lista':'Togli questo gioco dalla lista'}</button>${g.np?'<p class="hint">Se lo togli, al prossimo aggiornamento dal PSN tornerà nella lista.</p>':''}</div>`;
   }else{
     const qq=s=>encodeURIComponent(s),tt=(g.guide&&g.guide.title)||g.title;
-    body=`<div class="box"><h3>Guide al platino</h3><div class="links">
+    body=`${shareKey(g)&&auth?gameVideos(g):''}<div class="box"><h3>Guide al platino</h3><div class="links">
       <a href="${g.guide&&g.guide.url?esc(g.guide.url):`https://www.powerpyx.com/?s=${qq(tt)}`}" target="_blank" rel="noopener">PowerPyx</a>
       <a href="https://psnprofiles.com/search/guides?q=${qq(tt)}" target="_blank" rel="noopener">PSNProfiles</a>
-      <a href="https://www.youtube.com/results?search_query=${qq(tt+' platinum trophy guide')}" target="_blank" rel="noopener">YouTube</a>
+      <a href="${esc(ytSearch(ytGame(g)+' platinum trophy guide'))}" target="_blank" rel="noopener">YouTube</a>
       <a href="https://www.google.com/search?q=${qq(g.title+' guida trofei platino')}" target="_blank" rel="noopener">Google</a></div></div>
     <div class="box"><h3>Le mie note sul gioco</h3><textarea data-f="notes" rows="7" placeholder="Es. trofei da fare prima del capitolo 5, impostazioni consigliate, ordine delle cose da fare…">${esc(g.notes)}</textarea>
       ${shareKey(g)&&auth?notePub(g,null):`<p class="hint">${shareKey(g)?'Entra con il tuo account per condividere le note.':'Le note dei giochi aggiunti a mano restano solo tue.'}</p>`}</div>
@@ -313,6 +313,56 @@ async function wishFetch(L){
   }
 }
 
+/* ---------- video: ricerca precisa su YouTube e video consigliati dai giocatori ----------
+   Cercando si usa il nome con cui i video si chiamano davvero: gioco abbreviato e nome inglese del trofeo tra virgolette. */
+const ytSearch=q=>'https://www.youtube.com/results?search_query='+encodeURIComponent(q);
+const NUMR={II:2,III:3,IV:4,V:5,VI:6,VII:7,VIII:8,IX:9};
+function ytGame(g){
+  const t=((g.guide&&g.guide.title)||g.title).replace(/[™®©]/g,'').replace(/^(Trofei|Trophies)( di| per| of)?\s+/i,'').replace(/\s*[:–-]?\s*\(?\b(PlayStation\s*[45]|PS[45])(\s+Edition)?\)?/gi,'').replace(/\s+(Trophies|Trophy Set)$/i,'').replace(/\s+/g,' ').trim();
+  return /^Grand Theft Auto/i.test(t)?t.replace(/^Grand Theft Auto/i,'GTA').replace(/\s(II|III|IV|V|VI)\b/,(m,n)=>' '+NUMR[n]):t;
+}
+const ytName=s=>String(s||'').replace(/["“”]/g,'').trim();
+const vidsOf=(g,tid)=>{const c=notesCache[shareKey(g)];return ((c&&c.data.videos)||{})[tid]||[]};
+const vidMsg={},vidDraft={},vidBusy={};
+const vidKey=(g,tid)=>g.id+'|'+tid;
+const vidUrl=v=>`https://youtu.be/${encodeURIComponent(v.id)}${v.s?'?t='+(+v.s):''}`;
+function vidCard(v,tid,mini){
+  const m=v.s?` · dal minuto ${Math.floor(v.s/60)}:${String(v.s%60).padStart(2,'0')}`:'';
+  return `<div class="vid"><a href="${esc(vidUrl(v))}" target="_blank" rel="noopener"><span class="vth"><img src="https://i.ytimg.com/vi/${encodeURIComponent(v.id)}/mqdefault.jpg" alt="" loading="lazy">${ic('play')}</span><span><b>${esc(v.title||'Video su YouTube')}</b><small>${esc(v.channel)}${m}</small>${v.by?`<small>Consigliato da ${v.mine?'te':esc(v.by)}</small>`:''}</span></a>
+  ${mini?'':`<div class="vac"><button data-a="vidup" data-v="${esc(v.id)}" data-t="${esc(tid)}" aria-pressed="${!!v.liked}">👍 Mi è servito · ${v.up}</button>${v.mine?`<button data-a="viddel" data-v="${esc(v.id)}" data-t="${esc(tid)}">Togli</button>`:`<button data-a="vidrep" data-v="${esc(v.id)}" data-t="${esc(tid)}" aria-label="Segnala il video">${ic('flag')}</button>`}</div>`}</div>`;
+}
+function videoBox(g,x){
+  const L=vidsOf(g,x.id),k=vidKey(g,x.id),what=g.np||!extOf(g)?'trophy':'achievement',en=ytName(x.nameEn||x.name),it=ytName(x.name),can=!!shareKey(g)&&!!auth,m=vidMsg[k];
+  return `<div class="box vids" data-vids="${esc(x.id)}"><h3>Video</h3>
+  ${L.length?`<p class="hint">Consigliati dagli altri giocatori.</p>${L.map(v=>vidCard(v,x.id)).join('')}`:''}
+  <a class="btn${L.length?' ghost':''}" href="${esc(ytSearch(`${ytGame(g)} "${en}" ${what}`))}" target="_blank" rel="noopener">${ic('play')}Cerca su YouTube</a>
+  ${it&&it!==en?`<a class="btn ghost" href="${esc(ytSearch(`${ytGame(g)} trofeo ${it}`))}" target="_blank" rel="noopener">Cerca video in italiano</a>`:''}
+  ${can?`<form id="fvid" data-t="${esc(x.id)}"><label>Hai trovato un video utile?<input id="vlink" type="url" inputmode="url" placeholder="Incolla qui il link di YouTube" autocomplete="off" value="${esc(vidDraft[k]||'')}"></label><button class="btn ghost"${vidBusy[k]?' disabled':''}>${vidBusy[k]?'Un momento…':'Consiglialo a tutti'}</button></form>`:shareKey(g)?'<p class="hint">Entra con il tuo account per vedere e consigliare i video migliori.</p>':''}
+  ${m?`<p class="hint vmsg${m.err?' perr':''}" role="status">${esc(m.t)}</p>`:''}</div>`;
+}
+// ridisegna solo i video: la nota che stai scrivendo non si tocca
+function vidDraw(g,tid){
+  const x=g.trophies.find(t=>t.id===tid);if(!x||open!==g.id)return;
+  document.querySelectorAll('#trBody [data-vids]').forEach(e=>{if(e.dataset.vids===tid)e.outerHTML=videoBox(g,x)});
+}
+function vidSet(g,videos){const K=shareKey(g),c=notesCache[K];if(c)c.data={...c.data,videos};else notesCache[K]={at:Date.now(),data:{game:[],trophies:{},videos}}}
+async function vidAdd(g,tid,link){
+  const k=vidKey(g,tid);if(vidBusy[k]||!link.trim())return;
+  vidBusy[k]=1;vidDraft[k]=link;delete vidMsg[k];vidDraw(g,tid);
+  try{
+    const r=await api('/api/social?action=addvideo',{body:{np:shareKey(g),tid,link}});vidSet(g,r.videos);delete vidDraft[k];
+    vidMsg[k]={t:r.dup?(r.mine?'Questo video lo avevi già consigliato tu.':'Questo video c\'è già. Grazie lo stesso: ho aggiunto il tuo "Mi è servito".'):'Pubblicato, grazie! Ora lo vedono tutti gli iscritti.'};
+  }catch(e){vidMsg[k]={t:e.message,err:1}}
+  delete vidBusy[k];vidDraw(g,tid);
+}
+// tutti i video del gioco in un posto solo (scheda Guide)
+function gameVideos(g){
+  const c=notesCache[shareKey(g)];if(!c)return '';
+  const T=g.trophies.filter(x=>vidsOf(g,x.id).length),S=T.filter(x=>!veiled(g,x)),hid=T.length-S.length;
+  return `<div class="box vids"><h3>Video consigliati dai giocatori${S.length?` <small class="hint">${S.length} trofe${S.length===1?'o':'i'}</small>`:''}</h3>
+  ${S.length?S.map(x=>`<div class="vtr"><button data-a="tr" data-t="${esc(x.id)}">${cup(x.type,'cupi')}<b>${esc(x.name)}</b>${x.done?'<small>✓ fatto</small>':''}</button>${vidCard(vidsOf(g,x.id)[0],x.id,1)}${vidsOf(g,x.id).length>1?`<button class="vmore" data-a="tr" data-t="${esc(x.id)}">${vidsOf(g,x.id).length===2?'Vedi un altro video':`Vedi altri ${vidsOf(g,x.id).length-1} video`}</button>`:''}</div>`).join(''):`<p class="hint">Ancora nessun video. Apri un trofeo e incolla il link di quello che ti è servito.</p>`}
+  ${hid?`<p class="hint">Ce ne sono anche per ${hid} trofe${hid===1?'o segreto':'i segreti'}: li vedi dopo averli sbloccati.</p>`:''}</div>`;
+}
 /* ---------- scheda del trofeo ---------- */
 let trOpen=null;
 function openTrophy(id){
@@ -320,7 +370,6 @@ function openTrophy(id){
   trOpen=id;
   const qq=s=>encodeURIComponent(s);
   const tt=(g.guide&&g.guide.title)||g.title,en=x.nameEn||x.name;
-  const yt=`https://www.youtube.com/results?search_query=${qq(tt+' '+en+(g.np?' trophy guide':' achievement guide'))}`;
   const pp=g.guide&&g.guide.url?`${g.guide.url}#:~:text=${qq(en)}`:`https://www.powerpyx.com/?s=${qq(tt+' trophy guide')}`;
   const dlc=!isBase(x)?(g.groups.find(r=>r.id===x.group)||{}).name:null;
   if(veiled(g,x)){ // ancora segreto: niente nome, descrizione, note o guide, che lo svelerebbero
@@ -336,10 +385,10 @@ function openTrophy(id){
   ${x.rate!=null?`<p class="hint">Lo ha ottenuto il <b>${fmtRate(x.rate)}%</b> dei giocatori${x.rate<5?': è un trofeo raro.':'.'}</p>`:''}
   ${x.done?`<p class="hint" style="color:var(--ok)">✓ Ottenuto${x.date?' il '+fmtDate(x.date):''}</p>`:''}
   ${x.miss?'<p class="hint" style="color:var(--err);font-weight:700">Mancabile: fallo prima di andare avanti nella storia, controlla la guida.</p>':''}</div>
+  ${videoBox(g,x)}
   <div class="box"><h3>La tua nota</h3><textarea id="trnote" rows="3" maxlength="2000" placeholder="Es. dove si trova, come l'hai fatto, a cosa stare attenti…">${esc((g.tnotes[x.id]||{}).t||'')}</textarea>
   ${shareKey(g)&&auth?notePub(g,x.id):''}</div>
   ${shareKey(g)&&auth?communityNotes(g,x.id):''}
-  <a class="btn" href="${esc(yt)}" target="_blank" rel="noopener">${ic('play')}Video guida su YouTube</a>
   <a class="btn ghost" href="${esc(pp)}" target="_blank" rel="noopener">Guida scritta su ${srcName(g.guide)}</a>
   <div class="row"><button class="btn ghost" data-a="trmiss">${x.miss?'Togli "mancabile"':'Segna come mancabile'}</button>${g.np||extOf(g)?'':`<button class="btn ghost" data-a="trtog">${x.done?'Segna come non ottenuto':'Segna come ottenuto'}</button>`}</div>
   <button class="btn ghost" data-a="trclose">Chiudi</button>`;

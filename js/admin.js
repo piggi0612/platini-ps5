@@ -12,7 +12,7 @@ async function admDo(action,id){
   try{await api('/api/admin?action='+action,{body:{id}});adm=null;loadAdm(true)}catch(e){alert(e.message)}
   renderProf();
 }
-const ADMT={forum:'Forum',note:'Nota',profilo:'Profilo'};
+const ADMT={forum:'Forum',note:'Nota',video:'Video',profilo:'Profilo'};
 const ADMV={hid:'trofei PlayStation nascosti',zero:'nessun gioco PlayStation'};
 const admPf=k=>k==='psn'?'PlayStation':(EXTP[k]||{}).n||k;
 function admReport(r){
