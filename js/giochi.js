@@ -52,7 +52,7 @@ function renderList(){
   const W=new Map([...F].map(([g,f])=>[g,Math.max(...f.map(lastPlay))])),when=g=>W.get(g);
   const so={recenti:(a,b)=>when(b)-when(a),prio:(a,b)=>(a.prio-b.prio)||(prog(b)-prog(a)),prog:(a,b)=>prog(b)-prog(a),diff:(a,b)=>(a.diff||11)-(b.diff||11),nome:(a,b)=>a.title.localeCompare(b.title,'it')}[sort];
   L.sort((a,b)=>(sort!=='recenti'&&((a.status==='plat')-(b.status==='plat')))||so(a,b));
-  const top=filt==='tutti'&&!q?nextCard():'';
+  const top=filt==='tutti'&&!q?hoursNews()+nextCard():'';
   if(!L.length){el.morph=top+'<p class="empty">Nessun gioco trovato.</p>';return}
   el.morph=top+L.map(g=>{
     const p=prog(g),[d,t]=cnt(g),ph=playedH(g),left=Math.max(0,g.hours-ph),miss=g.trophies.filter(x=>x.miss&&!x.done).length;
@@ -78,7 +78,7 @@ function svela(g,ids,from){
   const el=from.closest('.tr,.rsi,.ncb,.sh .box,.svall')||from,sheet=!!from.closest('#trBody');
   if(ghostPass.on)return;ghostPass.on=1;
   ghostPass(el,()=>{ghostPass.on=0;reveal(g,ids);
-    if(view==='det'&&open===g.id)renderDet();else if(view==='giochi')renderList();
+    if(view==='det'&&open===g.id)renderDet();else if(view==='giochi')renderList();else if(view==='utente')renderUser();
     if(sheet&&trOpen)openTrophy(trOpen);
     const S=new Set(ids);document.querySelectorAll('.tr[data-t],.rsi[data-t],.ncb[data-t]').forEach(e=>{if(S.has(e.dataset.t))play(e,'svel')});if(sheet)play($('#trBody'),'svel');
   });
@@ -218,7 +218,7 @@ function roadmapView(g){
   const P=saved?g.rmap.prefs:rmPrefs,steps=saved?savedSteps(g):buildRoadmap(g,P),edit=saved&&rmEdit===g.id;
   const all=steps.reduce((a,st)=>a+st.items.length,0),done=steps.reduce((a,st)=>a+st.items.filter(x=>x.done).length,0);
   const head=saved
-    ?`<div class="box rmsaved"><h3>Roadmap salvata</h3><p class="hint">Salvata il ${fmtDate(g.rmap.saved)} · ordine ${prefLabel(P)}. ${done}/${all} trofei fatti.${auth?' La ritrovi su tutti i tuoi dispositivi.':''}</p>${g.rmap.v>=2?'':'<p class="hint"><b>L\'ordine è stato migliorato.</b> Questa roadmap è quella vecchia: tocca "Rifai" per avere la nuova.</p>'}
+    ?`<div class="box rmsaved"><h3>Roadmap salvata</h3><p class="hint">Salvata il ${fmtDate(g.rmap.saved)} · ordine ${prefLabel(P)}. ${done}/${all} trofei fatti.${auth?' La ritrovi su tutti i tuoi dispositivi.':''}</p>${g.rmap.v>=3?'':'<p class="hint"><b>L\'ordine è stato migliorato.</b> Questa roadmap è quella vecchia: tocca "Rifai" per avere la nuova.</p>'}
       <div class="row"><button class="btn ${edit?'':'ghost '}sm" data-a="rmedit">${edit?ic('check')+'Fine modifiche':ic('edit')+'Cambia l\'ordine'}</button><button class="btn ghost sm" data-a="rmcopy">${ic('copy')}Copia come testo</button></div>
       <div class="row"><button class="btn ghost sm" data-a="rmredo">${rmAsk==='redo'?'Tocca di nuovo: rifaccio l\'ordine':ic('refresh')+'Rifai con le preferenze attuali'}</button><button class="btn ghost sm" data-a="rmdel">${rmAsk==='del'?'Tocca di nuovo per eliminarla':'Elimina il salvataggio'}</button></div></div>`
     :`<p class="hint">Ordine pensato ${prefLabel(P)}. <button data-a="rmprefs" style="color:var(--blue2);font-weight:700;padding:0;text-decoration:underline">Cambia preferenze</button></p>
@@ -235,7 +235,7 @@ function roadmapView(g){
 }
 function saveRoadmap(g,P){
   const steps=buildRoadmap(g,P).map(st=>({key:st.key,...(st.n?{n:st.n}:{}),ids:st.items.map(x=>x.id)}));
-  g.rmap={v:2,saved:Date.now(),prefs:{...P},steps};upd(g);
+  g.rmap={v:3,saved:Date.now(),prefs:{...P},steps};upd(g);
 }
 function moveRm(g,id,dir){
   const S=g.rmap.steps;

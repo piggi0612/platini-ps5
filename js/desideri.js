@@ -45,9 +45,9 @@ function suggestGames(P){
   res.sort((a,b)=>b.sc-a.sc);
   return res.slice(0,12);
 }
-function addWish(title,extra){
+function addWish(title,extra,icon){
   if(list().some(g=>fold(g.title)===fold(title)))return false;
-  const n=norm({title,status:'desideri',diff:extra&&extra.d||0,diffSrc:extra?'cat':'',hours:extra&&extra.h||0,hoursSrc:extra?'cat':'',prio:2},'m:'+nid());
+  const n=norm({title,status:'desideri',diff:extra&&extra.d||0,diffSrc:extra?'cat':'',hours:extra&&extra.h||0,hoursSrc:extra?'cat':'',prio:2,icon:icon||''},'m:'+nid());
   upd(n);return true;
 }
 
