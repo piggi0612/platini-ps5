@@ -130,11 +130,9 @@ document.addEventListener('click',async e=>{
   else if(a==='xunlink'){if(xUnAsk!==v){xUnAsk=v;renderProf();return}xUnAsk=null;if(v==='psn'){try{const r=await api('/api/auth?action=psnunlink',{method:'POST'});if(r.stats)auth.stats=r.stats;setUser(r.user);soc.board=null;soc.fboard=null;soc.forum=null;render()}catch(err){alert(err.message)}return}try{await api('/api/ext?action=unlink',{body:{p:v}});const pre=EXTP[v].pre;for(const id in games)if(id.startsWith(pre+':'))delete games[id];save();soc.board=null;soc.fboard=null;soc.forum=null;await loadExtStatus();await refreshMe();render()}catch(err){alert(err.message)}}
   else if(a==='xgame'){const gg=games[open];if(gg)syncExtGame(gg,true)}
   else if(a==='racheck'){b.disabled=true;try{await api('/api/ext?action=racheck',{body:{p:v}});$('#miscSheet').hidden=true;await loadExtStatus();setSync(EXTP[v].n+' collegato! Carico i tuoi giochi…');syncExt(v)}catch(err){$('#ram').textContent=err.message;b.disabled=false}}
-  else if(a==='nvis'){const gg=games[open];if(!gg)return;const k=b.dataset.k;
-    if(k==='g'){gg.nvis=v;upd(gg);shareNote(gg,null,true);renderDet()}
-    else{const tid=k.slice(2);const n=gg.tnotes[tid]||{t:'',v:'io'};n.v=v;gg.tnotes[tid]=n;upd(gg);shareNote(gg,tid,true);b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))}
-    if(v!=='io'&&!(k==='g'?gg.notes:(gg.tnotes[k.slice(2)]||{}).t))alert('Scrivi la nota: verrà condivisa con '+(v==='tutti'?'tutti':'i tuoi amici')+'.')}
-  else if(a==='nrep'){const gg=games[open];try{await api('/api/social?action=reportnote',{body:{np:gg&&gg.np,by:v,tid:b.dataset.t||null}});b.textContent='Segnalata ✓';b.disabled=true}catch(err){alert(err.message)}}
+  else if(a==='pubto'||a==='pub'||a==='puboff'){const gg=games[open],tid=b.dataset.k||null;if(!gg)return;const k=gg.id+'|'+(tid||''),n=noteOf(gg,tid);
+    if(a==='pubto'){npTo[k]=v;npDraw(gg,tid)}else npSend(gg,tid,a==='puboff'?'io':npTo[k]||(n.v!=='io'?n.v:'tutti'))}
+  else if(a==='nrep'){const gg=games[open];try{await api('/api/social?action=reportnote',{body:{np:gg&&shareKey(gg),by:v,tid:b.dataset.t||null}});b.textContent='Segnalata ✓';b.disabled=true}catch(err){alert(err.message)}}
   else if(a==='ginfoadd'){const x=catFind(v);addWish(v,x);const r=sgOut&&sgOut.find(c=>fold(c.n)===fold(v));if(r)r.added=true;openGameInfo(v);renderList()}
   else if(a==='sgmore'){sgMore=!sgMore;renderList()}
   else if(a==='sgadd'){const x=CAT.find(c=>c.n===v);if(x&&addWish(x.n,x)){const r=sgOut&&sgOut.find(c=>c.n===v);if(r)r.added=true}renderList()}
@@ -282,7 +280,7 @@ document.addEventListener('submit',async e=>{
   }
 });
 document.addEventListener('input',e=>{
-  if(e.target.id==='trnote'){const g=games[open];if(!g||!trOpen)return;const t=e.target.value;const n=g.tnotes[trOpen]||{t:'',v:'io'};n.t=t;if(t.trim())g.tnotes[trOpen]=n;else delete g.tnotes[trOpen];upd(g);if(n.v!=='io')shareNote(g,trOpen);return}
+  if(e.target.id==='trnote'){const g=games[open];if(!g||!trOpen)return;noteType(g,trOpen,e.target.value);return}
   if(e.target.id==='sgd'){$('#sgdv').textContent=e.target.value;return}
   const id=e.target.id;
   if(id==='lku')e.target.setCustomValidity('');
@@ -291,7 +289,7 @@ document.addEventListener('input',e=>{
   if(id==='q'){q=e.target.value;renderList();return}
   const f=e.target.dataset&&e.target.dataset.f,g=games[open];if(!f||!g)return;
   if(f==='title'){g.title=e.target.value;$('#dt').textContent=g.title||'Senza titolo';upd(g)}
-  else if(f==='notes'){g.notes=e.target.value;upd(g);if(g.nvis!=='io')shareNote(g,null)}
+  else if(f==='notes')noteType(g,null,e.target.value)
   else if(f==='diff')$('#dv').textContent=e.target.value;
 });
 document.addEventListener('change',e=>{
@@ -313,16 +311,42 @@ document.addEventListener('change',e=>{
   if(['status','prio','online'].includes(f))for(const x of vers(g)){if(x===g)continue;x.prio=g.prio;x.online=g.online;if(f==='status'&&x.status!=='plat'&&!['plat','desideri'].includes(g.status)){x.status=g.status;x.statusSet=true}upd(x)}
   upd(g);renderDet();
 });
-for(const id of ['#sheet','#loginSheet','#trSheet','#miscSheet'])$(id).addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.hidden=true});
+for(const id of ['#sheet','#loginSheet','#trSheet','#miscSheet'])$(id).addEventListener('click',e=>{if(e.target===e.currentTarget||e.target.classList.contains('grab'))e.currentTarget.hidden=true});
+/* i pannelli si chiudono trascinandoli in basso, come nelle app del telefono: solo quando il contenuto è già in cima */
+for(const id of ['#sheet','#loginSheet','#trSheet','#miscSheet']){
+  const S=$(id),P=S.querySelector('.sh');let y0=0,x0=0,dy=0,t0=0,on=0; // on: 0 fermo, 1 da decidere, 2 trascino
+  const end=close=>{
+    if(on!==2){on=0;return}
+    on=0;P.style.transition='';
+    if(!close){P.style.transform='';return}
+    if(P.contains(document.activeElement))document.activeElement.blur();
+    P.style.transform='translateY(100%)';S.hidden=true;setTimeout(()=>{P.style.transform=''},260);
+  };
+  P.addEventListener('touchstart',e=>{
+    if(e.touches.length>1){end(false);return}
+    const t=e.target;on=0;dy=0;
+    if(t.type==='range'||t===document.activeElement&&/^(TEXTAREA|INPUT|SELECT)$/.test(t.tagName))return; // lì il dito serve ad altro
+    for(let n=t;n;n=n.parentElement){if(n.scrollTop>0)return;if(n===P)break}
+    y0=e.touches[0].clientY;x0=e.touches[0].clientX;t0=Date.now();on=1;
+  },{passive:true});
+  P.addEventListener('touchmove',e=>{
+    if(!on)return;
+    const y=e.touches[0].clientY-y0,x=e.touches[0].clientX-x0;
+    if(on===1){if(Math.abs(y)<4&&Math.abs(x)<4)return;if(y<=0||Math.abs(x)>y||!e.cancelable){on=0;return}on=2;P.style.transition='none'}
+    e.preventDefault();dy=Math.max(0,y);P.style.transform=`translateY(${dy}px)`;
+  },{passive:false});
+  P.addEventListener('touchend',()=>end(dy>Math.min(140,P.offsetHeight*.3)||dy>40&&dy/(Date.now()-t0)>.5));
+  P.addEventListener('touchcancel',()=>end(false));
+}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')pushCloud()});
 
 /* ---------- avvio ---------- */
 applyTheme();load();render();navStart();
 startSummary();if(auth)loadExtStatus().then(()=>{if(xst&&Object.keys(EXTP).some(p=>linked(p))&&!list().some(g=>extOf(g)))syncAllExt()});
 if(/[?&]v=/.test(location.search)){const u=location.href;history.replaceState(history.state,'','/');setTimeout(()=>openLink(u),50)}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&auth){loadSummary();if(psn&&Date.now()-(psn.last||0)>30*60*1000)syncTitles()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&auth){loadSummary();if(psn&&Date.now()-(psn.last||0)>5*60*1000)syncTitles()}});
 if(auth){pullCloud();refreshMe()}
-if(psn&&Date.now()-(psn.last||0)>10*60*1000)syncTitles();else{loadAllInBackground();syncStats()}
+if(psn&&Date.now()-(psn.last||0)>5*60*1000)syncTitles();else{loadAllInBackground();syncStats()}
 
 
 /* iPhone: dopo aver aperto un link esterno (Store, YouTube, guida) e essere tornati,

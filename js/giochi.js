@@ -49,8 +49,8 @@ function renderList(){
   const F=new Map(families().map(f=>[f[0],f]));
   let L=[...F.keys()].filter(g=>pf==='tutte'||srcOf(g)===pf);L=filt==='tutti'?L.filter(g=>g.status!=='desideri'):L.filter(g=>g.status===filt);
   if(q){const f=fold(q);L=L.filter(g=>fold(g.title).includes(f))}
-  const when=g=>F.get(g).map(x=>String(x.psnUpdated||new Date(x.created).toISOString())).sort().pop();
-  const so={recenti:(a,b)=>when(b).localeCompare(when(a)),prio:(a,b)=>(a.prio-b.prio)||(prog(b)-prog(a)),prog:(a,b)=>prog(b)-prog(a),diff:(a,b)=>(a.diff||11)-(b.diff||11),nome:(a,b)=>a.title.localeCompare(b.title,'it')}[sort];
+  const W=new Map([...F].map(([g,f])=>[g,Math.max(...f.map(lastPlay))])),when=g=>W.get(g);
+  const so={recenti:(a,b)=>when(b)-when(a),prio:(a,b)=>(a.prio-b.prio)||(prog(b)-prog(a)),prog:(a,b)=>prog(b)-prog(a),diff:(a,b)=>(a.diff||11)-(b.diff||11),nome:(a,b)=>a.title.localeCompare(b.title,'it')}[sort];
   L.sort((a,b)=>(sort!=='recenti'&&((a.status==='plat')-(b.status==='plat')))||so(a,b));
   const top=filt==='tutti'&&!q?nextCard():'';
   if(!L.length){el.morph=top+'<p class="empty">Nessun gioco trovato.</p>';return}
@@ -154,7 +154,7 @@ function renderDet(){
       <a href="https://www.youtube.com/results?search_query=${qq(tt+' platinum trophy guide')}" target="_blank" rel="noopener">YouTube</a>
       <a href="https://www.google.com/search?q=${qq(g.title+' guida trofei platino')}" target="_blank" rel="noopener">Google</a></div></div>
     <div class="box"><h3>Le mie note sul gioco</h3><textarea data-f="notes" rows="7" placeholder="Es. trofei da fare prima del capitolo 5, impostazioni consigliate, ordine delle cose da fare…">${esc(g.notes)}</textarea>
-      ${shareKey(g)&&auth?visPick('g',g.nvis):`<p class="hint">${shareKey(g)?'Entra con il tuo account per condividere le note.':'Le note dei giochi aggiunti a mano restano solo tue.'}</p>`}</div>
+      ${shareKey(g)&&auth?notePub(g,null):`<p class="hint">${shareKey(g)?'Entra con il tuo account per condividere le note.':'Le note dei giochi aggiunti a mano restano solo tue.'}</p>`}</div>
     ${shareKey(g)&&auth?communityNotes(g,null):''}${pricesBox(g.title,(g.xe||{}).appid,srcOf(g))}
     <div class="box"><h3>Link salvati</h3>${g.links.map(l=>`<div class="lk"><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name||l.url)}</a><button class="x" data-a="dell" data-t="${esc(l.id)}" aria-label="Elimina link">×</button></div>`).join('')||'<p class="hint">Nessun link salvato. Incolla qui il link della guida che segui.</p>'}
       <form id="flk"><input id="lkn" placeholder="Nome (es. Guida PowerPyx)" autocomplete="off"><input id="lku" type="url" placeholder="https://…" required autocomplete="off"><button class="btn">Salva link</button></form></div>`;
@@ -337,7 +337,7 @@ function openTrophy(id){
   ${x.done?`<p class="hint" style="color:var(--ok)">✓ Ottenuto${x.date?' il '+fmtDate(x.date):''}</p>`:''}
   ${x.miss?'<p class="hint" style="color:var(--err);font-weight:700">Mancabile: fallo prima di andare avanti nella storia, controlla la guida.</p>':''}</div>
   <div class="box"><h3>La tua nota</h3><textarea id="trnote" rows="3" maxlength="2000" placeholder="Es. dove si trova, come l'hai fatto, a cosa stare attenti…">${esc((g.tnotes[x.id]||{}).t||'')}</textarea>
-  ${shareKey(g)&&auth?visPick('t:'+x.id,(g.tnotes[x.id]||{}).v||'io'):''}</div>
+  ${shareKey(g)&&auth?notePub(g,x.id):''}</div>
   ${shareKey(g)&&auth?communityNotes(g,x.id):''}
   <a class="btn" href="${esc(yt)}" target="_blank" rel="noopener">${ic('play')}Video guida su YouTube</a>
   <a class="btn ghost" href="${esc(pp)}" target="_blank" rel="noopener">Guida scritta su PowerPyx</a>
@@ -502,8 +502,34 @@ function objBox(g){
 /* ---------- note: mie e degli altri giocatori ---------- */
 const notesCache={},noteTimers={};
 const VIS={io:[ic('lock'),'Solo io'],amici:[ic('users'),'Amici'],tutti:[ic('globe'),'Tutti']};
-function visPick(key,cur){
-  return `<div class="vis" role="group" aria-label="Chi può vedere la nota"><span>Chi la vede:</span>${Object.entries(VIS).map(([k,[i,l]])=>`<button type="button" data-a="nvis" data-k="${esc(key)}" data-v="${k}" aria-pressed="${cur===k}">${i}${l}</button>`).join('')}</div>`;
+/* La nota si salva da sola ma la vede solo chi l'ha scritta, finché non tocca Pubblica.
+   v = chi vede quella pubblicata ("io" = nessuno), m = testo cambiato dopo averla pubblicata. */
+const npTo={},npErr={},npBusy={};
+const noteOf=(g,tid)=>tid?g.tnotes[tid]||{t:'',v:'io'}:{t:g.notes,v:g.nvis,m:g.nmod};
+function noteSet(g,tid,n){if(!tid){g.notes=n.t;g.nvis=n.v;g.nmod=n.m?1:0}else if(n.t.trim())g.tnotes[tid]={t:n.t,v:n.v,...(n.m?{m:1}:{})};else delete g.tnotes[tid];upd(g)}
+function notePub(g,tid){
+  const n=noteOf(g,tid),k=g.id+'|'+(tid||''),on=n.v!=='io',to=npTo[k]||(on?n.v:'tutti'),has=!!n.t.trim(),same=on&&!n.m&&to===n.v,who=n.v==='tutti'?'tutti':'i tuoi amici';
+  const st=npErr[k]?`<span class="perr">${esc(npErr[k])}</span>`:on?(n.m?`Hai cambiato il testo: ${who==='tutti'?'gli altri vedono':'i tuoi amici vedono'} ancora quello di prima.`:`<b class="pon">✓ Pubblicata</b> · la ${who==='tutti'?'vedono tutti':'vedono i tuoi amici'}`):has?'Salvata. Per ora la vedi solo tu.':'Scrivi qualcosa: finché non la pubblichi la vedi solo tu.';
+  return `<div class="pub" data-pub="${esc(tid||'')}"><p class="hint" role="status">${st}</p>
+  <div class="vis" role="group" aria-label="Chi può vedere la nota"><span>Pubblica per:</span>${['tutti','amici'].map(v=>`<button type="button" data-a="pubto" data-k="${esc(tid||'')}" data-v="${v}" aria-pressed="${to===v}">${VIS[v][0]}${VIS[v][1]}</button>`).join('')}</div>
+  <div class="row">${on?`<button type="button" class="btn ghost" data-a="puboff" data-k="${esc(tid||'')}"${npBusy[k]?' disabled':''}>Togli</button>`:''}<button type="button" class="btn" data-a="pub" data-k="${esc(tid||'')}"${!has||same||npBusy[k]?' disabled':''}>${npBusy[k]?'Un momento…':on?'Aggiorna':'Pubblica'}</button></div></div>`;
+}
+// ridisegna solo i tasti: la tastiera resta aperta e il testo non si muove
+function npDraw(g,tid){if(open===g.id)document.querySelectorAll('[data-pub]').forEach(e=>{if(e.dataset.pub===(tid||''))e.outerHTML=notePub(g,tid)})}
+async function npSend(g,tid,v){
+  const k=g.id+'|'+(tid||''),t=noteOf(g,tid).t;if(npBusy[k])return;
+  clearTimeout(noteTimers[k]);npBusy[k]=1;delete npErr[k];npDraw(g,tid);
+  try{
+    await api('/api/social?action=setnote',{body:{np:shareKey(g),tid,text:v==='io'?'':t,vis:v}});
+    const g2=games[g.id]||g,n=noteOf(g2,tid);noteSet(g2,tid,{t:n.t,v:n.t.trim()?v:'io',m:v!=='io'&&n.t!==t});delete npTo[k];
+  }catch(e){npErr[k]=(v==='io'?'Non tolta: ':'Non pubblicata: ')+e.message}
+  delete npBusy[k];npDraw(games[g.id]||g,tid);
+}
+// mentre scrivi: si salva da sola; se la nota era pubblicata, gli altri vedono la vecchia finché non tocchi Aggiorna. Se la svuoti sparisce anche per loro.
+function noteType(g,tid,t){
+  const n=noteOf(g,tid),on=n.v!=='io';delete npErr[g.id+'|'+(tid||'')];
+  if(on&&!t.trim()){noteSet(g,tid,{t,v:'io'});shareNote(g,tid)}else noteSet(g,tid,{t,v:n.v,m:on});
+  npDraw(g,tid);
 }
 async function loadNotes(g,force){
   const K=shareKey(g);if(!K)return;
@@ -518,7 +544,7 @@ function communityNotes(g,tid){
   const L=c?(tid?c.data.trophies[tid]:c.data.game)||[]:null;
   return `<div class="box cnotes"><h3>Note degli altri giocatori${L&&L.length?` <small class="hint">${L.length}</small>`:''}</h3>
   ${!L?'<p class="hint">Carico…</p>':L.length?L.map(n=>`<div class="cn"><div class="cmh">${avatar(n.avatar,'av',n.onlineId)}<button class="frn" data-a="user" data-v="${esc(n.by)}"><b>${esc(n.onlineId)}${vmark(n.verified)}${n.friend?' <span class="psn">AMICO</span>':''}</b><small>${ago(n.at)} · ${VIS[n.vis]?VIS[n.vis][0]:''}</small></button><button data-a="nrep" data-v="${esc(n.by)}" data-t="${esc(tid||'')}" aria-label="Segnala la nota">${ic('flag')}</button></div><div class="cmt">${linkify(n.text)}</div></div>`).join('')
-  :`<p class="hint">Ancora nessuna nota condivisa${tid?' su questo trofeo':''}. Scrivi la tua e scegli "Tutti" o "Amici" per aiutare gli altri.</p>`}</div>`;
+  :`<p class="hint">Ancora nessuna nota condivisa${tid?' su questo trofeo':''}. Scrivi la tua e tocca "Pubblica" per aiutare gli altri.</p>`}</div>`;
 }
 function shareNote(g,tid,now){
   if(!shareKey(g)||!auth)return;
