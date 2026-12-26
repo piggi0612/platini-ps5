@@ -6,6 +6,7 @@
 //  POST ?action=logout            (login)
 //  POST ?action=delete   { password } (login)               → cancella account e tutti i dati
 //  POST ?action=rename   { user }     (login)               → cambia nome utente
+//  POST ?action=hours    { v }        (login)               → ore di gioco visibili agli amici: "amici" oppure "io"
 //  POST ?action=color    { color }    (login)               → stile dell'app: verde (Xbox), blu (Play), steam o retro
 //  POST ?action=avatar   { data }     (login)               → cambia la foto (data vuoto: la toglie)
 //  GET  ?action=pic&id=                                     → la foto di un utente
@@ -32,7 +33,7 @@ const keepLogin = (res, token) =>
   res.setHeader("Set-Cookie", [`pt_s=${token || ""}; Path=/api/auth; Max-Age=${token ? YEAR : 0}; HttpOnly; Secure; SameSite=Strict`, `pt_in=${token ? 1 : ""}; Path=/; Max-Age=${token ? YEAR : 0}; Secure; SameSite=Lax`]);
 const cookieToken = (req) => (/(?:^|;\s*)pt_s=([A-Za-z0-9_-]{20,100})(?:;|$)/.exec(String(req.headers.cookie || "")) || [])[1] || "";
 const COLORS = ["verde", "blu", "steam", "retro"];
-const publicUser = async (u) => ({ color: u.color || undefined, admin: isAdmin(u.accountId) || undefined, accountId: u.accountId, onlineId: u.onlineId, avatar: u.avatar || "", pic: !!u.pic, since: u.since, psn: psnOf(u), verified: await isVerified(u.accountId, u) });
+const publicUser = async (u) => ({ color: u.color || undefined, hrs: u.hrs || undefined, admin: isAdmin(u.accountId) || undefined, accountId: u.accountId, onlineId: u.onlineId, avatar: u.avatar || "", pic: !!u.pic, since: u.since, psn: psnOf(u), verified: await isVerified(u.accountId, u) });
 
 /** Id nuovi: 20 cifre che iniziano per 77. Quelli del PSN ne hanno al massimo 19, quindi non si confondono. */
 function newId() {
@@ -189,6 +190,14 @@ export default async function handler(req, res) {
       const st = await getJSON("stats:" + accountId);
       if (st) await setJSON("stats:" + accountId, { ...st, onlineId: name });
       return send(res, 200, { user: await publicUser(updated) });
+    }
+
+    if (action === "hours" && req.method === "POST") {
+      const { accountId, user } = await requireUser(req);
+      if (!["amici", "io"].includes(body.v)) throw new PsnError("bad", "Scelta non valida.", 400);
+      await rateLimit("hours:" + accountId, 60, 3600);
+      await setJSON("puser:" + accountId, { ...user, hrs: body.v });
+      return send(res, 200, { ok: true });
     }
 
     if (action === "color" && req.method === "POST") {
