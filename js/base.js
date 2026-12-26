@@ -76,6 +76,8 @@ function cnt(g){
   if(g.trophies.length){const b=base(g);return [b.filter(x=>x.done).length,b.length]}
   return [0,0];
 }
+// Steam tiene privati i progressi e non ne conosciamo nessuno: non è "0%", è "non si sa"
+const hidProg=g=>!!(g.xe||{}).priv&&!g.trophies.some(x=>x.done);
 function prog(g){const [d,t]=cnt(g);return t?Math.round(d/t*100):0}
 /* ---------- versioni PS4 e PS5 dello stesso gioco ----------
    Sul PSN sono due liste di trofei separate: restano separate nei dati, ma nell'app sono un gioco solo. */
@@ -326,12 +328,12 @@ function autoDiff(g){
 let bgRunning=false;
 async function loadAllInBackground(){
   if(bgRunning||!psn)return;bgRunning=true;
-  const todo=list().filter(g=>g.np&&(!g.trophies.length||g.tUpdated!==g.psnUpdated||g.tv!==3||guideOld(g)))
+  const todo=list().filter(g=>g.np&&(!g.trophies.length||g.tUpdated!==g.psnUpdated||g.tv!==3||hollow(g)||guideOld(g)))
     .sort((a,b)=>((a.status==='plat')-(b.status==='plat'))||String(b.psnUpdated||'').localeCompare(String(a.psnUpdated||''))).slice(0,80);
   const acc=psn.accountId;
   for(const g of todo){
     if(!psn||psn.accountId!==acc||!games[g.id])break;
-    if(!g.trophies.length||g.tUpdated!==g.psnUpdated||g.tv!==3)await syncTrophies(g,false,true);else await syncGuide(g);
+    if(!g.trophies.length||g.tUpdated!==g.psnUpdated||g.tv!==3||hollow(g))await syncTrophies(g,false,true);else await syncGuide(g);
     await new Promise(r=>setTimeout(r,1200));
   }
   bgRunning=false;
@@ -464,14 +466,17 @@ async function syncCat(g,force){
   }catch(e){loading[g.id]={state:'err',msg:e.message}}
   if(view==='det'&&open===g.id)renderDet();else if(view==='giochi')renderList();
 }
+// il PSN dice che ne hai presi, ma nella lista non ce n'è nemmeno uno: la lettura è andata male, va rifatta
+const hollow=(g,T=g.trophies)=>!!T.length&&sumC(g.earned)>0&&!T.some(x=>x.done);
 async function syncTrophies(g,force,quiet){
   if(!g.np||!psn||loading[g.id])return;
-  if(!force&&g.trophies.length&&g.tUpdated&&g.tUpdated===g.psnUpdated&&g.tv===3)return;
+  if(!force&&g.trophies.length&&g.tUpdated&&g.tUpdated===g.psnUpdated&&g.tv===3&&!hollow(g))return;
   loading[g.id]={state:'run',quiet:!!quiet};if(view==='det'&&open===g.id)renderDet();
   try{
     const acc=psn.accountId;
     const r=await api(`/api/trophies?accountId=${encodeURIComponent(acc)}&np=${encodeURIComponent(g.np)}&svc=${g.svc}`);
     const g2=games[g.id];if(!g2||!psn||psn.accountId!==acc){delete loading[g.id];return}
+    if(!(r.trophies||[]).length&&g2.trophies.length||hollow(g2,r.trophies||[]))throw new Error('Il PSN ha risposto a metà: riprova tra poco. I trofei che vedevi prima restano salvati.');
     const miss=new Set(g2.trophies.length?g2.trophies.filter(x=>x.miss).map(x=>String(x.id)):(g2.cmiss||[]));
     const mu=new Set(g2.trophies.length?g2.trophies.filter(x=>x.mu).map(x=>String(x.id)):(g2.cmu||[]));
     g2.trophies=(r.trophies||[]).map(x=>({id:String(x.id),name:x.name,nameEn:x.nameEn||'',desc:x.desc,type:PT[x.type]||'bronzo',miss:miss.has(String(x.id)),mu:mu.has(String(x.id)),done:!!x.done,date:x.date,rate:x.rate,hidden:!!x.hidden,group:x.group,icon:x.icon}));

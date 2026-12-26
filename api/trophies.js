@@ -22,7 +22,7 @@ export default async function handler(req, res) {
     const opts = { npServiceName: svc, ...LANG };
     const [list, mine, groupsRes, listEn] = await Promise.all([
       getTitleTrophies(auth, np, "all", opts).then(psnOk),
-      getUserTrophiesEarnedForTitle(auth, accountId, np, "all", opts),
+      getUserTrophiesEarnedForTitle(auth, accountId, np, "all", opts).then(psnOk), // senza controllo un errore sembrerebbe "nessun trofeo preso"
       getTitleTrophyGroups(auth, np, opts).catch(() => null),
       getTitleTrophies(auth, np, "all", { npServiceName: svc, headerOverrides: { "Accept-Language": "en-US" } }).catch(() => null),
     ]);
