@@ -84,7 +84,7 @@ async function findGuide(title, trail, list) {
       urls
         .filter((u) => !/dlc|revealed/.test(u))
         .map((u) => {
-          const w = wordsOf(u).filter((x) => !small.has(x) && !/^((19|20)\d\d|remake|gta)$/.test(x) || mine.includes(x));
+          const w = wordsOf(u).filter((x, i, A) => (!small.has(x) && !/^((19|20)\d\d|remake|gta|grand|theft|auto)$/.test(x) && !(/^\d+$/.test(x) && A.some((y) => ROMAN[y] === +x))) || mine.includes(x));
           const both = mine.filter((x) => w.includes(x)).length;
           return [numbers(w) === num || list ? both / Math.max(mine.length, 1) - 0.08 * Math.max(0, w.length - both) : 0, u];
         })
@@ -135,6 +135,13 @@ const toText = (html) =>
     .replace(/&#\d+;/g, " ")
     .replace(/[ \t]+/g, " ");
 
+/** "Estimated trophy difficulty: 6-7/10" → 6.5 */
+function readDiff(text) {
+  const m = /(?:Estimated trophy )?difficulty\s*:\s*([\d.]+)(?:\s*(?:-|–|to)\s*([\d.]+))?\s*\/\s*10/i.exec(text);
+  if (!m) return null;
+  const v = m[2] ? (+m[1] + +m[2]) / 2 : +m[1];
+  return v > 0 && v <= 10 ? v : null;
+}
 const norm = (s) => s.toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, " ").trim();
 const NOT_MISSABLE = /(cannot|can'?t|can ?not|won'?t|impossible to) be missed|not missable|nothing (is )?missable|no missables?|isn'?t missable|non-missable/gi;
 
@@ -176,7 +183,7 @@ export default async function handler(req, res) {
   const byName = String(req.query.name || "").trim().slice(0, 100);
   if (!/^NPWR\d{5}_\d{2}$/.test(np) && byName.length >= 2) {
     // lista desideri: solo difficoltà e ore stimate, cercando la guida per nome
-    const key = "guiden4:" + foldName(byName).slice(0, 80);
+    const key = "guiden5:" + foldName(byName).slice(0, 80);
     try {
       const hit = await readGuide(key);
       if (hit) return send(res, 200, { ...hit, title: byName }, 86400);
@@ -187,14 +194,14 @@ export default async function handler(req, res) {
         const m = text.match(re);
         return m ? m[1].trim() : null;
       };
-      const diffStr = grab(/(?:Estimated trophy )?difficulty\s*:\s*([\d.]+)(?:\s*-\s*[\d.]+)?\s*\/\s*10/i);
+      const diffStr = readDiff(text);
       const hoursStr = grab(/(?:Approximate amount of )?time to (?:platinum|100%)\s*:\s*([^\n]+)/i);
       const short = (v) => (v ? v.replace(/\s+/g, " ").trim().slice(0, 140) : null);
       const info = {
         found: true,
         title: byName,
         url: page.url,
-        difficulty: diffStr ? Number(diffStr) : null,
+        difficulty: diffStr,
         hours: hoursStr ? hoursStr.slice(0, 60) : null,
         // informazioni in più per la scheda del gioco
         offline: short(grab(/Offline trophies?\s*:\s*([^\n]+)/i)),
@@ -214,7 +221,7 @@ export default async function handler(req, res) {
   }
   if (!/^NPWR\d{5}_\d{2}$/.test(np)) return send(res, 400, { error: "bad_game", message: "Gioco non valido." });
   const debug = req.query.debug === "1";
-  const key = "guide6:" + np;
+  const key = "guide7:" + np;
   try {
     const hit = debug ? null : await readGuide(key);
     if (hit) return send(res, 200, hit, 86400);
@@ -234,7 +241,7 @@ export default async function handler(req, res) {
       const m = text.match(re);
       return m ? m[1].trim() : null;
     };
-    const diffStr = grab(/(?:Estimated trophy )?difficulty\s*:\s*([\d.]+)(?:\s*-\s*[\d.]+)?\s*\/\s*10/i);
+    const diffStr = readDiff(text);
     const hoursStr = grab(/(?:Approximate amount of )?time to (?:platinum|100%)\s*:\s*([^\n]+)/i);
     const missStr = grab(/(?:Number of )?missable trophies\s*:\s*([^\n]+)/i) || "";
     const missableCount = /^\s*(0|none|no)\b/i.test(missStr) ? 0 : parseInt(missStr, 10);
@@ -295,7 +302,7 @@ export default async function handler(req, res) {
         missableNote: await toItalian(missStr.slice(0, 200)),
         missable: finalIds,
         when: whenWhere(text, list.trophies || [], title), // quando e dove si può fare ogni trofeo: serve alla roadmap
-        difficulty: diffStr ? Number(diffStr) : null,
+        difficulty: diffStr,
         hours: hoursStr ? await toItalian(hoursStr.slice(0, 60)) : null,
         ...(debug ? { trail, sample: text.slice(text.search(/Trophy Roadmap/i), text.search(/Trophy Roadmap/i) + 600) } : {}),
     };
