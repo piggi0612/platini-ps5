@@ -84,14 +84,16 @@ function renderUser(){
   const D=uprof.data;if(!D){el.morph=back+'<p class="empty">Carico il profilo…</p>';return}
   if(uprof.game){el.morph=ugView();return}
   const u=D.user,rel=D.rel;
-  const btns={me:'<p class="hint">Questo sei tu. Così ti vedono gli altri.</p>',
+  const shut=D.priv&&!['me','friend'].includes(rel);
+  const btns={me:`<p class="hint">Questo sei tu. ${D.priv?'Il tuo profilo è privato: così ti vedono solo gli amici.':'Così ti vedono gli altri.'}</p>`,
     friend:`<div class="row"><button class="btn" data-a="chat" data-v="${esc(u.accountId)}">${ic('chat')}Scrivi</button><button class="btn ghost" data-a="unfriend" data-v="${esc(u.accountId)}">${soc.unfAsk===u.accountId?'Tocca per confermare':'Rimuovi amico'}</button></div>`,
     in:`<div class="row"><button class="btn" data-a="facc" data-v="${esc(u.accountId)}">Accetta l'amicizia</button><button class="btn ghost" data-a="fdec" data-v="${esc(u.accountId)}">Rifiuta</button></div>`,
     out:`<button class="btn ghost" data-a="fcan" data-v="${esc(u.accountId)}">Richiesta inviata · Annulla</button>`,
     none:`<button class="btn" data-a="freq" data-v="${esc(u.accountId)}">Chiedi l'amicizia</button>`}[rel];
   const bd=(D.badges||[]).map(id=>BADGES.find(b=>b.id===id)).filter(Boolean);
   el.morph=back+`<div class="uh">${img(u.avatar)?`<div class="bgimg" style="background-image:url('${img(u.avatar)}')"></div>`:''}${avatar(u.avatar,'uav',u.onlineId)}<h2>${esc(u.onlineId)}${vmark(u.verified)}</h2>${u.verified?'':'<span class="nv">non verificato</span>'}
-  <div class="kp" style="width:100%;margin:6px 0 0"><div><b>${u.plat||0}</b><span>platini</span></div><div><b>${(u.total||0).toLocaleString('it-IT')}</b><span>trofei</span></div><div><b>${D.friends}</b><span>amici</span></div></div></div>
+  ${shut?'':`<div class="kp" style="width:100%;margin:6px 0 0"><div><b>${u.plat||0}</b><span>platini</span></div><div><b>${(u.total||0).toLocaleString('it-IT')}</b><span>trofei</span></div><div><b>${D.friends}</b><span>amici</span></div></div>`}</div>
+  ${shut?`<div class="box gen"><h3>${ic('lock')} Profilo privato</h3><p class="hint">Platini, trofei e giochi li vedono solo i suoi amici.</p></div>`:''}
   <div class="box">${btns}</div>
   ${Object.keys(D.links||{}).length?`<div class="box"><h3>Altre piattaforme</h3>${Object.entries(D.links).map(([p,l])=>`<div class="acc"><span class="acci">${(EXTP[p]||{}).i||'PS'}</span><div><b>${(EXTP[p]||{}).n||p} · ${esc(l.name)} <i class="vb">✓</i></b><small>${l.games} giochi · ${l.completed} completati al 100%${l.earned?` · ${l.earned.toLocaleString('it-IT')} obiettivi`:''}${l.gs?` · ${l.gs.toLocaleString('it-IT')} G`:''}</small></div></div>`).join('')}</div>`:''}
   ${bd.length?`<div class="box"><h3>Traguardi</h3><div class="bdg">${bd.map(b=>`<div class="bd on"><i>${b.icon}</i><b>${b.name}</b><small>${b.desc}</small></div>`).join('')}</div></div>`:''}
@@ -102,6 +104,7 @@ async function relAction(action,id){
   try{const r=await api('/api/friends?action='+action,{body:{id}});
     if(uprof&&uprof.data&&uprof.id===id){uprof.data.rel=r.rel;}
     soc.fr=null;loadSummary();
+    if(view==='utente'&&uprof&&uprof.data&&uprof.id===id&&uprof.data.priv){openUser(id);return} // profilo privato: cambia quello che si può vedere
     if(view==='utente')renderUser();else renderClass();
   }catch(e){alert(e.message)}
 }
@@ -163,11 +166,11 @@ function ugTime(c,G,T,who){
   if(d.hid==='friend')return `<div class="box"><h3>In quanto tempo?</h3><p class="hint">I trofei presi e il tempo per il platino si vedono solo tra amici: chiedi l'amicizia dal suo profilo.</p></div>`;
   if(d.hid)return `<div class="box"><h3>Trofei nascosti</h3><p class="hint">PlayStation non ci lascia vedere i trofei di ${n}. Qui sotto trovi comunque l'elenco del gioco.</p></div>`;
   const H=t.secs?fmtDur(t.secs):'',B=[];
-  if(t.plat&&!t.moved)B.push([spanTxt(t.span),'dal primo trofeo al platino']);
-  if(H&&!t.moved)B.push([(t.plat&&t.exact?'~ ':'')+H,t.plat?(t.exact?'di gioco per il platino':'di gioco in tutto'):'di gioco finora']);
+  if(t.plat)B.push([spanTxt(t.span),'dal primo trofeo al platino']);
+  if(H)B.push([(t.plat&&t.exact&&!t.moved?'~ ':'')+H,t.plat?(t.exact&&!t.moved?'di gioco per il platino':'di gioco in tutto'):'di gioco finora']);
   const me=uprof.data.rel==='me';
   const L=[t.plat?`Primo trofeo il ${fmtDate(t.first)}, platino il ${fmtDate(t.end)}.`:'',
-    t.moved?'I trofei sono arrivati tutti insieme: di solito vuol dire che li ha trasferiti da un\'altra versione del gioco, quindi il tempo vero non si può sapere.':'',
+    t.moved?`Quasi tutti i trofei sono arrivati in pochi minuti. Può essere un gioco velocissimo, oppure li ha trasferiti da un'altra versione: in quel caso il tempo vero non si può sapere.`:'',
     H&&t.plat&&!t.exact&&!t.moved?'Ci ha giocato anche dopo il platino, quindi le ore per prenderlo sono meno di queste.':'',
     !H&&!d.hours&&!me?`Le ore di gioco compaiono se ${n} sceglie di mostrarle agli amici.`:!H?'PlayStation non dice quante ore ci ha giocato.':'',
     est?`Di solito per il platino servono circa ${est} ore.`:''].filter(Boolean);
@@ -203,8 +206,16 @@ function ugView(){
   <div class="box ugact">${act}<button class="btn ghost" data-a="ginfo" data-v="${esc(m?m.title:name)}">Guida e prezzi</button></div></div>${mid}`;
 }
 /* le mie ore di gioco: gli amici le vedono solo se dico di sì */
+// profilo pubblico o privato
+const PVIS={pubblico:'Pubblico',privato:'Privato'};
+const profBox=()=>{const p=auth.user.priv?'privato':'pubblico';return `<div class="box"><h3>Chi vede il tuo profilo</h3><div class="seg3">${Object.entries(PVIS).map(([k,l])=>`<button data-a="pvis" data-v="${k}" aria-pressed="${p===k}">${l}</button>`).join('')}</div><p class="hint">${p==='privato'?'Platini, trofei e giochi li vedono solo i tuoi amici. Gli altri vedono nome e foto, e non compari nella classifica generale. Nei gruppi in cui entri gli altri membri vedono i tuoi numeri e le sfide.':'Tutti gli iscritti possono vedere i tuoi platini e i giochi in corso, e compari nella classifica generale. I trofei gioco per gioco li vedono solo gli amici.'}</p></div>`};
+async function setPriv(v){
+  if(!auth||!PVIS[v])return;
+  const old=auth.user.priv;auth.user.priv=v==='privato'?1:undefined;render();
+  try{await api('/api/auth?action=profile',{body:{v}});if(auth){saveAuth();soc.board=null}}catch(e){if(auth){auth.user.priv=old;render()}alert(e.message)}
+}
 const HRS={amici:'I miei amici',io:'Solo io'};
-const hoursBox=()=>auth.user.psn?`<div class="box"><h3>Chi vede le tue ore di gioco</h3><p class="hint">Quando un amico apre un tuo gioco vede i trofei presi e in quanti giorni hai platinato. Scegli se fargli vedere anche le ore.</p><div class="seg">${Object.entries(HRS).map(([k,l])=>`<button data-a="hrs" data-v="${k}" aria-pressed="${(auth.user.hrs||'io')===k}">${l}</button>`).join('')}</div></div>`:'';
+const hoursBox=()=>auth.user.psn?`<div class="box"><h3>Chi vede le tue ore di gioco</h3><p class="hint">Quando un amico apre un tuo gioco vede i trofei presi e in quanti giorni hai platinato. Scegli se fargli vedere anche le ore.</p><div class="seg3">${Object.entries(HRS).map(([k,l])=>`<button data-a="hrs" data-v="${k}" aria-pressed="${(auth.user.hrs||'io')===k}">${l}</button>`).join('')}</div></div>`:'';
 const hoursNews=()=>auth&&auth.user.psn&&!auth.user.hrs?`<div class="box"><h3>Vuoi mostrare le tue ore agli amici?</h3><p class="hint">Ora gli amici possono aprire i tuoi giochi e vedere i trofei presi e in quanti giorni hai platinato. Se vuoi, vedranno anche le ore di gioco. Puoi cambiare idea in Impostazioni › Account.</p><div class="row"><button class="btn ghost sm" data-a="hrs" data-v="io">No, solo io</button><button class="btn sm" data-a="hrs" data-v="amici">Sì, mostrale</button></div></div>`:'';
 async function setHours(v){
   if(!auth||!HRS[v])return;
@@ -236,7 +247,7 @@ async function psnSync(force){
     if(view==='classifica'&&soc.seg==='amici'&&!soc.chat){if(!soc.fr)loadFriends();else renderClass()}
   }catch(e){soc.psnMsg=esc(e.message);if(view==='classifica'&&soc.seg==='amici')renderClass()}
 }
-function frRow(s,extra){return `<div class="fr">${avatar(s.avatar,'av',s.onlineId)}<button class="frn" data-a="user" data-v="${esc(s.accountId)}"><b>${esc(s.onlineId)}${vmark(s.verified)}</b><small>${s.plat||0} platini · ${(s.total||0).toLocaleString('it-IT')} trofei</small></button>${extra||''}</div>`}
+function frRow(s,extra){return `<div class="fr">${avatar(s.avatar,'av',s.onlineId)}<button class="frn" data-a="user" data-v="${esc(s.accountId)}"><b>${esc(s.onlineId)}${vmark(s.verified)}</b><small>${s.priv?'Profilo privato':`${s.plat||0} platini · ${(s.total||0).toLocaleString('it-IT')} trofei`}</small></button>${extra||''}</div>`}
 function amiciView(){
   if(!auth)return loginBox('Amici e chat');
   if(soc.chat)return chatView();
@@ -442,7 +453,7 @@ function renderClass(){
     if(!soc.board){el.morph=top+'<p class="empty">Carico la classifica…</p>';loadBoard();return}
     const b=soc.board.board||[];
     el.morph=top+(soc.boardErr?`<div class="box"><p class="hint">${esc(soc.boardErr)}</p></div>`:'')
-      +(auth?`<div class="box next">${soc.board.me&&soc.board.me.rank?`<h3>Sei ${soc.board.me.rank}° su ${soc.board.me.total}</h3>`:''}<p>${boardHint(p)}</p></div>`:`<div class="box"><h3>Entra in classifica</h3><p class="hint">Crea un account con nome utente e password, poi collega PlayStation, Steam o Xbox.</p><button class="btn" data-a="login">Entra o registrati</button></div>`)
+      +(auth?`<div class="box next">${soc.board.me&&soc.board.me.rank?`<h3>Sei ${soc.board.me.rank}° su ${soc.board.me.total}</h3>`:''}<p>${soc.board.me&&soc.board.me.priv?'Il tuo profilo è privato, quindi qui non compari. Puoi cambiarlo in Profilo › Impostazioni › Account.':boardHint(p)}</p></div>`:`<div class="box"><h3>Entra in classifica</h3><p class="hint">Crea un account con nome utente e password, poi collega PlayStation, Steam o Xbox.</p><button class="btn" data-a="login">Entra o registrati</button></div>`)
       +`<div class="lb">${b.length?b.map((s,i)=>lrow(s,i,meAcc,p)).join(''):(soc.boardErr?'':'<p class="empty">Ancora nessuno in questa classifica.</p>')}</div>`;
     return;
   }

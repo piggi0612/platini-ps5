@@ -72,21 +72,23 @@ export default async function handler(req, res) {
     if (action === "board") {
       await ensureBoards();
       const p = PLATFORMS.includes(req.query.p) ? req.query.p : "all";
-      const ids = (await cmd("ZREVRANGE", "board:" + p, 0, 49)) || [];
+      // chi ha il profilo privato resta negli elenchi interni (servono all'aggiornamento giornaliero), ma qui non compare e non conta
+      const [all, hidden] = await pipe([["ZREVRANGE", "board:" + p, 0, -1], ["SMEMBERS", "privs"]]);
+      const priv = new Set(hidden || []);
+      const list = (all || []).filter((id) => !priv.has(id));
+      const ids = list.slice(0, 50);
       const stats = await mgetJSON(ids.map((id) => "stats:" + id));
       let me = null;
       const h = String(req.headers.authorization || "");
       if (h.startsWith("Bearer ")) {
         try {
           const { accountId } = await requireUser(req);
-          const rank = await cmd("ZREVRANK", "board:" + p, accountId);
-          const total = await cmd("ZCARD", "board:" + p);
-          me = { rank: rank == null ? null : +rank + 1, total: +total || 0 };
+          me = { rank: list.indexOf(accountId) + 1 || null, total: list.length, priv: priv.has(accountId) };
         } catch {
           /* classifica visibile anche senza accesso */
         }
       }
-      return send(res, 200, { board: stats.filter(Boolean).map(publicStats), me });
+      return send(res, 200, { board: stats.filter((s) => s && !s.priv).map(publicStats), me });
     }
 
     const { accountId } = await requireUser(req);
