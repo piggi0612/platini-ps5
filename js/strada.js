@@ -125,4 +125,23 @@ function buildRoadmap(g,P){
   const one=new Map();for(const st of steps){const k=st.key+'|'+(st.n||'');one.has(k)?one.get(k).items.push(...st.items):one.set(k,st)}
   return [...one.values()];
 }
-globalThis.Strada={buildRoadmap,stepInfo};
+// "40-60 ore" → 50; "150+ ore (50-60 da solo, 100+ online)" → 150: i numeri tra parentesi sono solo dettagli
+function wishHours(h){
+  const s=String(h||'').replace(/(\d)[.,](\d{3})\b/g,'$1$2'),t=/\d/.test(s.split('(')[0])?s.split('(')[0]:s,m=/(\d+)(?:\s*(?:-|–|—|a|o|to|or)\s*(\d+))?/.exec(t);
+  return m?Math.round(m[2]&&+m[2]>+m[1]?(+m[1]+ +m[2])/2:+m[1]):0;
+}
+
+/* ---------- difficoltà del platino ----------
+   Non conta quanti l'hanno preso: Elden Ring lo platinano in tanti perché lo comprano gli appassionati, non perché è facile.
+   Conta quanto è duro (voto delle guide, da 1 a 10); se poi serve tantissimo tempo il voto sale. Un gioco breve ma durissimo non scende. */
+const HSC=[[0,1],[5,1],[10,2],[20,3],[35,4],[55,5],[80,6],[120,7],[200,8],[300,9],[500,10]];
+function timeScore(h){for(let i=1;i<HSC.length;i++)if(h<=HSC[i][0]){const [a,x]=HSC[i-1],[b,y]=HSC[i];return x+(y-x)*(h-a)/(b-a)}return 10}
+const diffOf=(hard,h)=>!hard?0:Math.min(10,Math.max(1,Math.round(h>0?Math.max(hard,hard*.7+timeScore(h)*.3):hard)));
+// senza guida è solo una stima: si guarda quanti arrivano in fondo tra chi ha iniziato davvero, e se le descrizioni chiedono imprese difficili
+function guessHard(T){
+  const B=T.filter(rmBase),R=B.filter(x=>x.type!=='platino'&&typeof x.rate==='number').map(x=>x.rate),P=B.find(x=>x.type==='platino'&&typeof x.rate==='number');
+  if(!R.length)return 0;
+  const q=(P?P.rate:Math.min(...R))/Math.max(...R,.1),n=B.filter(x=>RX.hard.test(x.desc||'')).length;
+  return Math.min(8,Math.max(1,(q>=.3?2:q>=.12?3:q>=.05?4:q>=.015?5:6)+(n?Math.min(1.5,n*.5):-1)));
+}
+globalThis.Strada={buildRoadmap,stepInfo,diffOf,wishHours};

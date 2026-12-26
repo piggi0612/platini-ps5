@@ -293,11 +293,6 @@ function wishHead(){
   return `<div class="box wishh"><h3>Lista desideri</h3><p class="hint">I giochi che vuoi platinare in futuro. Per ognuno cerco nelle guide la difficoltà e le ore stimate, così scegli il prossimo.</p><button class="btn" data-a="newwish">+ Aggiungi un desiderio</button></div>`;
 }
 const wishBusy=new Set();
-// "40-60 ore" → 50; "150+ ore (50-60 da solo, 100+ online)" → 150: i numeri tra parentesi sono solo dettagli
-function wishHours(h){
-  const s=String(h||'').replace(/(\d)[.,](\d{3})\b/g,'$1$2'),t=/\d/.test(s.split('(')[0])?s.split('(')[0]:s,m=/(\d+)(?:\s*(?:-|–|—|a|o|to|or)\s*(\d+))?/.exec(t);
-  return m?Math.round(m[2]&&+m[2]>+m[1]?(+m[1]+ +m[2])/2:+m[1]):0;
-}
 async function wishFetch(L){
   for(const g of L){
     if(g.guide&&g.guide.wish&&g.diffSrc&&Date.now()-(g.guide.at||0)<14*86400000)continue;
@@ -305,9 +300,9 @@ async function wishFetch(L){
     api('/api/guide?name='+encodeURIComponent(g.title)).then(r=>{
       const g2=games[g.id];if(!g2)return;
       g2.guide={when:(g2.guide||{}).when,title:(g2.guide||{}).title,wish:true,at:Date.now(),found:!!r.found,url:r.url||(g2.guide||{}).url||'',difficulty:r.difficulty??null,hours:r.hours||null};
-      if(r.difficulty&&!(extOf(g2)&&g2.diffSrc==='rarity')){g2.diff=Math.round(r.difficulty);g2.diffSrc='guide'}
       if(r.hours&&wishHours(r.hours)){g2.hours=wishHours(r.hours);g2.hoursSrc='guide'}
-      if(!r.found){const c=catFind(g2.title);if(c){if(!g2.diff&&!extOf(g2)){g2.diff=c.d;g2.diffSrc='cat'}if(!g2.hours){g2.hours=c.h;g2.hoursSrc='cat'}}}
+      if(!r.found){const c=catFind(g2.title);if(c&&!g2.hours){g2.hours=c.h;g2.hoursSrc='cat'}}
+      autoDiff(g2);
       upd(g2);if(view==='giochi')renderList();else if(view==='det'&&open===g2.id)renderDet();
     }).catch(()=>{}).finally(()=>wishBusy.delete(g.id));
   }
@@ -578,9 +573,10 @@ function celebrate(g,n){
 
 /* ---------- difficoltà e ore: solo dati calcolati dall'app ---------- */
 function objBox(g){
-  const ds=g.diffSrc==='rarity'&&g.diffRate!=null?`Calcolata dalla rarità: il ${g.trophies.some(x=>x.type==='platino')?'platino':'trofeo più raro'} ce l'ha il ${fmtRate(g.diffRate)}% dei giocatori.`
-    :g.diffSrc==='guide'?'Dalla guida.':g.diffSrc==='cat'?'Stima del catalogo dell\'app.':g.np||extOf(g)?'Si calcola appena carico i trofei.':'Cerco i dati nelle guide…';
-  const pd=g.guide&&g.guide.pdiff!=null&&g.diffSrc==='rarity'?` Secondo PowerPyx: ${g.guide.pdiff}/10.`:'';
+  const k=hardOf(g),n1=v=>String(Math.round(v*10)/10).replace('.',',');
+  const ds=!g.diff||!k?(g.np||extOf(g)?'si calcola appena carico i trofei.':'cerco i dati nelle guide…')
+    :`quanto è duro ${n1(k.v)}/10 (${k.src==='guide'?'voto della guida':k.src==='cat'?'dal catalogo dell\'app':'stima, perché non c\'è una guida'})${g.hours&&g.diff>Math.round(k.v)?`, alzato perché ci vuole tanto tempo`:''}.`;
+  const pd=g.diffRate!=null?` Il ${g.trophies.some(x=>x.type==='platino')?'platino':'trofeo più raro'} ce l'ha il ${fmtRate(g.diffRate)}% dei giocatori, ma questo dice quanto è raro, non quanto è difficile: non conta.`:'';
   const hs=g.hoursSrc==='guide'&&g.guide&&g.guide.hours?`Dalla guida: ${esc(g.guide.hours)}.`:g.hoursSrc==='guide'?'Dalla guida.':g.hoursSrc==='cat'?'Stima del catalogo dell\'app.':'Non ancora disponibili: arrivano dalla guida, se esiste.';
   return `<div class="objd"><div><b>${g.diff?g.diff+'/10':'–'}</b><span>difficoltà del platino</span></div><div><b>${g.hours?'~'+g.hours+' h':'–'}</b><span>ore per il platino</span></div></div>
   <p class="hint">Difficoltà: ${ds}${pd}<br>Ore: ${hs}</p>`;

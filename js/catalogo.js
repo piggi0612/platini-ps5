@@ -1,5 +1,5 @@
 // Phantom Trophy: catalogo dei giochi per i suggerimenti della lista desideri.
-// d = difficoltà del platino (su 10), h = ore circa, g = generi, o = servono trofei online,
+// d = quanto è duro il platino (su 10; la difficoltà mostrata tiene conto anche delle ore, vedi diffOf in strada.js), h = ore circa, g = generi, o = servono trofei online,
 // m = ci sono trofei mancabili, p = console, t = di cosa parla.
 // Sono stime indicative prese dalle guide più diffuse: quando aggiungi un gioco l'app controlla i dati su PowerPyx.
 const CAT=[
@@ -264,4 +264,4 @@ const CAT=[
  ['Riders Republic',4,50,['corse','openworld'],1,0,'ps5',"Bici, sci, snowboard e tute alari in parchi nazionali americani, con tanti giocatori online."],
  ['Tony Hawk\'s Pro Skater 1 + 2',5,30,['corse'],1,0,'ps4',"Lo skate dei vecchi tempi rifatto: combo, VHS e musica punk."],
  ['Rocket League',0,0,[],0,0,'',''],
-].filter(x=>x[1]>0&&x[2]>0&&x[3].length&&x[6]&&x[6]!=='ps3').map(([n,d,h,g,o,m,p,t])=>({n,d,h,g,o:!!o,m:!!m,p,t:t||''}));
+].filter(x=>x[1]>0&&x[2]>0&&x[3].length&&x[6]&&x[6]!=='ps3').map(([n,d,h,g,o,m,p,t])=>({n,s:d,d:diffOf(d,h),h,g,o:!!o,m:!!m,p,t:t||''}));
