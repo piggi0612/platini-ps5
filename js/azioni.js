@@ -132,6 +132,16 @@ document.addEventListener('click',async e=>{
   else if(a==='racheck'){b.disabled=true;try{await api('/api/ext?action=racheck',{body:{p:v}});$('#miscSheet').hidden=true;await loadExtStatus();setSync(EXTP[v].n+' collegato! Carico i tuoi giochi…');syncExt(v)}catch(err){$('#ram').textContent=err.message;b.disabled=false}}
   else if(a==='pubto'||a==='pub'||a==='puboff'){const gg=games[open],tid=b.dataset.k||null;if(!gg)return;const k=gg.id+'|'+(tid||''),n=noteOf(gg,tid);
     if(a==='pubto'){npTo[k]=v;npDraw(gg,tid)}else npSend(gg,tid,a==='puboff'?'io':npTo[k]||(n.v!=='io'?n.v:'tutti'))}
+  else if(a==='vidup'||a==='viddel'||a==='vidrep'){
+    const gg=games[open],tid=b.dataset.t;if(!gg)return;const K=shareKey(gg),kk=vidKey(gg,tid),L=vidsOf(gg,tid),it=L.find(x=>x.id===v);if(!it)return;
+    if(a==='viddel'&&b.dataset.ask!=='1'){b.dataset.ask='1';b.textContent='Tocca ancora per toglierlo';return}
+    b.disabled=true;
+    try{
+      if(a==='vidup'){const on=!it.liked,r=await api('/api/social?action=votevideo',{body:{np:K,tid,vid:v,on}});it.liked=on||undefined;it.up=r.up;delete vidMsg[kk]}
+      else if(a==='viddel'){await api('/api/social?action=delvideo',{body:{np:K,tid,vid:v}});vidSet(gg,{...notesCache[K].data.videos,[tid]:L.filter(x=>x!==it)});vidMsg[kk]={t:'Video tolto.'}}
+      else{await api('/api/social?action=reportvideo',{body:{np:K,tid,vid:v}});vidMsg[kk]={t:'Segnalato, grazie: lo controlla chi gestisce il sito.'}}
+    }catch(err){vidMsg[kk]={t:err.message,err:1}}
+    vidDraw(gg,tid)}
   else if(a==='nrep'){const gg=games[open];try{await api('/api/social?action=reportnote',{body:{np:gg&&shareKey(gg),by:v,tid:b.dataset.t||null}});b.textContent='Segnalata ✓';b.disabled=true}catch(err){alert(err.message)}}
   else if(a==='ginfoadd'){const x=catFind(v);addWish(v,x);const r=sgOut&&sgOut.find(c=>fold(c.n)===fold(v));if(r)r.added=true;openGameInfo(v);renderList()}
   else if(a==='sgmore'){sgMore=!sgMore;renderList()}
@@ -235,6 +245,7 @@ document.addEventListener('submit',async e=>{
     try{const r=await api('/api/forum?action=create',{body:{title:$('#npt').value,cat:$('#npc').value,text:$('#npx').value}});$('#miscSheet').hidden=true;soc.forum=null;openPost(r.id)}catch(err){$('#npm').textContent=err.message;$('#npgo').disabled=false}return}
   if(f.id==='fpc'){e.preventDefault();const ta=$('#pctext'),text=ta.value.trim();if(!text)return;const bt=f.querySelector('.btn');bt.disabled=true;
     try{await api('/api/forum?action=comment',{body:{id:soc.fpost,text}});await loadPost();const l=document.querySelector('.cm');if(l&&l.lastElementChild)l.lastElementChild.scrollIntoView({block:'center'})}catch(err){alert(err.message);bt.disabled=false}return}
+  if(f.id==='fvid'){e.preventDefault();const gg=games[open];if(gg)vidAdd(gg,f.dataset.t,$('#vlink').value);return}
   if(f.id==='frp'){e.preventDefault();try{await api('/api/forum?action=report',{body:{id:soc.fpost,cid:f.dataset.cid||undefined,reason:$('#frr').value}});$('#miscBody').innerHTML='<i class="grab"></i><h2>Grazie</h2><p>Segnalazione inviata. Se più persone la segnalano, viene nascosta.</p><button class="btn" data-a="mclose">Chiudi</button>'}catch(err){alert(err.message)}return}
   }
   e.preventDefault();const f=e.target,g=games[open];
@@ -285,6 +296,7 @@ document.addEventListener('submit',async e=>{
 });
 document.addEventListener('input',e=>{
   if(e.target.id==='trnote'){const g=games[open];if(!g||!trOpen)return;noteType(g,trOpen,e.target.value);return}
+  if(e.target.id==='vlink'){const g=games[open],f=e.target.form;if(g&&f)vidDraft[vidKey(g,f.dataset.t)]=e.target.value;return}
   if(e.target.id==='sgd'){$('#sgdv').textContent=e.target.value;return}
   const id=e.target.id;
   if(id==='lku')e.target.setCustomValidity('');
