@@ -12,6 +12,7 @@ import { send, fail, PsnError } from "../lib/psn.js";
 import { cmd, pipe, getJSON, setJSON, mgetJSON } from "../lib/db.js";
 import { requireUser, refreshStats, publicStats, ensureBoards, PLATFORMS } from "../lib/session.js";
 import { notifyMany } from "../lib/notify.js";
+import { listVideos, addVideo, vote, removeVideo, getVideo } from "../lib/video.js";
 import { challengeRows, pubIndex, METRICS, trBase, needBase } from "../lib/community.js";
 
 const STALE = 30 * 60 * 1000;
@@ -106,7 +107,8 @@ export default async function handler(req, res) {
       const ids = [],
         vals = [];
       for (let i = 0; i < raw.length; i += 2) if (raw[i] !== accountId) (ids.push(raw[i]), vals.push(raw[i + 1]));
-      if (!ids.length) return send(res, 200, { game: [], trophies: {} });
+      const videos = await listVideos(np, accountId);
+      if (!ids.length) return send(res, 200, { game: [], trophies: {}, videos });
       const [fr, st] = await Promise.all([pipe(ids.map((id) => ["HEXISTS", "fr:" + accountId, id])), mgetJSON(ids.map((id) => "stats:" + id))]);
       const game = [],
         trophies = {};
@@ -124,7 +126,7 @@ export default async function handler(req, res) {
       });
       game.sort((a, b) => b.friend - a.friend || b.at - a.at);
       for (const k in trophies) trophies[k].sort((a, b) => b.friend - a.friend || b.at - a.at);
-      return send(res, 200, { game, trophies });
+      return send(res, 200, { game, trophies, videos });
     }
 
     if (action === "public") {
@@ -322,6 +324,21 @@ export default async function handler(req, res) {
         await setJSON("group:" + g.code, g);
       }
       await pubIndex(g);
+      return send(res, 200, { ok: true });
+    }
+
+    if (["addvideo", "votevideo", "delvideo", "reportvideo"].includes(action)) {
+      // video consigliati: un link per volta, senza doppioni
+      const np = String(body.np || ""), tid = String(body.tid ?? ""), vid = String(body.vid || "");
+      if (action === "addvideo") return send(res, 200, { ...(await addVideo(accountId, np, tid, body.link)), videos: await listVideos(np, accountId) });
+      if (action === "votevideo") return send(res, 200, await vote(accountId, np, tid, vid, body.on === true));
+      const v = await getVideo(np, tid, vid);
+      if (!v) throw new PsnError("gone", "Questo video non c'è più.", 404);
+      if (action === "delvideo") await removeVideo(np, tid, vid, accountId);
+      else {
+        await cmd("LPUSH", "reports", JSON.stringify({ type: "video", np, tid, vid, author: v.by, by: accountId, at: Date.now() }));
+        await cmd("LTRIM", "reports", 0, 999);
+      }
       return send(res, 200, { ok: true });
     }
 
