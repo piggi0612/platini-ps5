@@ -10,6 +10,7 @@ import crypto from "node:crypto";
 import { send, fail, PsnError } from "../lib/psn.js";
 import { cmd, pipe, getJSON, setJSON, mgetJSON } from "../lib/db.js";
 import { requireUser, refreshStats, ensureBoards } from "../lib/session.js";
+import { warmPages } from "../lib/pagina.js";
 import { vapid, notify, notifyMany, CATS } from "../lib/notify.js";
 import { challengeRows, friendSync, announcePlats } from "../lib/community.js";
 
@@ -159,7 +160,8 @@ async function cron(req) {
     }
     if (changed) await setJSON("group:" + g.code, g);
   }
-  const out = { users: done, of: n, groups: groups.size, notifications: notes, ms: Date.now() - start };
+  const pages = await warmPages(start + 230000).catch((e) => (console.error("pagine", e && e.message), 0)); // prepara le pagine pubbliche dei giochi nuovi
+  const out = { pages, users: done, of: n, groups: groups.size, notifications: notes, ms: Date.now() - start };
   await setJSON("cronlast", { start, end: Date.now(), ...out });
   return out;
 }

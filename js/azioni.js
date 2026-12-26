@@ -170,7 +170,8 @@ document.addEventListener('click',async e=>{
   else if(a==='wrapped')makeWrapped();
   else if(a==='wshare'){try{await navigator.share({files:[window.__wfile],title:'I miei platini',text:'I miei trofei su Phantom Trophy 🏆'})}catch(err){}}
   else if(a==='celclose'){$('#cel').hidden=true}
-  else if(a==='celshare'){$('#cel').hidden=true;makeWrapped()}
+  else if(a==='celshare'){$('#cel').hidden=true;const gg=games[v];gg?platCard(gg):makeWrapped()}
+  else if(a==='platcard'){const gg=games[v];if(gg)platCard(gg)}
   else if(a==='group')loadGroup(v);
   else if(a==='gback')gBack();
   else if(a==='leave'){
@@ -346,6 +347,7 @@ startSummary();if(auth)loadExtStatus().then(()=>{if(xst&&Object.keys(EXTP).some(
 if(/[?&]v=/.test(location.search)){const u=location.href;history.replaceState(history.state,'','/');setTimeout(()=>openLink(u),50)}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&auth){loadSummary();if(psn&&Date.now()-(psn.last||0)>5*60*1000)syncTitles()}});
 if(auth){pullCloud();refreshMe()}
+pubStart();
 if(psn&&Date.now()-(psn.last||0)>5*60*1000)syncTitles();else{loadAllInBackground();syncStats()}
 
 

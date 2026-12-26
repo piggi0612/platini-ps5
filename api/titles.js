@@ -6,18 +6,31 @@ import playtime from "../lib/h-playtime.js";
 import profile from "../lib/h-profile.js";
 import { findGame } from "../lib/catalog.js";
 import { rateLimit } from "../lib/community.js";
+import { guideFor } from "./guide.js";
+import { gamePage, gamesPage, sitemap } from "../lib/pagina.js";
 
 export default async function handler(req, res) {
   // più funzioni nello stesso indirizzo (Vercel gratuito ne permette al massimo 12)
   if (req.query.action === "playtime") return playtime(req, res);
   if (req.query.action === "profile") return profile(req, res);
+  // pagine pubbliche: /gioco/<nome>, /giochi e l'elenco per Google (gli indirizzi sono in vercel.json)
+  const pages = { page: () => gamePage(String(req.query.slug || "")), games: gamesPage, sitemap };
+  if (Object.hasOwn(pages, String(req.query.action))) {
+    const p = await pages[req.query.action]().catch((e) => (console.error("pagina", req.query.slug, e && e.message), { status: 503, html: "Il sito non risponde: riprova tra poco." }));
+    res.setHeader("Content-Type", p.type || "text/html; charset=utf-8");
+    res.setHeader("Cache-Control", p.status === 200 ? `public, s-maxage=${p.keep || 86400}, stale-while-revalidate=604800` : "no-store");
+    if (p.status === 503) res.setHeader("Retry-After", "600");
+    return res.status(p.status).send(p.html);
+  }
   if (req.query.action === "catalog") {
     // ?action=catalog&name=…  →  i trofei di un gioco, anche se non lo hai mai avviato
     try {
       const { accountId } = await requireUser(req);
       await rateLimit("cat:" + accountId, 120, 3600, "Hai cercato troppi giochi: riprova tra un'ora.");
       const g = await findGame(String(req.query.name || "").slice(0, 120));
-      return send(res, 200, g ? { found: true, ...g } : { found: false });
+      // con la guida la roadmap è ordinata per capitoli e zone anche nei giochi aggiunti a mano
+      const guide = g && g.src === "psn" ? await guideFor(g.id, g.svc) : null;
+      return send(res, 200, g ? { found: true, ...g, title: g.title || (guide && guide.title) || undefined, guide: guide && guide.found ? { url: guide.url, title: guide.title, when: guide.when, missable: guide.missable } : null } : { found: false });
     } catch (e) {
       return fail(res, e);
     }

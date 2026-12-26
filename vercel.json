@@ -1,4 +1,9 @@
 {
+  "rewrites": [
+    { "source": "/gioco/:slug", "destination": "/api/titles?action=page&slug=:slug" },
+    { "source": "/giochi", "destination": "/api/titles?action=games" },
+    { "source": "/sitemap-giochi.xml", "destination": "/api/titles?action=sitemap" }
+  ],
   "crons": [
     {
       "path": "/api/push?action=cron",
