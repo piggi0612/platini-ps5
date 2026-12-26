@@ -300,7 +300,7 @@ async function loadAllInBackground(){
 }
 
 /* ---------- trofei mancabili dalla guida PowerPyx ---------- */
-const guideBusy=new Set(),guideTry={},GUIDE_V=5; // guideTry: ultimo tentativo, per non richiederla di continuo se non risponde
+const guideBusy=new Set(),guideTry={},GUIDE_V=6; // guideTry: ultimo tentativo, per non richiederla di continuo se non risponde
 const guideOld=g=>!g.guide||g.guide.v!==GUIDE_V;
 const srcName=G=>/knoef\.info/.test((G&&G.url)||'')?'knoef.info':'PowerPyx';
 async function syncGuide(g){
@@ -308,7 +308,7 @@ async function syncGuide(g){
   guideBusy.add(g.id);guideTry[g.id]=Date.now();
   try{
     const acc=psn&&psn.accountId;
-    const r=await api(`/api/guide?np=${encodeURIComponent(g.np)}&svc=${g.svc}`);
+    const r=await api(`/api/guide?np=${encodeURIComponent(g.np)}&svc=${g.svc}&v=${GUIDE_V}`);
     const g2=games[g.id];if(!g2||!psn||psn.accountId!==acc){guideBusy.delete(g.id);return}
     if(r.hours){const h=wishHours(r.hours);if(h){g2.hours=h;g2.hoursSrc='guide'}}
     else if(g2.hoursSrc==='guide'){g2.hours=0;g2.hoursSrc=''} // erano di una guida che non vale più
