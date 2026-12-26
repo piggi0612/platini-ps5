@@ -56,7 +56,7 @@ function renderList(){
   if(!L.length){el.morph=top+'<p class="empty">Nessun gioco trovato.</p>';return}
   el.morph=top+L.map(g=>{
     const p=prog(g),[d,t]=cnt(g),ph=playedH(g),left=Math.max(0,g.hours-ph),miss=g.trophies.filter(x=>x.miss&&!x.done).length;
-    return `<button class="gc" data-a="open" data-id="${esc(g.id)}">${img(g.icon)?`<img src="${img(g.icon)}" alt="" loading="lazy">`:'<i class="gi"></i>'}<span><span class="gt"><b>${esc(verTitle(g,F.get(g)))}</b>${g.status==='plat'?`<span class="gp">${cup('platino','cupi')}</span>`:`<span class="gp">${p}<small>%</small></span>`}</span><span class="bar${g.status==='plat'?' goldbar':''}"><i style="width:${p}%"></i></span><span class="gm">${g.status==='plat'?'<span class="ptx">Platinato</span>':['pausa','desideri'].includes(g.status)?`<span>${ST[g.status]}</span>`:''}${t?`<span>${d}/${t}</span>`:''}${g.platform?`<span class="pf pf-${srcOf(g)}">${esc(verPlat(F.get(g)))}</span>`:''}${g.diff?`<span>Diff. ${g.diff}/10</span>`:''}${ph&&!(g.hours&&left>0&&g.status!=='plat')?`<span>${ph} h giocate</span>`:''}${g.hours&&left>0&&g.status!=='plat'&&g.status!=='desideri'?`<span>mancano ${left} h</span>`:''}${miss?`<span class="warn">${miss} mancabil${miss===1?'e':'i'}</span>`:''}</span></span></button>`}).join('');
+    return `<button class="gc" data-a="open" data-id="${esc(g.id)}">${img(g.icon)?`<img src="${img(g.icon)}" alt="" loading="lazy">`:'<i class="gi"></i>'}<span><span class="gt"><b>${esc(verTitle(g,F.get(g)))}</b>${g.status==='plat'?`<span class="gp">${cup('platino','cupi')}</span>`:`<span class="gp">${hidProg(g)?'–':p+'<small>%</small>'}</span>`}</span><span class="bar${g.status==='plat'?' goldbar':''}"><i style="width:${p}%"></i></span><span class="gm">${g.status==='plat'?'<span class="ptx">Platinato</span>':['pausa','desideri'].includes(g.status)?`<span>${ST[g.status]}</span>`:''}${hidProg(g)?'<span>Progressi privati su Steam</span>':t?`<span>${d}/${t}</span>`:''}${g.platform?`<span class="pf pf-${srcOf(g)}">${esc(verPlat(F.get(g)))}</span>`:''}${g.diff?`<span>Diff. ${g.diff}/10</span>`:''}${ph&&!(g.hours&&left>0&&g.status!=='plat')?`<span>${ph} h giocate</span>`:''}${g.hours&&left>0&&g.status!=='plat'&&g.status!=='desideri'?`<span>mancano ${left} h</span>`:''}${miss?`<span class="warn">${miss} mancabil${miss===1?'e':'i'}</span>`:''}</span></span></button>`}).join('');
 }
 /* ---------- trofei segreti: coperti finché non tocchi Sblocca (poi passa il fantasma) ----------
    Quelli già presi si vedono. Cosa hai scoperto resta su questo dispositivo. */
@@ -133,7 +133,7 @@ function renderDet(){
   if(g.np&&psn)syncTrophies(g);
   if(g.np&&psn&&g.trophies.length&&guideOld(g)&&!guideBusy.has(g.id)&&Date.now()-(guideTry[g.id]||0)>60000&&!loading[g.id])syncGuide(g).then(()=>{if(view==='det'&&open===g.id)renderDet()});
   const p=prog(g),[d,t]=cnt(g);
-  const by=g.trophies.length?Object.keys(TY).map(k=>{const a=base(g).filter(x=>x.type===k);return a.length?`<span class="tc">${cup(k,'cupi')}${a.filter(x=>x.done).length}/${a.length}</span>`:''}).join(''):'';
+  const by=g.trophies.length?Object.keys(TY).map(k=>{const a=base(g).filter(x=>x.type===k);return a.length?`<span class="tc">${cup(k,'cupi')}${hidProg(g)?'':a.filter(x=>x.done).length+'/'}${a.length}</span>`:''}).join(''):'';
   if(!g.np&&auth)wishFetch([g]);
   if(isMine(g)&&auth&&!g.trophies.length&&!loading[g.id])syncCat(g);
   if(extOf(g)&&!g.trophies.length&&auth)syncExtGame(g);
@@ -146,7 +146,7 @@ function renderDet(){
     if(st&&st.state==='run')gb=`<div class="box gen"><h3>Carico ${extOf(g)?'gli obiettivi da '+PLAT_LBL[srcOf(g)]:'i trofei dal PSN'}…</h3><span class="bar"><i class="run"></i></span></div>`;
     else if(st&&st.state==='err')gb=`<div class="box gen"><h3>Non riesco a caricare i trofei</h3><p class="hint">${esc(st.msg)}</p><button class="btn" data-a="psntr">Riprova</button></div>`;
     else if(g.np&&!psn)gb=`<div class="box gen"><p class="hint">Entra e collega PlayStation per vedere i trofei di questo gioco.</p><button class="btn" data-a="login">Entra o registrati</button></div>`;
-    else if((g.xe||{}).priv)gb=`<div class="box gen"><h3>Progressi privati su Steam</h3><p class="hint">Qui sotto c'è l'elenco completo, segreti compresi, ma Steam non dice quali hai già sbloccato. Su Steam vai in Profilo › Modifica profilo › Privacy, metti "Dettagli dei giochi" su Pubblico, poi tocca Ricarica in fondo alla pagina.</p></div>`;
+    else if((g.xe||{}).priv)gb=`<div class="box gen"><h3>Progressi privati su Steam</h3><p class="hint">Qui sotto c'è l'elenco completo, segreti compresi, ma Steam non dice quali hai già sbloccato. Su Steam vai in Profilo › Modifica profilo › Privacy e metti su Pubblico sia "Il mio profilo" sia "Dettagli dei giochi", poi tocca Ricarica in fondo alla pagina.</p></div>`;
     let T=g.trophies;if(tf==='mancanti')T=T.filter(x=>!x.done);if(tf==='mancabili')T=T.filter(x=>x.miss);if(tf==='dlc')T=T.filter(x=>!isBase(x));
     if(tsort!=='gioco'){T=[...T].sort((a,b)=>tsort==='rari'?(a.rate??101)-(b.rate??101):(b.rate??-1)-(a.rate??-1))}
     const hasDlc=g.trophies.some(x=>!isBase(x)),hasRate=g.trophies.some(x=>x.rate!=null);
@@ -184,7 +184,7 @@ function renderDet(){
     <div class="box"><h3>Link salvati</h3>${g.links.map(l=>`<div class="lk"><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name||l.url)}</a><button class="x" data-a="dell" data-t="${esc(l.id)}" aria-label="Elimina link">×</button></div>`).join('')||'<p class="hint">Nessun link salvato. Incolla qui il link della guida che segui.</p>'}
       <form id="flk"><input id="lkn" placeholder="Nome (es. Guida PowerPyx)" autocomplete="off"><input id="lku" type="url" placeholder="https://…" required autocomplete="off"><button class="btn">Salva link</button></form></div>`;
   }
-  $('#vDet').morph=`<div class="dh">${img(g.icon)?`<div class="bgimg" style="background-image:url('${img(g.icon)}')"></div>`:''}<button class="back" data-a="back">‹ ${({stat:'Statistiche',classifica:'Community',profilo:'Profilo',utente:'Indietro'})[detFrom]||'Giochi'}</button><div class="dtop">${img(g.icon)?`<img src="${img(g.icon)}" alt="">`:''}<div><h2 id="dt">${esc(verTitle(g,vers(g)))}</h2>${g.platform?`<small>${esc(g.platform.replace(',',' · '))}${g.np?' · dal PSN':''}</small>`:''}</div></div><div class="big"><b>${p}%</b><span>${t?`${d} di ${t} trofei · `:''}${ST[g.status]}</span></div><div class="bar${g.status==='plat'?' goldbar':''}"><i style="width:${p}%"></i></div><div class="tcs">${by}</div>${g.status==='plat'?`<button class="btn ghost sm" data-a="platcard" data-v="${esc(g.id)}" style="margin-top:12px">${ic('photo')}Card del platino da condividere</button>`:''}</div>${verSwitch(g)}
+  $('#vDet').morph=`<div class="dh">${img(g.icon)?`<div class="bgimg" style="background-image:url('${img(g.icon)}')"></div>`:''}<button class="back" data-a="back">‹ ${({stat:'Statistiche',classifica:'Community',profilo:'Profilo',utente:'Indietro'})[detFrom]||'Giochi'}</button><div class="dtop">${img(g.icon)?`<img src="${img(g.icon)}" alt="">`:''}<div><h2 id="dt">${esc(verTitle(g,vers(g)))}</h2>${g.platform?`<small>${esc(g.platform.replace(',',' · '))}${g.np?' · dal PSN':''}</small>`:''}</div></div><div class="big"><b>${hidProg(g)?'–':p+'%'}</b><span>${hidProg(g)?`${t} trofei · progressi privati su Steam`:`${t?`${d} di ${t} trofei · `:''}${ST[g.status]}`}</span></div><div class="bar${g.status==='plat'?' goldbar':''}"><i style="width:${p}%"></i></div><div class="tcs">${by}</div>${g.status==='plat'?`<button class="btn ghost sm" data-a="platcard" data-v="${esc(g.id)}" style="margin-top:12px">${ic('photo')}Card del platino da condividere</button>`:''}</div>${verSwitch(g)}
   <nav class="tabs">${[['trofei','Trofei'],['roadmap','Roadmap'],['info','Info'],['note','Guide']].map(([k,v])=>`<button aria-pressed="${tab===k}" data-a="tab" data-v="${k}">${v}</button>`).join('')}</nav>${body}`;
 }
 
@@ -269,7 +269,7 @@ function openRmPrefs(){
 /* ---------- stasera fai questo ---------- */
 const RM_DEFAULT={style:'story',miss:'first',online:'first',dlc:false};
 function nextList(){
-  const L=heads(owned()).filter(g=>g.status!=='plat'&&g.trophies.length&&g.trophies.some(x=>!x.done&&isBase(x)));
+  const L=heads(owned()).filter(g=>g.status!=='plat'&&g.trophies.length&&!hidProg(g)&&g.trophies.some(x=>!x.done&&isBase(x)));
   const last=g=>{const p=ptOf(g);return Math.max(p&&p.l?Date.parse(p.l):0,Date.parse(g.psnUpdated||'')||0,g.updated||0)};
   L.sort((a,b)=>(b.status==='corso')-(a.status==='corso')||last(b)-last(a));
   const out=[];
