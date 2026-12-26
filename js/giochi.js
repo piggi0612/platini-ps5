@@ -574,10 +574,11 @@ function celebrate(g,n){
 /* ---------- difficoltà e ore: solo dati calcolati dall'app ---------- */
 function objBox(g){
   const k=hardOf(g),n1=v=>String(Math.round(v*10)/10).replace('.',',');
-  const ds=!g.diff||!k?(g.np||extOf(g)?'si calcola appena carico i trofei.':'cerco i dati nelle guide…')
-    :`quanto è duro ${n1(k.v)}/10 (${k.src==='guide'?'voto della guida':k.src==='cat'?'dal catalogo dell\'app':'stima, perché non c\'è una guida'})${g.hours&&g.diff>Math.round(k.v)?`, alzato perché ci vuole tanto tempo`:''}.`;
+  const ds=k&&!k.v?'oggi il platino non risulta più ottenibile (server chiusi o trofei bloccati).'
+    :!k||!g.diff?'non ancora valutato: non ho trovato un voto affidabile.'
+    :`quanto è duro ${n1(k.v)}/10 (${k.src==='guide'?'voto della guida':'dal catalogo dell\'app, preso dalle guide'})${g.hours&&g.diff>Math.round(k.v)?`, alzato perché ci vuole tanto tempo`:''}.`;
   const pd=g.diffRate!=null?` Il ${g.trophies.some(x=>x.type==='platino')?'platino':'trofeo più raro'} ce l'ha il ${fmtRate(g.diffRate)}% dei giocatori, ma questo dice quanto è raro, non quanto è difficile: non conta.`:'';
-  const hs=g.hoursSrc==='guide'&&g.guide&&g.guide.hours?`Dalla guida: ${esc(g.guide.hours)}.`:g.hoursSrc==='guide'?'Dalla guida.':g.hoursSrc==='cat'?'Stima del catalogo dell\'app.':'Non ancora disponibili: arrivano dalla guida, se esiste.';
+  const hs=g.hoursSrc==='guide'&&g.guide&&g.guide.hours?`Dalla guida: ${esc(g.guide.hours)}.`:g.hoursSrc==='guide'?'Dalla guida.':g.hoursSrc==='cat'?'Dal catalogo dell\'app, preso dalle guide.':'Non ancora disponibili: arrivano dalla guida, se esiste.';
   return `<div class="objd"><div><b>${g.diff?g.diff+'/10':'–'}</b><span>difficoltà del platino</span></div><div><b>${g.hours?'~'+g.hours+' h':'–'}</b><span>ore per il platino</span></div></div>
   <p class="hint">Difficoltà: ${ds}${pd}<br>Ore: ${hs}</p>`;
 }
