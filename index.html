@@ -22,10 +22,16 @@
 <link rel="icon" type="image/png" href="/logo-mark.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<script>try{var d=document.documentElement,t=localStorage.getItem('platini-theme');if(t==='chiaro'||(t==='auto'&&matchMedia('(prefers-color-scheme: light)').matches))d.dataset.theme='light';var c=localStorage.getItem('platini-colore');if(c)d.dataset.color=c;if(localStorage.getItem('platini-auth-v1'))d.dataset.in='1'}catch(e){}</script>
-<link rel="stylesheet" href="/app.css?v=f6c4f081">
+<script>try{var d=document.documentElement,t=localStorage.getItem('platini-theme');if(t==='chiaro'||(t==='auto'&&matchMedia('(prefers-color-scheme: light)').matches))d.dataset.theme='light';var c=localStorage.getItem('platini-colore');if(c)d.dataset.color=c;if(localStorage.getItem('platini-auth-v1'))d.dataset.in='1';if(localStorage.getItem('platini-intro')!=='no'&&!sessionStorage.getItem('platini-intro')&&!location.search&&document.visibilityState!=='hidden'&&!matchMedia('(prefers-reduced-motion:reduce)').matches){d.dataset.intro='1';sessionStorage.setItem('platini-intro','1')}}catch(e){}</script>
+<link rel="stylesheet" href="/app.css?v=848d5cd2">
 </head>
 <body>
+<div id="intro" aria-hidden="true"><div class="il"><img class="ig" alt=""><i class="io"></i><img class="if" alt=""></div><i class="ib"></i></div>
+<script>/* apertura: il logo si apre e il fantasma ti viene addosso. Un tocco la salta; se le immagini tardano non si vede */
+function introPlay(){var d=document.documentElement,I=document.getElementById('intro'),g=I.querySelector('.ig'),f=I.querySelector('.if'),end=function(){d.removeAttribute('data-intro');I.className='';clearTimeout(t)},t=setTimeout(end,900);
+I.className='';I.onclick=function(){I.className+=' out';setTimeout(end,160)};g.src='/intro-logo.webp';f.src='/intro-fantasma.webp';
+Promise.all([g.decode(),f.decode()]).then(function(){if(!d.dataset.intro)return;clearTimeout(t);t=setTimeout(end,3000);I.className='go'}).catch(end)}
+if(document.documentElement.dataset.intro)introPlay()</script>
 
 <header class="top" id="top">
   <div class="wrap">
@@ -99,15 +105,15 @@
 <div id="trSheet" class="sheet" hidden><div class="sh" id="trBody"></div></div>
 <div id="miscSheet" class="sheet" hidden><div class="sh" id="miscBody"></div></div>
 
-<script src="/js/base.js?v=5abf2c13"></script>
+<script src="/js/base.js?v=14d48f6c"></script>
 <script src="/js/strada.js?v=64cf0c06"></script>
-<script src="/js/giochi.js?v=37c1a6ab"></script>
+<script src="/js/giochi.js?v=63c7dfba"></script>
 <script src="/js/community.js?v=a33b50c6"></script>
-<script src="/js/app.js?v=b086c71d"></script>
+<script src="/js/app.js?v=e5eaebf8"></script>
 <script src="/js/piattaforme.js?v=f7d1ac11"></script>
 <script src="/js/catalogo.js?v=e340d05c"></script>
 <script src="/js/desideri.js?v=f46ab52b"></script>
 <script src="/js/admin.js?v=c129c23b"></script>
-<script src="/js/azioni.js?v=1aed92b1"></script>
+<script src="/js/azioni.js?v=18dd5d4f"></script>
 </body>
 </html>
