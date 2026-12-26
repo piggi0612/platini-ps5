@@ -193,6 +193,26 @@ async function finishLogin(r){
   switchProfile(psnFrom(u,psn&&u.psn&&psn.accountId===String(u.psn.id)?psn.last:0));xst=null;
   login={mode:'done',msg:''};drawLogin();soc.board=null;soc.groups=null;
   render();await pullCloud();adoptLocal();await loadExtStatus();syncTitles();
+  if(pubGame)openPub();
+}
+/* Chi arriva da una pagina pubblica (/gioco/…) vede metà roadmap: dopo l'accesso si apre qui quella intera. */
+let pubGame='';
+function pubStart(){
+  const s=new URLSearchParams(location.search).get('gioco')||'';if(!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(s)||s.length>120)return;
+  history.replaceState(history.state,'','/');pubGame=s;
+  if(auth)openPub();else openLogin('register');
+}
+async function openPub(){
+  const k=pubGame.replace(/-/g,' ');pubGame='';
+  if(!rmPrefs){rmPrefs={...RM_DEFAULT};try{localStorage.setItem(LR,JSON.stringify(rmPrefs))}catch(e){}}
+  let g=list().find(g=>verKey(g.title)===k);
+  if(!g){
+    let n=k;try{n=(await api('/api/titles?action=catalog&name='+encodeURIComponent(k))).title||k}catch(e){}
+    g=list().find(g=>verKey(g.title)===k); // nel frattempo può essere arrivato dal PSN
+    if(!g){g=norm({title:n,status:'dafare',prio:2},'m:'+nid());upd(g)}
+  }
+  $('#loginSheet').hidden=true;open=g.id;go('det');tab='roadmap';renderDet();
+  if(isMine(g))await syncCat(g);
 }
 function openLogin(mode){login={mode:mode||'login',msg:'',user:''};drawLogin();$('#loginSheet').hidden=false}
 // mostra l'errore lasciando nel modulo quello che era già scritto
@@ -203,10 +223,11 @@ function loginErr(m){
 }
 function drawLogin(){
   const L=login,b=$('#loginBody');
-  if(L.mode==='done'){b.innerHTML=`<i class="grab"></i><h2>Fatto!</h2><p>Sei entrato come <b>${esc(auth.user.onlineId)}</b>. ${auth.user.verified||auth.user.psn?'I tuoi dati sono salvati online e sei in classifica.':'Ora collega PlayStation, Steam o Xbox: i tuoi giochi e trofei arrivano da soli.'}</p><button class="btn" data-a="lclose" data-v="${auth.user.verified||auth.user.psn?'':'profilo'}">${auth.user.verified||auth.user.psn?'Inizia':'Collega un account'}</button>`;return}
+  if(L.mode==='done'){b.innerHTML=`<i class="grab"></i><h2>Fatto!</h2><p>Sei entrato come <b>${esc(auth.user.onlineId)}</b>. ${auth.user.verified||auth.user.psn?'I tuoi dati sono salvati online e sei in classifica.':'Ora collega PlayStation, Steam o Xbox: i tuoi giochi e trofei arrivano da soli.'}</p>${pubGame?'<p class="hint">Apro la roadmap…</p>':''}<button class="btn" data-a="lclose" data-v="${auth.user.verified||auth.user.psn?'':'profilo'}">${auth.user.verified||auth.user.psn?'Inizia':'Collega un account'}</button>`;return}
   const reg=L.mode==='register';
   b.innerHTML=`<i class="grab"></i>
   <div class="seg"><button type="button" aria-pressed="${!reg}" data-a="lmode" data-v="login">Entra</button><button type="button" aria-pressed="${reg}" data-a="lmode" data-v="register">Registrati</button></div>
+  ${pubGame?`<p class="hint"><b>Registrati per vedere la roadmap intera.</b> È gratis: bastano un nome utente e una password.</p>`:''}
   <form id="flog" style="display:grid;gap:12px">
     <label>Nome utente<input id="lu" required maxlength="${reg?20:40}" value="${esc(L.user||'')}" placeholder="${reg?'Scegli quello che vuoi':'Il tuo nome utente'}" autocomplete="username" autocapitalize="off" spellcheck="false"></label>
     <label>Password<input id="lp" type="password" required minlength="${reg?8:1}" autocomplete="${reg?'new-password':'current-password'}" placeholder="${reg?'Almeno 8 caratteri':''}"></label>

@@ -300,11 +300,12 @@ async function loadAllInBackground(){
 }
 
 /* ---------- trofei mancabili dalla guida PowerPyx ---------- */
-const guideBusy=new Set(),GUIDE_V=4;
+const guideBusy=new Set(),guideTry={},GUIDE_V=5; // guideTry: ultimo tentativo, per non richiederla di continuo se non risponde
 const guideOld=g=>!g.guide||g.guide.v!==GUIDE_V;
+const srcName=G=>/knoef\.info/.test((G&&G.url)||'')?'knoef.info':'PowerPyx';
 async function syncGuide(g){
   if(!g.np||guideBusy.has(g.id))return;
-  guideBusy.add(g.id);
+  guideBusy.add(g.id);guideTry[g.id]=Date.now();
   try{
     const acc=psn&&psn.accountId;
     const r=await api(`/api/guide?np=${encodeURIComponent(g.np)}&svc=${g.svc}`);
@@ -316,7 +317,7 @@ async function syncGuide(g){
     if(r.found){
       const ids=new Set(g2.guide.ids);
       g2.trophies.forEach(x=>{if(!x.mu&&ids.has(String(x.id)))x.miss=true});
-      if(g2.guide.url&&!g2.links.some(l=>l.url===g2.guide.url))g2.links.push({id:nid(),name:'Guida ai trofei PowerPyx',url:g2.guide.url});
+      if(g2.guide.url&&!g2.links.some(l=>l.url===g2.guide.url))g2.links.push({id:nid(),name:'Guida ai trofei '+srcName(g2.guide),url:g2.guide.url});
     }
     save();
   }catch(e){}
@@ -414,10 +415,11 @@ async function syncCat(g,force){
     const g2=games[g.id];if(!g2){delete loading[g.id];return}
     if(r.found){
       const same=!g2.cat||g2.cat.id===r.id,ids=(f,k)=>new Set(!same?[]:g2.trophies.length?g2.trophies.filter(x=>x[f]).map(x=>x.id):(g2[k]||[]));
-      const done=ids('done','cdone'),miss=ids('miss','cmiss'),mu=ids('mu','cmu'),dates=new Map(g2.trophies.map(x=>[x.id,x.date]));
-      g2.trophies=r.trophies.map(x=>{const id=String(x.id);return {id,name:x.name,nameEn:x.nameEn||'',desc:x.desc||'',type:PT[x.type]||'bronzo',miss:miss.has(id),mu:mu.has(id),done:done.has(id),date:done.has(id)?dates.get(id)||null:null,rate:x.rate,hidden:!!x.hidden,group:x.group||'default',icon:x.icon||''}});
+      const ms=new Set(((r.guide||{}).missable||[]).map(String)),done=ids('done','cdone'),miss=ids('miss','cmiss'),mu=ids('mu','cmu'),dates=new Map(g2.trophies.map(x=>[x.id,x.date]));
+      g2.trophies=r.trophies.map(x=>{const id=String(x.id);return {id,name:x.name,nameEn:x.nameEn||'',desc:x.desc||'',type:PT[x.type]||'bronzo',miss:miss.has(id)||ms.has(id)&&!mu.has(id),mu:mu.has(id),done:done.has(id),date:done.has(id)?dates.get(id)||null:null,rate:x.rate,hidden:!!x.hidden,group:x.group||'default',icon:x.icon||''}});
       g2.groups=(r.groups||[]).map(x=>({id:String(x.id),name:String(x.name||''),icon:String(x.icon||'')}));
       g2.cat={src:r.src,id:r.id,platform:r.platform};g2.catNo=0;g2.cdone=null;g2.cmiss=null;g2.cmu=null;
+      if(r.guide)g2.guide={...(g2.guide||{}),found:true,url:/^https:\/\//.test(r.guide.url||'')?r.guide.url:'',title:String(r.guide.title||''),when:cleanWhen(r.guide.when)};
       if(!g2.diff)autoDiff(g2);
     }else g2.catNo=Date.now();
     save();delete loading[g.id];

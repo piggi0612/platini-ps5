@@ -73,7 +73,7 @@ function wishCard(g){
   const G=g.guide&&g.guide.wish?g.guide:null,loading=!G&&wishBusy.has(g.id);
   return `<div class="wc"><button class="wct" data-a="ginfo" data-v="${esc(g.title)}">${img(g.icon)?`<img src="${img(g.icon)}" alt="" loading="lazy">`:`<i class="gi">${ic('star')}</i>`}<span><b>${esc(g.title)}</b>
   <span class="wtags">${g.diff?`<em class="d${g.diff>=7?'h':g.diff<=3?'e':''}">Difficoltà ${g.diff}/10</em>`:''}${g.hours?`<em>~${g.hours} h</em>`:''}<em>Priorità ${['','alta','media','bassa'][g.prio]||'media'}</em></span>
-  <small>${loading?'Cerco la guida…':G?(G.found?'Dati dalla guida PowerPyx':'Nessuna guida PowerPyx: uso le stime del catalogo'):''}</small></span></button>
+  <small>${loading?'Cerco la guida…':G?(G.found?'Dati dalla guida':'Nessuna guida trovata: uso le stime del catalogo'):''}</small></span></button>
   <div class="row">${G&&G.url?`<a class="btn ghost sm" href="${esc(G.url)}" target="_blank" rel="noopener">Guida</a>`:''}<button class="btn sm" data-a="wstart" data-id="${esc(g.id)}">Ce l'ho, inizio</button><button class="btn ghost sm" data-a="wdel" data-id="${esc(g.id)}">${wishAsk[g.id]?'Tocca per togliere':'Togli'}</button></div></div>`;
 }
 function sugView(P){
@@ -115,7 +115,7 @@ function openGameInfo(name){
   $('#miscBody').innerHTML=`<i class="grab"></i><div class="gih">${mine&&img(mine.icon)?`<img src="${img(mine.icon)}" alt="">`:''}<div><h2>${esc(name)}</h2>${x?`<span class="wtags">${x.g.map(k=>`<em>${GENERI[k]}</em>`).join('')}<em>${x.p.toUpperCase()}</em></span>`:''}</div></div>
   ${x&&x.t?`<p class="gidesc">${esc(x.t)}</p>`:''}
   ${x?`<div class="gik"><div><b>${x.d}/10</b><span>difficoltà</span></div><div><b>~${x.h} h</b><span>per il platino</span></div><div><b>${x.o?'Sì':'No'}</b><span>trofei online</span></div><div><b>${x.m?'Sì':'No'}</b><span>mancabili</span></div></div><p class="hint">Stime indicative. Qui sotto i dati della guida.</p>`:''}
-  <div class="box gipx" id="gipx"><h3>Dalla guida PowerPyx</h3><p class="hint">Cerco la guida…</p></div>
+  <div class="box gipx" id="gipx"><h3>Dalla guida</h3><p class="hint">Cerco la guida…</p></div>
   ${fr.length?`<div class="box"><h3>L'hanno platinato i tuoi amici</h3>${fr.map(i=>`<button class="fi" data-a="user" data-v="${esc(i.who)}"><span><b>${esc(i.onlineId)}</b> · ${ago(i.at)}</span></button>`).join('')}</div>`:''}
   ${pricesBox(name,null,'manual')}
   <div class="gilinks"><a class="btn ghost sm" href="https://www.youtube.com/results?search_query=${q}+trailer+ita" target="_blank" rel="noopener">${ic('play')}Trailer</a><a class="btn ghost sm" href="https://www.youtube.com/results?search_query=${q}+guida+platino" target="_blank" rel="noopener">${ic('play')}Video guida platino</a><a class="btn ghost sm" href="https://store.playstation.com/it-it/search/${q}" target="_blank" rel="noopener">${ic('cart')}PlayStation Store</a></div>
@@ -127,7 +127,7 @@ async function ginfoGuide(name){
   let r=ginfoCache[fold(name)];
   if(!r){try{r=await api('/api/guide?name='+encodeURIComponent(name));ginfoCache[fold(name)]=r}catch(e){r={found:false,err:e.message}}}
   const el=$('#gipx');if(!el)return;
-  if(!r.found){el.innerHTML=`<h3>Dalla guida PowerPyx</h3><p class="hint">${r.err?esc(r.err):'Non ho trovato una guida PowerPyx per questo gioco.'}</p>`;return}
+  if(!r.found){el.innerHTML=`<h3>Dalla guida</h3><p class="hint">${r.err?esc(r.err):'Non ho trovato una guida PowerPyx per questo gioco.'}</p>`;return}
   const rows=[['Difficoltà',r.difficulty!=null?r.difficulty+'/10':null],['Tempo per il platino',r.hours],['Trofei offline',r.offline],['Trofei online',r.online],['Partite minime',r.playthroughs],['Trofei mancabili',r.missable],['Trofei buggati',r.glitched],['La difficoltà conta?',r.diffTrophies],['I trucchi bloccano i trofei?',r.cheats]].filter(x=>x[1]);
-  el.innerHTML=`<h3>Dalla guida PowerPyx</h3><dl class="gidl">${rows.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl><p class="hint">Presi dalla roadmap della guida PowerPyx.</p><a class="btn ghost sm" href="${esc(r.url)}" target="_blank" rel="noopener">Apri la guida completa</a>`;
+  el.innerHTML=`<h3>Dalla guida</h3><dl class="gidl">${rows.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl><p class="hint">Presi dalla guida.</p><a class="btn ghost sm" href="${esc(r.url)}" target="_blank" rel="noopener">Apri la guida completa</a>`;
 }

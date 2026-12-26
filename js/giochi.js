@@ -73,12 +73,12 @@ function trRow(g,x){
 function guideBox(g){
   const G=g.guide,link=G&&G.url?` <a href="${esc(G.url)}" target="_blank" rel="noopener">Apri la guida</a>`:'';
   let t;
-  if(!G)t='Cerco nella guida PowerPyx quali trofei sono mancabili…';
-  else if(!G.found)t='Non ho trovato una guida PowerPyx per questo gioco: segna tu i mancabili con M.';
-  else if(G.count===0)t='Secondo la guida PowerPyx <b>non ci sono trofei mancabili</b>.'+link;
-  else if(G.ids.length)t=`Secondo la guida PowerPyx i trofei mancabili sono <b>${G.count||G.ids.length}</b>: li ho segnati in rosso.${G.count&&G.ids.length<G.count?` Ne ho riconosciuti ${G.ids.length}: controlla gli altri nella guida.`:''}`+link;
-  else if(G.count==null&&G.note)t=`Nella guida PowerPyx, alla voce mancabili, c'è scritto: <i>"${esc(G.note)}"</i>. Controlla nella guida quali sono e segnali con M.`+link;
-  else t=`La guida PowerPyx dice che ci sono <b>${G.count??'alcuni'}</b> trofei mancabili, ma non sono riuscito a capire quali: leggili nella guida e segnali con M.`+link;
+  if(!G)t='Cerco nelle guide quali trofei sono mancabili…';
+  else if(!G.found)t='Non ho trovato una guida per questo gioco: segna tu i mancabili con M.';
+  else if(G.count===0)t=`Secondo la guida ${srcName(G)} <b>non ci sono trofei mancabili</b>.`+link;
+  else if(G.ids.length)t=`Secondo la guida ${srcName(G)} i trofei mancabili sono <b>${G.count||G.ids.length}</b>: li ho segnati in rosso.${G.count&&G.ids.length<G.count?` Ne ho riconosciuti ${G.ids.length}: controlla gli altri nella guida.`:''}`+link;
+  else if(G.count==null&&G.note)t=`Nella guida ${srcName(G)}, alla voce mancabili, c'è scritto: <i>"${esc(G.note)}"</i>. Controlla nella guida quali sono e segnali con M.`+link;
+  else t=`La guida ${srcName(G)} dice che ci sono <b>${G.count??'alcuni'}</b> trofei mancabili, ma non sono riuscito a capire quali: leggili nella guida e segnali con M.`+link;
   return `<p class="hint">${t} Tocca un trofeo per vedere come si ottiene e la video guida.</p>`;
 }
 function trophySections(g,T,st){
@@ -106,7 +106,7 @@ function renderDet(){
   const g=games[open];
   if(!g){view='giochi';render();return}
   if(g.np&&psn)syncTrophies(g);
-  if(g.np&&psn&&g.trophies.length&&guideOld(g)&&!guideBusy.has(g.id)&&!loading[g.id])syncGuide(g).then(()=>{if(view==='det'&&open===g.id)renderDet()});
+  if(g.np&&psn&&g.trophies.length&&guideOld(g)&&!guideBusy.has(g.id)&&Date.now()-(guideTry[g.id]||0)>60000&&!loading[g.id])syncGuide(g).then(()=>{if(view==='det'&&open===g.id)renderDet()});
   const p=prog(g),[d,t]=cnt(g);
   const by=g.trophies.length?Object.keys(TY).map(k=>{const a=base(g).filter(x=>x.type===k);return a.length?`<span class="tc">${cup(k,'cupi')}${a.filter(x=>x.done).length}/${a.length}</span>`:''}).join(''):'';
   if(!g.np&&auth)wishFetch([g]);
@@ -159,50 +159,13 @@ function renderDet(){
     <div class="box"><h3>Link salvati</h3>${g.links.map(l=>`<div class="lk"><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name||l.url)}</a><button class="x" data-a="dell" data-t="${esc(l.id)}" aria-label="Elimina link">×</button></div>`).join('')||'<p class="hint">Nessun link salvato. Incolla qui il link della guida che segui.</p>'}
       <form id="flk"><input id="lkn" placeholder="Nome (es. Guida PowerPyx)" autocomplete="off"><input id="lku" type="url" placeholder="https://…" required autocomplete="off"><button class="btn">Salva link</button></form></div>`;
   }
-  $('#vDet').morph=`<div class="dh">${img(g.icon)?`<div class="bgimg" style="background-image:url('${img(g.icon)}')"></div>`:''}<button class="back" data-a="back">‹ ${({stat:'Statistiche',classifica:'Community',profilo:'Profilo',utente:'Indietro'})[detFrom]||'Giochi'}</button><div class="dtop">${img(g.icon)?`<img src="${img(g.icon)}" alt="">`:''}<div><h2 id="dt">${esc(verTitle(g,vers(g)))}</h2>${g.platform?`<small>${esc(g.platform.replace(',',' · '))}${g.np?' · dal PSN':''}</small>`:''}</div></div><div class="big"><b>${p}%</b><span>${t?`${d} di ${t} trofei · `:''}${ST[g.status]}</span></div><div class="bar${g.status==='plat'?' goldbar':''}"><i style="width:${p}%"></i></div><div class="tcs">${by}</div></div>${verSwitch(g)}
+  $('#vDet').morph=`<div class="dh">${img(g.icon)?`<div class="bgimg" style="background-image:url('${img(g.icon)}')"></div>`:''}<button class="back" data-a="back">‹ ${({stat:'Statistiche',classifica:'Community',profilo:'Profilo',utente:'Indietro'})[detFrom]||'Giochi'}</button><div class="dtop">${img(g.icon)?`<img src="${img(g.icon)}" alt="">`:''}<div><h2 id="dt">${esc(verTitle(g,vers(g)))}</h2>${g.platform?`<small>${esc(g.platform.replace(',',' · '))}${g.np?' · dal PSN':''}</small>`:''}</div></div><div class="big"><b>${p}%</b><span>${t?`${d} di ${t} trofei · `:''}${ST[g.status]}</span></div><div class="bar${g.status==='plat'?' goldbar':''}"><i style="width:${p}%"></i></div><div class="tcs">${by}</div>${g.status==='plat'?`<button class="btn ghost sm" data-a="platcard" data-v="${esc(g.id)}" style="margin-top:12px">${ic('photo')}Card del platino da condividere</button>`:''}</div>${verSwitch(g)}
   <nav class="tabs">${[['trofei','Trofei'],['roadmap','Roadmap'],['info','Info'],['note','Guide']].map(([k,v])=>`<button aria-pressed="${tab===k}" data-a="tab" data-v="${k}">${v}</button>`).join('')}</nav>${body}`;
 }
 
 /* ---------- roadmap: ordine consigliato per il platino ---------- */
 const LR='platini-roadmap-v1';
 let rmPrefs=null;try{rmPrefs=JSON.parse(localStorage.getItem(LR)||'null')}catch(e){}
-/* Come nasce l'ordine:
-   1. la guida dice quali trofei arrivano con la storia, da quale capitolo si può fare ogni altro trofeo e in che zona;
-   2. la storia è divisa in capitoli, e accanto a ogni capitolo ci sono le cose che si sbloccano lì;
-   3. quello che si può già fare è raggruppato: per zona, missioni secondarie, collezionabili, sfide;
-   4. i traguardi che sommano tutto il resto (100% del gioco) stanno in fondo, prima del platino.
-   Senza guida si usano le descrizioni e quanti giocatori hanno il trofeo. */
-const RX={
-  story:/\b(capitolo|prologo|epilogo|tutorial|atto [0-9ivx]+|missione principale|chapter|prologue|epilogue|(completa|concludi|finisci|termina|complete|finish|beat) (il gioco|la storia|la campagna|the (game|story|campaign)))\b/i,
-  side:/\b(second[ao]ri[aeo]?|sconosciut|strangers?|side (quest|mission)|incaric|favor[ei]|ultima missione per|missioni? (di|del|per)\b|contratt[oi]|taglie)/i,
-  all:/\b(tutt[ieao]|ogni|ciascun[ao]?|all|every|each)\b|100 ?%/i,
-  collect:/\b(raccogli|trova (tutt|ogni|\d)|colleziona|collezionabil|scopri (tutt|ogni|\d)|ottieni ogni|acquista tutt|completa (tutt|ogni)|collect|find (every|all)|set di)|\b(tutt[ie] (i|gli|le))\b/i,
-  many:/(?<!meno di |in |entro )\b[1-9]\d+(\.\d{3})*\b(?! ?(%|\$|€|minut|second|or[ae]\b))/i,
-  quest:/^completa ["“«]/i,
-  hard:/\b(difficolt[aà]|senza (morire|subire|essere|farti)|difficile|estrem[ao]|incubo|hardcore|speedrun|in meno di|perfett[oa]|medagli[ae] d'oro|no damage|without (dying|taking)|hard mode)\b/i,
-  online:/\b(online|multigiocatore|multiplayer|partit[ae] classificat|cooperativ|co-op|pvp|matchmaking)/i,
-  grow:/^\s*(raggiungi|sali|arriva|reach|evolviti|sopravvivi (alla|di nuovo))\b/i,
-  final:/(gioco|game|completamento|completion)[^.]{0,20}100 ?%|100 ?%[^.]{0,12}(completamento|completion|(il|del|the) (gioco|game))|(prendi|ottieni) tutti gli altri/i
-};
-const STEP_INFO={
-  miss:['Trofei mancabili','Attento a questi: se li perdi potresti dover ricominciare.'],
-  online:['Trofei online','I server possono chiudere: non lasciarli per anni.'],
-  story:['Storia','Vai avanti con la storia: questi arrivano quasi da soli.'],
-  chap:['Capitolo','La storia, e accanto quello che si sblocca in questo punto.'],
-  zone:['Zona','Tutto quello che c\'è da fare qui, in un giro solo.'],
-  side:['Missioni secondarie','Personaggi e incarichi da seguire fino in fondo.'],
-  grow:['Crescita del personaggio','Salgono mentre giochi.'],
-  collect:['Collezionabili e attività','Le cose lunghe: meglio farne un po\' alla volta.'],
-  hard:['Le sfide più dure','Quelle che hanno in meno giocatori, dalla più rara.'],
-  other:['Tutto il resto','Trofei veloci da fare quando vuoi.'],
-  after:['Dopo la storia','Si sbloccano solo a storia finita.'],
-  final:['Arrivano facendo il resto','Sommano quello che hai già fatto: controllali alla fine.'],
-  nuovi:['Trofei nuovi','Arrivati dopo che hai salvato la roadmap.'],
-  easy:['Dal più facile al più difficile','In ordine di quanti giocatori li hanno ottenuti.'],
-  plat:['Il platino','Arriva da solo quando hai tutti gli altri.']
-};
-function stepInfo(st){const [t,d]=STEP_INFO[st.key]||STEP_INFO.other;return [st.n||t,d]}
-const whenOf=(g,x)=>(g.guide&&g.guide.when&&g.guide.when[x.id])||{};
 // "Cap. 3 · Vice City" accanto al trofeo, se la tappa non lo dice già
 function whenTag(g,x,st){
   const w=whenOf(g,x),L=[];if(w.a||x.done||st.key==='final'||st.key==='plat'||RX.story.test(x.desc))return '';
@@ -210,91 +173,6 @@ function whenTag(g,x,st){
   if(over);else if(w.c>1&&st.key!=='chap')L.push('dal capitolo '+w.c);else if(w.m>1)L.push('dalla missione '+w.m);else if(w.f&&st.key!=='after')L.push('dopo la storia');
   if(w.z&&st.n!==w.z)L.push(w.z);
   return L.length?`<small class="wt">${esc(L.join(' · '))}</small>`:'';
-}
-// senza guida: il posto è il nome proprio in fondo alla descrizione ("… nel Bayou di Fawtick")
-const placeOf=x=>{const m=/\b(?:nel|nello|nella|nelle|nei|negli|nell['’]|in|al|allo|alla|ad?|del|dello|della|dell['’]|in the|at|in)\s*([A-ZÀ-Ý][^.,;:!?()"]{2,40})\.?\s*$/.exec(x.desc||'');return m?m[1].trim():''};
-function buildRoadmap(g,P){
-  const T=g.trophies.filter(x=>P.dlc||isBase(x)),W=Object.fromEntries(T.map(x=>[x.id,whenOf(g,x)])),guided=T.some(x=>W[x.id].a||W[x.id].c||W[x.id].m);
-  const hardFirst=P.style==='hard',rate=x=>x.rate??50,txt=x=>x.name+' '+x.desc,id=x=>+x.id||0;
-  const easy=(a,b)=>rate(b)-rate(a)||id(a)-id(b),rare=(a,b)=>rate(a)-rate(b)||id(a)-id(b);
-  // i trofei a livelli (10, 50, 100…) restano vicini e in ordine: il primo viene sempre prima
-  const stem=x=>fold(String(x.desc||'').replace(/\d[\d.]*/g,'#')),num=x=>+(String(x.desc||'').match(/\d[\d.]*/)||['0'])[0].replace(/\./g,'');
-  const sorted=(A,by)=>{const U=new Map();for(const x of A){const k=/\d/.test(x.desc||'')?stem(x):x.id;U.has(k)?U.get(k).push(x):U.set(k,[x])}
-    return [...U.values()].map(u=>u.sort((a,b)=>num(a)-num(b))).sort((a,b)=>by([...a].sort(by)[0],[...b].sort(by)[0])).flat()};
-  const main=hardFirst?rare:easy;
-
-  // zone: dalla guida, altrimenti dalle descrizioni
-  const zone={};
-  for(const x of T){const z=guided?(RX.all.test(x.desc)?'':W[x.id].z):placeOf(x);if(z&&x.type!=='platino')(zone[z]=zone[z]||[]).push(x)}
-  for(const z in zone)if(zone[z].length<2)delete zone[z];
-  const zoneOf=new Map(Object.entries(zone).flatMap(([z,A])=>A.map(x=>[x.id,z])));
-  // "tutti i superpredatori" quando ce n'è uno per zona: è la somma degli altri
-  const words=x=>fold(x.desc).split(' ').filter(w=>w.length>6).map(w=>w.slice(0,8)),inZones=!guided&&Object.keys(zone).length>2?Object.values(zone).flat().map(words):[];
-  const sums=x=>inZones.length&&!zoneOf.has(x.id)&&RX.all.test(x.desc)&&words(x).some(w=>inZones.filter(A=>A.includes(w)).length>2);
-
-  const kind={};
-  for(const x of T){
-    const w=W[x.id],t=txt(x),d=x.desc||'';
-    kind[x.id]=x.type==='platino'?'plat':RX.online.test(t)?'online'
-      :w.a&&!RX.collect.test(d)||RX.story.test(d)&&!RX.hard.test(d)&&!RX.all.test(d)||!guided&&rate(x)>=60?'story'
-      :RX.final.test(d)||w.n||sums(x)?'final'
-      :RX.grow.test(d)?'grow':RX.side.test(d)||RX.quest.test(d)?'side':RX.hard.test(d)&&!RX.many.test(d)?'hard':RX.collect.test(d)||RX.many.test(d)||/\b(ogni|tutt[ao])\b/i.test(d)?'collect':'other';
-  }
-  const is=(...k)=>x=>k.includes(kind[x.id]);
-  const steps=[],used=new Set(),left=f=>T.filter(x=>!used.has(x.id)&&f(x));
-  const add=(key,A,n)=>{A=A.filter(x=>!used.has(x.id));if(!A.length)return;A.forEach(x=>used.add(x.id));steps.push({key,items:A,...(n?{n}:{})})};
-
-  // la storia va sempre in avanti: più giocatori hanno il trofeo, prima arriva
-  const story=T.filter(is('story')).sort((a,b)=>(W[a.id].m&&W[b.id].m?W[a.id].m-W[b.id].m:0)||easy(a,b));
-  let c=0;const chapOf={};for(const x of story){c=Math.max(c,W[x.id].e?c:W[x.id].c||c);chapOf[x.id]=c||1}
-  const chaps=[...new Set(story.map(x=>chapOf[x.id]))].sort((a,b)=>a-b),split=guided&&chaps.length>1;
-  const over=!!story.length&&(guided?story[story.length-1].done:story.some(x=>x.done&&/\b(storia|gioco|campagna|epilogo|story|game|campaign)\b/i.test(x.desc)));
-  const reach=over?Infinity:Math.max(0,...story.filter(x=>x.done).map(x=>chapOf[x.id])),reachM=over?Infinity:Math.max(0,...story.filter(x=>x.done).map(x=>W[x.id].m||0));
-  // si può già fare? altrimenti si mette accanto al punto della storia in cui si sblocca
-  const locked=x=>{const w=W[x.id];return !x.done&&!w.f&&(split&&w.c?w.c>reach:w.m?w.m>reachM:false)};
-  const late=x=>!x.done&&W[x.id].f&&!over;
-
-  const doStory=()=>{
-    if(!split){
-      const S=story.filter(x=>!used.has(x.id)),B=left(x=>is('side','hard','other','grow')(x)&&W[x.id].m&&locked(x)),out=[];
-      const m=x=>W[x.id].m||0;B.sort((a,b)=>m(a)-m(b));
-      for(const x of S){while(B.length&&m(x)&&m(B[0])<m(x))out.push(B.shift());out.push(x)}
-      add('story',[...out,...B]);return;
-    }
-    chaps.forEach((n,i)=>{
-      const next=chaps[i+1]||Infinity,near=left(x=>is('side','hard','other','grow')(x)&&W[x.id].c>=n&&W[x.id].c<next&&locked(x));
-      add('chap',[...story.filter(x=>chapOf[x.id]===n),...near.sort((a,b)=>!W[a.id].z-!W[b.id].z||String(W[a.id].z||'').localeCompare(String(W[b.id].z||''))||main(a,b))],'Capitolo '+n);
-    });
-  };
-  const doZones=()=>{
-    const Z=Object.entries(zone).map(([z,A])=>[z,A.filter(x=>!used.has(x.id)&&!late(x)&&!is('story','final','online')(x))]).filter(([,A])=>A.filter(x=>!x.done).length>1||A.length>1&&A.every(x=>x.done));
-    const avg=A=>A.reduce((s,x)=>s+rate(x),0)/A.length;
-    Z.sort(([,a],[,b])=>!guided?Math.min(...a.map(id))-Math.min(...b.map(id)):hardFirst?avg(a)-avg(b):avg(b)-avg(a));
-    // nella zona "completa tutto" viene per ultimo: comprende gli altri
-    for(const [z,A] of Z)add('zone',sorted(A.filter(x=>!RX.all.test(x.desc)),main).concat(sorted(A.filter(x=>RX.all.test(x.desc)),main)),z);
-  };
-  const group=(k,by)=>add(k,sorted(left(x=>is(k)(x)&&!late(x)),by||main));
-
-  if(P.miss==='first')add('miss',left(x=>x.miss).sort((a,b)=>(W[a.id].c||99)-(W[b.id].c||99)||main(a,b)));
-  if(P.online==='first')group('online');
-  if(P.online==='mix')T.forEach(x=>{if(kind[x.id]==='online')kind[x.id]='other'});
-  if(P.style==='easy')add('easy',sorted(left(x=>!is('plat','final')(x)&&!(P.online==='last'&&is('online')(x))),easy));
-  else if(hardFirst){
-    // le più rare tra quelle che si possono fare adesso: un terzo dei trofei, al massimo dodici.
-    // "Tutti", "100%" e simili non sono un punto di partenza finché la storia non è finita.
-    const A=left(x=>is('hard','collect','side','other')(x)&&!locked(x)&&!late(x)&&!(zoneOf.has(x.id)&&!guided)&&(over||!RX.all.test(x.desc)&&(guided||is('hard')(x)||rate(x)<5))),todo=A.filter(x=>!x.done).sort(rare);
-    add('hard',sorted(todo.slice(0,Math.min(12,Math.ceil(todo.length/3))),rare));
-    for(const x of T)if(kind[x.id]==='hard')kind[x.id]='other';
-    doStory();group('grow',easy);doZones();for(const k of ['side','collect','other'])group(k);
-  }else if(P.style==='long'){doZones();group('collect');group('side');doStory();group('grow',easy);group('other');group('hard')}
-  else{doStory();group('grow',easy);doZones();group('side');group('other');group('collect');group('hard')}
-  if(P.online==='last')group('online');
-  add('after',left(late).sort(main));
-  add('final',left(x=>!is('plat')(x)).sort((a,b)=>(RX.final.test(a.desc)-RX.final.test(b.desc))||easy(a,b)));
-  add('plat',left(is('plat')));
-  // due tappe con lo stesso nome diventano una sola
-  const one=new Map();for(const st of steps){const k=st.key+'|'+(st.n||'');one.has(k)?one.get(k).items.push(...st.items):one.set(k,st)}
-  return [...one.values()];
 }
 let rmEdit=null,rmAsk=null;
 function savedSteps(g){
@@ -328,7 +206,7 @@ function roadmapView(g){
       ?`<div class="rsi${x.done?' ok':''}"><i class="dot t-${x.type}"></i><span>${esc(x.name)}</span><button class="mv" data-a="rmmv" data-t="${esc(x.id)}" data-v="-1" aria-label="Sposta su">↑</button><button class="mv" data-a="rmmv" data-t="${esc(x.id)}" data-v="1" aria-label="Sposta giù">↓</button></div>`
       :`<div class="rsi${x.done?' ok':''}" data-a="tr" data-t="${esc(x.id)}" role="button" tabindex="0">${img(x.icon)?`<span class="tiw sm"><img class="ti" src="${img(x.icon)}" alt="" loading="lazy">${cup(x.type,'gem')}</span>`:cup(x.type,'cupi')}<span>${esc(x.name)}${x.desc?`<small>${esc(x.desc)}</small>`:''}${whenTag(g,x,st)}</span>${x.miss?'<em style="color:var(--err)">mancabile</em>':''}${x.rate!=null?`<em>${fmtRate(x.rate)}%</em>`:''}</div>`).join('')}</${fold?'details':'div'}>`}).join('')}</div>
   ${edit?'<p class="hint">Usa ↑ e ↓ per spostare i trofei, anche da una tappa all\'altra. Le modifiche si salvano da sole.</p>':''}
-  <p class="hint">${g.guide&&g.guide.when&&Object.keys(g.guide.when).length?'Capitoli, zone e ordine vengono dalla guida di PowerPyx, la percentuale da quanti giocatori hanno il trofeo.':'Per questo gioco non ho una guida: l\'ordine viene dalle descrizioni dei trofei e da quanti giocatori li hanno.'} È un aiuto, non una regola.${g.guide&&g.guide.url?` Per l'ordine scritto da un esperto guarda la <a href="${esc(g.guide.url)}" target="_blank" rel="noopener">roadmap di PowerPyx</a>.`:''}</p>`;
+  <p class="hint">${g.guide&&g.guide.when&&Object.keys(g.guide.when).length?'Capitoli, zone e ordine vengono dalla guida di '+srcName(g.guide)+', la percentuale da quanti giocatori hanno il trofeo.':'Per questo gioco non ho una guida: l\'ordine viene dalle descrizioni dei trofei e da quanti giocatori li hanno.'} È un aiuto, non una regola.${g.guide&&g.guide.url?` Per l'ordine scritto da un esperto guarda la <a href="${esc(g.guide.url)}" target="_blank" rel="noopener">roadmap di ${srcName(g.guide)}</a>.`:''}</p>`;
 }
 function saveRoadmap(g,P){
   const steps=buildRoadmap(g,P).map(st=>({key:st.key,...(st.n?{n:st.n}:{}),ids:st.items.map(x=>x.id)}));
@@ -387,7 +265,7 @@ function nextCard(){
 
 /* ---------- lista desideri ---------- */
 function wishHead(){
-  return `<div class="box wishh"><h3>Lista desideri</h3><p class="hint">I giochi che vuoi platinare in futuro. Per ognuno cerco nella guida PowerPyx la difficoltà e le ore stimate, così scegli il prossimo.</p><button class="btn" data-a="newwish">+ Aggiungi un desiderio</button></div>`;
+  return `<div class="box wishh"><h3>Lista desideri</h3><p class="hint">I giochi che vuoi platinare in futuro. Per ognuno cerco nelle guide la difficoltà e le ore stimate, così scegli il prossimo.</p><button class="btn" data-a="newwish">+ Aggiungi un desiderio</button></div>`;
 }
 const wishBusy=new Set();
 function wishHours(h){const n=String(h||'').match(/\d+/g);if(!n)return 0;const a=n.map(Number).slice(0,2);return Math.round(a.reduce((x,y)=>x+y,0)/a.length)}
@@ -397,7 +275,7 @@ async function wishFetch(L){
     if(wishBusy.has(g.id))continue;wishBusy.add(g.id);
     api('/api/guide?name='+encodeURIComponent(g.title)).then(r=>{
       const g2=games[g.id];if(!g2)return;
-      g2.guide={wish:true,at:Date.now(),found:!!r.found,url:r.url||'',difficulty:r.difficulty??null,hours:r.hours||null};
+      g2.guide={when:(g2.guide||{}).when,title:(g2.guide||{}).title,wish:true,at:Date.now(),found:!!r.found,url:r.url||(g2.guide||{}).url||'',difficulty:r.difficulty??null,hours:r.hours||null};
       if(r.difficulty&&!(extOf(g2)&&g2.diffSrc==='rarity')){g2.diff=Math.round(r.difficulty);g2.diffSrc='guide'}
       if(r.hours&&wishHours(r.hours)){g2.hours=wishHours(r.hours);g2.hoursSrc='guide'}
       if(!r.found){const c=catFind(g2.title);if(c){if(!g2.diff&&!extOf(g2)){g2.diff=c.d;g2.diffSrc='cat'}if(!g2.hours){g2.hours=c.h;g2.hoursSrc='cat'}}}
@@ -426,7 +304,7 @@ function openTrophy(id){
   ${shareKey(g)&&auth?notePub(g,x.id):''}</div>
   ${shareKey(g)&&auth?communityNotes(g,x.id):''}
   <a class="btn" href="${esc(yt)}" target="_blank" rel="noopener">${ic('play')}Video guida su YouTube</a>
-  <a class="btn ghost" href="${esc(pp)}" target="_blank" rel="noopener">Guida scritta su PowerPyx</a>
+  <a class="btn ghost" href="${esc(pp)}" target="_blank" rel="noopener">Guida scritta su ${srcName(g.guide)}</a>
   <div class="row"><button class="btn ghost" data-a="trmiss">${x.miss?'Togli "mancabile"':'Segna come mancabile'}</button>${g.np||extOf(g)?'':`<button class="btn ghost" data-a="trtog">${x.done?'Segna come non ottenuto':'Segna come ottenuto'}</button>`}</div>
   <button class="btn ghost" data-a="trclose">Chiudi</button>`;
   $('#trSheet').hidden=false;
@@ -511,6 +389,44 @@ function statsExtra(L){
   ${cal?`<div class="box"><h3>I tuoi platini nel tempo</h3><div class="cal">${cal}</div></div>`:''}
   <button class="btn ghost" data-a="wrapped" style="width:100%;margin-bottom:14px">${ic('photo')}Crea l'immagine da condividere</button>`;
 }
+/* Card di un platino, a tutto schermo per le storie (1080×1920). Il testo resta fuori dalle fasce coperte dai tasti di Instagram e TikTok. */
+async function platCard(g){
+  const old=$('#miscSheet').hidden;$('#miscBody').innerHTML='<i class="grab"></i><h2>Preparo la card…</h2><span class="bar"><i class="run"></i></span>';if(old)$('#miscSheet').hidden=false;
+  const W=1080,H=1920,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d'),f=vers(g)[0]||g;
+  try{await document.fonts.load('700 80px "Saira Condensed"');await document.fonts.load('600 40px Figtree')}catch(e){}
+  const S='"Saira Condensed",sans-serif',F='Figtree,sans-serif',mid=W/2;
+  const T=(t,px,y,col,font=S,w=700)=>{x.font=`${w} ${px}px ${font}`;x.fillStyle=col;x.textAlign='center';x.fillText(t,mid,y)};
+  x.fillStyle='#050907';x.fillRect(0,0,W,H);
+  const gl=x.createRadialGradient(mid,640,20,mid,640,900);gl.addColorStop(0,'#2a6b48');gl.addColorStop(.45,'#0f2a1c');gl.addColorStop(1,'#05090700');x.fillStyle=gl;x.fillRect(0,0,W,H);
+  let sd=7;const rnd=()=>(sd=sd*16807%2147483647)/2147483647; // sempre gli stessi coriandoli
+  for(let i=0;i<90;i++){const cx=rnd()*W,cy=rnd()*H*.8,cr=rnd()*6;if(cx>150&&cx<930&&cy>310)continue; // mai sopra la coppa e le scritte
+    x.save();x.translate(cx,cy);x.rotate(cr);x.fillStyle=['#39ff88','#ffc940','#f0f5f2','#35c46b'][i%4]+'cc';x.fillRect(0,0,9+rnd()*9,18+rnd()*12);x.restore()}
+  // coppa di platino, grande
+  x.save();x.translate(mid-250,330);x.scale(5,5);const cg=x.createLinearGradient(0,18,0,81);cg.addColorStop(0,'#ffffff');cg.addColorStop(1,'#9fb4dd');x.fillStyle=cg;
+  x.fill(new Path2D('M30 18h40v7h12c0 15-7 24-17 26-3 7-7 10-10 12v10h10v8H35v-8h10V63c-3-2-7-5-10-12-10-2-17-11-17-26h12zm0 14h-5c1 8 3 12 7 14-1-4-2-9-2-14zm40 0c0 5-1 10-2 14 4-2 6-6 7-14z'),'evenodd');x.restore();
+  T(f.trophies.some(t=>t.type==='platino')||f.np?'PLATINO':'COMPLETATO',f.trophies.some(t=>t.type==='platino')||f.np?210:160,970,'#f2f6ff');
+  // titolo del gioco, al massimo su due righe
+  const name=verTitle(f,vers(f)).replace(/[™®©]/g,'').replace(/^(Trofei|Trophies)( di| per| of)? /,'').trim();let px=92,rows;
+  for(;;){x.font=`700 ${px}px ${S}`;rows=[];let r='';for(const w of name.split(' ')){const t=r?r+' '+w:w;if(r&&x.measureText(t).width>900){rows.push(r);r=w}else r=t}rows.push(r);if(rows.length<3&&rows.every(r=>x.measureText(r).width<=900)||px<42)break;px-=4}
+  let y=1080;for(const r of rows.slice(0,3)){T(r,px,y,'#ffffff');y+=px*1.08}
+  const pt=f.trophies.find(t=>t.type==='platino'),p=ptOf(f),d=platDate(f),box=[];
+  if(pt&&pt.rate!=null)box.push([fmtRate(pt.rate)+'%','dei giocatori ce l\'ha']);
+  if(p&&p.s>3600)box.push([Math.round(p.s/3600)+' h','di gioco']);
+  const c=badgeCtx();if(c.plat)box.push([String(c.plat),c.plat===1?'platino in totale':'platini in totale']);
+  const bw=290,gap=20,x0=mid-(box.length*bw+(box.length-1)*gap)/2;y=Math.max(y+10,1210);
+  box.forEach(([n,l],i)=>{const bx=x0+i*(bw+gap);x.fillStyle='#ffffff14';x.beginPath();x.roundRect?x.roundRect(bx,y,bw,150,28):x.rect(bx,y,bw,150);x.fill();x.textAlign='center';x.fillStyle='#fff';x.font=`700 74px ${S}`;x.fillText(n,bx+bw/2,y+80);x.fillStyle='#b9cdc2';x.font=`600 27px ${F}`;x.fillText(l,bx+bw/2,y+124)});
+  y+=box.length?232:20;const who=[auth&&auth.user.onlineId,d?fmtDate(d):''].filter(Boolean).join(' · ');if(who)T(who,38,y,'#d9e4de',F,600);
+  T('PHANTOM TROPHY',46,1520,'#39ff88');T('platini-ps5.vercel.app',32,1566,'#9db3a6',F,600);
+  showCard(await new Promise(r=>cv.toBlob(r,'image/png')),'platino.png','La card del tuo platino','Card del platino di '+name);
+}
+// mostra un'immagine pronta con i tasti per condividerla o salvarla
+function showCard(blob,fname,title,alt){
+  const file=new File([blob],fname,{type:'image/png'}),url=URL.createObjectURL(blob),can=navigator.canShare&&navigator.canShare({files:[file]});
+  $('#miscBody').innerHTML=`<i class="grab"></i><h2>${title}</h2><img src="${url}" alt="${esc(alt)}" style="width:100%;max-height:60vh;object-fit:contain;border-radius:16px">
+  <p class="hint">${can?'Tocca Condividi per metterla nelle storie o mandarla su WhatsApp.':'Tieni premuto sull\'immagine per salvarla, oppure scaricala.'}</p>
+  <div class="row">${can?'<button class="btn" data-a="wshare">Condividi</button>':''}<a class="btn ghost" href="${url}" download="${fname}" style="display:grid;place-items:center;text-decoration:none">Scarica</a></div><button class="btn ghost" data-a="mclose">Chiudi</button>`;
+  $('#miscSheet').hidden=false;window.__wfile=file;
+}
 async function makeWrapped(){
   $('#miscBody').innerHTML='<i class="grab"></i><h2>Preparo l\'immagine…</h2><span class="bar"><i class="run"></i></span>';$('#miscSheet').hidden=false;
   const L=heads(owned()),c=badgeCtx(),s=auth&&auth.stats;
@@ -570,7 +486,7 @@ function celebrate(g,n){
   el.innerHTML=`<div class="conf">${Array.from({length:40},(_,i)=>`<i style="left:${Math.random()*100}%;animation-delay:${Math.random()*1.2}s;background:${[K('#d6e3dc','#c9d8f0'),'#ffd76b',K('#35c46b','#2f8cff'),'#ffffff',K('#7fe0a3','#8cc0ff')][i%5]}"></i>`).join('')}</div>
   <div class="celc"><div class="ctr"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#9fb4d8"/></linearGradient></defs><path fill="url(#cg)" d="M30 18h40v7h12c0 15-7 24-17 26-3 7-7 10-10 12v10h10v8H35v-8h10V63c-3-2-7-5-10-12-10-2-17-11-17-26h12zm0 14h-5c1 8 3 12 7 14-1-4-2-9-2-14zm40 0c0 5-1 10-2 14 4-2 6-6 7-14z"/></svg></div>
   <b>PLATINO!</b>${img(g.icon)?`<img src="${img(g.icon)}" alt="">`:''}<span>${esc(g.title)}</span>${n>1?`<small>e altri ${n-1} nuovi platini</small>`:''}
-  <div class="row"><button class="btn gold" data-a="celshare">${ic('photo')}Condividi</button><button class="btn ghost" data-a="celclose">Chiudi</button></div></div>`;
+  <div class="row"><button class="btn gold" data-a="celshare" data-v="${esc(g.id)}">${ic('photo')}Condividi</button><button class="btn ghost" data-a="celclose">Chiudi</button></div></div>`;
   el.hidden=false;chime();if(navigator.vibrate)navigator.vibrate([60,40,120]);
 }
 
@@ -578,9 +494,9 @@ function celebrate(g,n){
 /* ---------- difficoltà e ore: solo dati calcolati dall'app ---------- */
 function objBox(g){
   const ds=g.diffSrc==='rarity'&&g.diffRate!=null?`Calcolata dalla rarità: il ${g.trophies.some(x=>x.type==='platino')?'platino':'trofeo più raro'} ce l'ha il ${fmtRate(g.diffRate)}% dei giocatori.`
-    :g.diffSrc==='guide'?'Dalla guida PowerPyx.':g.diffSrc==='cat'?'Stima del catalogo dell\'app.':g.np||extOf(g)?'Si calcola appena carico i trofei.':'Cerco i dati nella guida PowerPyx…';
+    :g.diffSrc==='guide'?'Dalla guida.':g.diffSrc==='cat'?'Stima del catalogo dell\'app.':g.np||extOf(g)?'Si calcola appena carico i trofei.':'Cerco i dati nelle guide…';
   const pd=g.guide&&g.guide.pdiff!=null&&g.diffSrc==='rarity'?` Secondo PowerPyx: ${g.guide.pdiff}/10.`:'';
-  const hs=g.hoursSrc==='guide'&&g.guide&&g.guide.hours?`Dalla guida PowerPyx: ${esc(g.guide.hours)}.`:g.hoursSrc==='guide'?'Dalla guida PowerPyx.':g.hoursSrc==='cat'?'Stima del catalogo dell\'app.':'Non ancora disponibili: arrivano dalla guida, se esiste.';
+  const hs=g.hoursSrc==='guide'&&g.guide&&g.guide.hours?`Dalla guida: ${esc(g.guide.hours)}.`:g.hoursSrc==='guide'?'Dalla guida.':g.hoursSrc==='cat'?'Stima del catalogo dell\'app.':'Non ancora disponibili: arrivano dalla guida, se esiste.';
   return `<div class="objd"><div><b>${g.diff?g.diff+'/10':'–'}</b><span>difficoltà del platino</span></div><div><b>${g.hours?'~'+g.hours+' h':'–'}</b><span>ore per il platino</span></div></div>
   <p class="hint">Difficoltà: ${ds}${pd}<br>Ore: ${hs}</p>`;
 }
