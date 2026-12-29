@@ -133,11 +133,13 @@ function cleanRmap(r){
 }
 function norm(g,id){
   // difficoltà e ore valgono solo se calcolate dall'app (rarità, guida o catalogo)
-  const o=norm0(g,id);
+  const o=tradG(norm0(g,id));
   if(!o.hoursSrc)o.hours=0;
   if(o.trophies.length||o.guide)autoDiff(o);else if(!o.diffSrc)o.diff=0;
   return o;
 }
+// testi scritti a mano per i giochi solo in inglese o tradotti male (js/traduzioni.js)
+const tradG=g=>{const T=globalThis.Traduzioni,c=g.cat;if(T){T.trofei(g.np||(c?(c.src==='steam'?'st:':'')+c.id:g.id),g.trophies);if(g.guide){g.guide.hours=T.ore(g.guide.hours);g.guide.note=T.nota(g.guide.note)}}return g};
 function norm0(g,id){
   return {id,title:String(g.title||'Senza titolo'),status:ST[g.status]?g.status:'dafare',statusSet:!!g.statusSet,diffSet:false,diffRate:g.diffRate==null?null:+g.diffRate,diff:Math.min(10,Math.max(0,Math.round(+g.diff||0))),hours:Math.max(0,+g.hours||0),played:Math.max(0,+g.played||0),prio:PR[g.prio]?+g.prio:2,online:!!g.online,notes:String(g.notes||''),nvis:['amici','tutti'].includes(g.nvis)?g.nvis:'io',nmod:g.nmod?1:0,tnotes:cleanTnotes(g.tnotes),diffSrc:String(g.diffSrc||''),hoursSrc:String(g.hoursSrc||''),
     links:(Array.isArray(g.links)?g.links:[]).filter(l=>/^https:\/\//i.test(l&&l.url||'')).map(l=>({id:String(l.id||nid()),name:String(l.name||''),url:String(l.url)})),
@@ -460,7 +462,7 @@ async function syncCat(g,force){
       g2.groups=(r.groups||[]).map(x=>({id:String(x.id),name:String(x.name||''),icon:String(x.icon||'')}));
       g2.cat={src:r.src,id:r.id,platform:r.platform};g2.catNo=0;g2.cdone=null;g2.cmiss=null;g2.cmu=null;
       if(r.guide)g2.guide={...(g2.guide||{}),found:true,url:/^https:\/\//.test(r.guide.url||'')?r.guide.url:'',title:String(r.guide.title||''),when:cleanWhen(r.guide.when)};
-      autoDiff(g2);
+      tradG(g2);autoDiff(g2);
     }else g2.catNo=Date.now();
     save();delete loading[g.id];
   }catch(e){loading[g.id]={state:'err',msg:e.message}}
@@ -483,7 +485,7 @@ async function syncTrophies(g,force,quiet){
     g2.cmiss=null;g2.cmu=null;
     g2.groups=(r.groups||[]).map(x=>({id:String(x.id),name:String(x.name||''),icon:String(x.icon||'')}));
     g2.tUpdated=g2.psnUpdated;g2.tv=3;
-    autoDiff(g2);autoStatus(g2);save();
+    tradG(g2);autoDiff(g2);autoStatus(g2);save();
     delete loading[g.id];
     if(guideOld(g2))await syncGuide(g2);
   }catch(e){if(quiet){delete loading[g.id];return}loading[g.id]={state:'err',msg:e.message}}
