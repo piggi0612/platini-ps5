@@ -145,8 +145,8 @@ function seenNew(g){
 /* Il profilo mostra solo chi sei; tutto il resto sta in Impostazioni.
    setPg: '' = profilo, 'menu' = elenco, altrimenti la pagina aperta */
 let setPg='';
-const SETP={account:'Account',collegati:'Account collegati',aspetto:'Aspetto',notifiche:'Notifiche',installa:"Installa l'app",backup:'Backup',aiuto:'Aiuto e privacy',admin:'Admin'};
-const setOk=k=>k==='admin'?!!(auth&&auth.user.admin):(auth||!['account','collegati','notifiche'].includes(k))&&(k!=='installa'||!!installBox());
+const SETP={account:'Account',collegati:'Account collegati',stream:'Overlay per le dirette',aspetto:'Aspetto',notifiche:'Notifiche',installa:"Installa l'app",backup:'Backup',aiuto:'Aiuto e privacy',admin:'Admin'};
+const setOk=k=>k==='admin'?!!(auth&&auth.user.admin):(auth||!['account','collegati','stream','notifiche'].includes(k))&&(k!=='installa'||!!installBox());
 function setGo(p){const su=!p||(p==='menu'&&!!SETP[setPg]);setPg=p;xUnAsk=null;renderProf();play($('#vProf'),su?'a-back':'a-fwd');window.scrollTo(0,0)}
 function linkedNames(){
   if(!auth)return [];
@@ -179,6 +179,7 @@ const SETV={
     <p class="hint">Note, priorità e mancabili sono salvati online: li ritrovi su ogni dispositivo dove entri.</p></div>
     ${profBox()}${hoursBox()}<div class="box"><h3>Cancella account</h3><p class="hint">Cancella il tuo account e tutti i dati salvati sul sito. Non si può annullare.</p><button class="btn danger" data-a="delacc">Cancella account</button></div>`,
   collegati:()=>accountsBox(),
+  stream:()=>ovBox(),
   aspetto:()=>themeBox()+introBox(),
   notifiche:()=>notifBox(),
   installa:()=>installBox(),

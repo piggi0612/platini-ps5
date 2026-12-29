@@ -1,16 +1,20 @@
 // I tuoi dati salvati online (serve l'accesso).
 //  GET  /api/me                 → { games, updated }   note, priorità, mancabili, giochi a mano…
 //  POST /api/me  { games }      → unisce e salva (vince la modifica più recente di ogni gioco)
+//  /api/me?action=ov…           → overlay per le dirette (lib/overlay.js)
 //  POST /api/me?action=sync     → ricalcola dal PSN le tue statistiche per la classifica
 import { send, fail, PsnError } from "../lib/psn.js";
 import { getJSON, setJSON } from "../lib/db.js";
 import { requireUser, refreshStats, publicStats } from "../lib/session.js";
 import { announcePlats } from "../lib/community.js";
+import { overlayApi } from "../lib/overlay.js";
 
 const MAX_BYTES = 900_000;
 
 export default async function handler(req, res) {
   try {
+    const action = String(req.query.action || "");
+    if (/^ov[a-z]*$/.test(action)) return await overlayApi(req, res, action);
     const { accountId } = await requireUser(req);
     const key = "data:" + accountId;
 
