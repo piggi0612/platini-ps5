@@ -662,3 +662,9 @@ button.pc,button.br{width:100%;text-align:left;align-content:start;padding:0;col
 .ovp{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#0a1330;margin-bottom:10px}.ovp iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none;color-scheme:light}
 .ovc{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.ovc button{min-height:46px;border-radius:12px;background:var(--card2);display:grid;place-items:center}.ovc i{width:22px;height:22px;border-radius:50%}.ovc button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:-2px}
 .ovl{overflow-wrap:anywhere;font-size:13px;user-select:all;-webkit-user-select:all}.ovu{display:block;margin:0 auto;padding:12px;text-decoration:underline}
+/* catalogo di PlayStation Plus */
+.plo{display:flex;align-items:center;gap:14px;width:100%;margin-bottom:14px}.plo span{display:grid;gap:4px}
+.pll{display:grid;gap:8px}.plr{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:16px;padding:8px 10px 8px 8px}
+.plb{flex:1;display:flex;align-items:center;gap:12px;text-align:left}.plb img,.plb .gi{width:60px;height:60px;border-radius:10px;object-fit:cover;flex:none;background:var(--card2)}.plb b{display:block;line-height:1.25;overflow-wrap:anywhere}
+#cards>.back{justify-self:start}.plad{width:44px;height:44px;border-radius:50%;background:var(--tint);color:var(--tintink);font-size:24px;line-height:1;flex:none}.plin{font-size:13px;color:var(--mut);flex:none;max-width:84px;text-align:right}
+.wtags em.plt{background:var(--tint);color:var(--tintink)}.giplus:empty{display:none}.giplus{font-weight:700;color:var(--tintink)}
