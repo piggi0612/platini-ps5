@@ -165,3 +165,82 @@ function pricesBox(name,appid,src){
   ${storeLinks(name,src)}
   <p class="hint">I keyshop sono venditori di terze parti: prima di comprare controlla piattaforma (PC, PS5…) e regione della chiave.</p></div>`;
 }
+
+/* ---------- overlay per le dirette (Impostazioni › Overlay per le dirette) ----------
+   La pagina trasparente è overlay.html; qui si sceglie cosa mostra e si copia il link per OBS. */
+const OVC={verde:'#39ff88',oro:'#ffc940',viola:'#b98aff',azzurro:'#52ccff',rosso:'#ff5d6c',rosa:'#ff78c8'};
+const OVS={completo:['Completo','Cornice della webcam, barra dei trofei e avvisi.'],barra:['Barra','Barra dei trofei e avvisi, senza la cornice.'],avvisi:['Solo avvisi','Lo schermo resta libero: compare solo quando prendi un trofeo.']};
+let ov=null,ovErr='',ovD=null,ovMsg='',ovAsk='',ovShow=false,ovBusy=false,ovWho='';const ovTried=new Set();
+async function loadOv(){
+  if(ovBusy||!auth)return;ovBusy=true;ovErr='';const me=auth.user.accountId;
+  try{const r=await api('/api/me?action=ov');if(!auth||auth.user.accountId!==me)return;ov=r.ov||false}catch(e){ovErr=e.message}finally{ovBusy=false}
+  if(view==='profilo'&&setPg==='stream')renderProf();
+}
+const ovGames=()=>Object.values(games).filter(g=>g.np&&!hidProg(g)).sort((a,b)=>(a.status==='plat')-(b.status==='plat')||String(b.psnUpdated||'').localeCompare(String(a.psnUpdated||'')));
+function ovDraft(){
+  if(ovD&&ovD.me===auth.user.accountId)return ovD;
+  const G=ovGames(),o=ov||{};
+  return ovD={me:auth.user.accountId,np:(ov&&G.some(g=>g.np===o.np)?o.np:(G[0]||{}).np)||'',name:o.name||auth.user.onlineId,color:o.color||'verde',style:o.style||'completo',cam:o.cam||'sx',sound:ov?o.sound:true,secret:!!o.secret};
+}
+const ovSame=()=>!!ov&&['np','name','color','style','cam','sound','secret'].every(k=>ov[k]===ovD[k]);
+const ovGame=()=>ovGames().find(g=>g.np===ovD.np);
+/** Ordine dei trofei della roadmap: serve all'overlay per dire qual è il prossimo. */
+function ovQueue(g){
+  if(!g||!g.trophies.length)return [];
+  try{return (g.rmap?savedSteps(g):buildRoadmap(g,rmPrefs||RM_DEFAULT)).flatMap(s=>s.items).filter(x=>x.type!=='platino').map(x=>x.id)}catch(e){return []}
+}
+const ovLink=()=>location.origin+'/overlay.html#'+ov.k;
+/** Manda le scelte all'anteprima, anche prima di salvarle. */
+function ovPreview(play){
+  const f=$('#ovf');if(!f||!f.contentWindow||!ovD)return;
+  if(play){f.contentWindow.postMessage({play},location.origin);return}
+  const g=ovGame();if(!g)return;const TT={platino:'platinum',oro:'gold',argento:'silver',bronzo:'bronze'};
+  const list=g.trophies.length?g.trophies.map(x=>{const c=x.hidden&&!ovD.secret;return{id:x.id,type:TT[x.type]||'bronze',dlc:isBase(x)?undefined:1,name:c?'':x.name,desc:c?'':x.desc,rate:x.rate}}):[...Array(40)].map((_,i)=>({id:String(i),type:i?'bronze':'platinum',name:i?'Trofeo di esempio':'Platino',desc:'Qui comparirà la descrizione.'}));
+  f.contentWindow.postMessage({set:{...ovD,title:g.title},list,queue:ovQueue(g),got:g.trophies.length?g.trophies.filter(x=>x.done).map(x=>x.id):[...Array(12)].map((_,i)=>String(i+1))},location.origin);
+}
+addEventListener('message',e=>{const f=$('#ovf');if(e.origin===location.origin&&f&&e.source===f.contentWindow&&e.data&&e.data.ovReady)ovPreview()});
+function ovBox(){
+  const P=auth.user.psn;
+  if(!P||!P.verified)return `<div class="box"><h3>Mostra i tuoi trofei in diretta</h3><p class="hint">L'overlay legge i trofei dalla PlayStation. Prima collega e verifica il tuo account.</p><button class="btn" data-a="setpg" data-v="collegati">Collega PlayStation</button></div>`;
+  const who=auth.user.accountId+':'+P.id;if(who!==ovWho){ovWho=who;ov=null;ovD=null;ovErr=ovMsg=ovAsk='';ovShow=false} // altro account: si riparte da zero
+  if(ov===null){if(!ovErr)loadOv();return ovErr?`<div class="box"><p class="hint">${esc(ovErr)}</p><button class="btn ghost" data-a="ovretry">Riprova</button></div>`:'<div class="box"><p class="hint">Carico il tuo overlay…</p></div>'}
+  const G=ovGames();if(!G.length)return `<div class="box"><p class="hint">Non vedo ancora giochi PlayStation nel tuo profilo. Vai su Giochi e tocca Aggiorna, poi torna qui.</p></div>`;
+  const D=ovDraft(),g=ovGame(),seg=(k,o)=>`<div class="seg3">${Object.entries(o).map(([v,l])=>`<button data-a="ovset" data-id="${k}" data-v="${v}" aria-pressed="${String(D[k])===v}">${l}</button>`).join('')}</div>`;
+  if(g&&!g.trophies.length&&!loading[g.id]&&!ovTried.has(g.id)){ovTried.add(g.id);syncTrophies(g).then(()=>{if(setPg==='stream')ovPreview()}).catch(()=>{})}
+  return `<p class="hint" style="margin:0 0 12px">Un riquadro da mettere sopra la tua diretta: mostra i trofei del gioco e festeggia quando ne prendi uno.</p>
+  <div class="ovp"><iframe id="ovf" src="/overlay.html#prova" title="Anteprima dell'overlay" scrolling="no"></iframe></div>
+  <div class="row" style="margin-bottom:16px"><button class="btn ghost sm" data-a="ovplay" data-v="trofeo">Prova un trofeo</button><button class="btn ghost sm" data-a="ovplay" data-v="platino">Prova il platino</button></div>
+  <div class="box"><label for="ovg"><h3>Gioco</h3></label><select id="ovg">${G.map(x=>`<option value="${esc(x.np)}"${x.np===D.np?' selected':''}>${esc(x.title)}${x.platform?' · '+esc(x.platform):''}</option>`).join('')}</select>
+  <label for="ovn"><h3 style="margin-top:16px">Nome in diretta</h3></label><input id="ovn" maxlength="24" value="${esc(D.name)}" autocomplete="off">
+  <h3 style="margin-top:16px">Colore</h3><div class="ovc">${Object.entries(OVC).map(([k,c])=>`<button data-a="ovset" data-id="color" data-v="${k}" aria-pressed="${D.color===k}" aria-label="${k}"><i style="background:${c}"></i></button>`).join('')}</div>
+  <h3 style="margin-top:16px">Cosa mostrare</h3>${seg('style',Object.fromEntries(Object.entries(OVS).map(([k,x])=>[k,x[0]])))}<p class="hint">${OVS[D.style][1]}</p>
+  ${D.style==='completo'?`<h3>Lato della webcam</h3>${seg('cam',{sx:'Sinistra',dx:'Destra'})}`:''}
+  <h3 style="margin-top:16px">Suoni degli avvisi</h3>${seg('sound',{true:'Accesi',false:'Spenti'})}
+  <h3 style="margin-top:16px">Nomi dei trofei segreti</h3>${seg('secret',{false:'Coperti',true:'Visibili'})}<p class="hint">Coperti: in diretta si legge "Trofeo segreto", così non fai spoiler a chi guarda.</p>
+  <button class="btn" data-a="ovsave" style="width:100%;margin-top:8px"${ovSame()?' disabled':''}>${ov?ovSame()?'Salvato':'Salva le modifiche':'Crea il mio overlay'}</button><p class="hint" id="ovm" role="status">${esc(ovMsg)}</p></div>
+  ${ov?`<div class="box"><h3>Mettilo in OBS</h3><p class="hint">1. Apri questa pagina sul computer della diretta e copia il link.<br>2. In OBS: Fonti › + › Browser.<br>3. Incolla il link in URL. Larghezza 1920, altezza 1080.<br>4. Metti la fonte Browser sopra il gioco. Con la cornice, sistema la webcam sotto l'overlay, dentro il riquadro.</p>
+  <button class="btn" data-a="ovcopy" style="width:100%">Copia il link</button>${ovShow?`<p class="ovl">${esc(ovLink())}</p>`:'<button class="hint ovu" data-a="ovshow">Mostra il link</button>'}
+  <p class="hint">Il link è solo tuo: non farlo vedere in diretta. Se qualcuno lo copia, crea un link nuovo.</p>
+  <h3 style="margin-top:16px">Prova dentro OBS</h3><p class="hint">L'avviso compare in OBS entro 20 secondi circa.</p><div class="row"><button class="btn ghost sm" data-a="ovtest" data-v="trofeo">Manda un trofeo</button><button class="btn ghost sm" data-a="ovtest" data-v="platino">Manda il platino</button></div>
+  <h3 style="margin-top:16px">Link</h3>${ovAsk?`<p class="hint">${ovAsk==='ovnew'?'Il link di adesso smette di funzionare: dovrai incollare quello nuovo in OBS.':'L\'overlay sparisce da OBS e il link viene cancellato.'}</p><div class="row"><button class="btn ghost sm" data-a="ovask" data-v="">Annulla</button><button class="btn danger sm" data-a="ovdo" data-v="${ovAsk}">${ovAsk==='ovnew'?'Crea link nuovo':'Spegni overlay'}</button></div>`:'<div class="row"><button class="btn ghost sm" data-a="ovask" data-v="ovnew">Crea link nuovo</button><button class="btn ghost sm" data-a="ovask" data-v="ovoff">Spegni overlay</button></div>'}</div>`:''}
+  <p class="hint" style="margin:0 0 20px">Funziona con i giochi PlayStation. Il PSN può passarci i trofei con un po' di ritardo.</p>`;
+}
+async function ovDo(a,body,ok){
+  ovMsg='';try{const r=await api('/api/me?action='+a,{body});if(r.ov!==undefined){ov=r.ov||false;if(!ov)ovD=null}ovAsk='';ovMsg=ok}catch(e){ovMsg=e.message}
+  if(view==='profilo'&&setPg==='stream'){renderProf();ovPreview()}
+}
+async function ovTap(a,v,b){
+  if(a==='ovretry'){ovErr='';renderProf();loadOv();return}
+  if(a==='ovset'){const k=b.dataset.id;ovD[k]=k==='sound'||k==='secret'?v==='true':v;ovMsg='';renderProf();ovPreview();return}
+  if(a==='ovplay'){ovPreview(v);return}
+  if(a==='ovcopy'){copyText(ovLink(),b);return}
+  if(a==='ovshow'){ovShow=true;renderProf();return}
+  if(a==='ovask'){ovAsk=v;renderProf();return}
+  b.disabled=true;
+  if(a==='ovsave'){const g=ovGame();if(!g){b.disabled=false;return}await ovDo('ov',{...ovD,svc:g.svc,queue:ovQueue(g)},ov?'Salvato: in OBS cambia da solo entro 20 secondi circa.':'Overlay creato: qui sotto trovi il link per OBS.');if(ov){ovD=null;ovDraft();renderProf()}}
+  else if(a==='ovtest'){await ovDo('ovtest',{t:v},'');b.textContent=ovMsg?'Non inviato':'Inviato ✓';setTimeout(()=>{if(b.isConnected){b.textContent=v==='platino'?'Manda il platino':'Manda un trofeo'}},2500)}
+  else if(a==='ovdo'){ovShow=false;await ovDo(v,{},v==='ovnew'?'Link nuovo creato: copialo e incollalo in OBS.':'Overlay spento.')}
+  b.disabled=false;
+}
+document.addEventListener('change',e=>{if(e.target.id==='ovg'&&ovD){ovD.np=e.target.value;ovMsg='';renderProf();ovPreview()}});
+document.addEventListener('input',e=>{if(e.target.id==='ovn'&&ovD){ovD.name=e.target.value;ovPreview();const s=$('#vProf [data-a=ovsave]');if(s){s.disabled=ovSame();s.textContent=ov?ovSame()?'Salvato':'Salva le modifiche':'Crea il mio overlay'}}});

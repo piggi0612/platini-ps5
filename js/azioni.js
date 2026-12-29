@@ -161,6 +161,7 @@ document.addEventListener('click',async e=>{
   else if(a==='ugsave')ugSave();
   else if(a==='hrs')setHours(v);
   else if(a==='pvis')setPriv(v);
+  else if(/^ov/.test(a))ovTap(a,v,b);
   else if(a==='freq')relAction('request',v);
   else if(a==='facc')relAction('accept',v);
   else if(a==='fdec')relAction('decline',v);
