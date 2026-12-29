@@ -17,6 +17,7 @@
 //  POST ?action=psnunlink             (login)               → scollega il PSN
 import { rateLimit } from "../lib/community.js";
 import { deleteAccount } from "../lib/account.js";
+import { dropOverlay } from "../lib/overlay.js";
 import { getProfileFromUserName } from "psn-api";
 import crypto from "node:crypto";
 import { getAuth, send, fail, PsnError } from "../lib/psn.js";
@@ -247,6 +248,7 @@ export default async function handler(req, res) {
     if (action === "psnunlink" && req.method === "POST") {
       const { accountId, user, psn } = await requireUser(req);
       if (psn && (await cmd("GET", "extuser:psn:" + psn.id)) === accountId) await cmd("DEL", "extuser:psn:" + psn.id);
+      await dropOverlay(accountId);
       const updated = { ...user, psn: null, verified: false, avatar: user.pic ? user.avatar : "" };
       await setJSON("puser:" + accountId, updated);
       return send(res, 200, { user: await publicUser(updated), stats: publicStats(await refreshStats(accountId)) });
