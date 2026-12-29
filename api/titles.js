@@ -5,6 +5,7 @@ import { requireUser } from "../lib/session.js";
 import playtime from "../lib/h-playtime.js";
 import profile from "../lib/h-profile.js";
 import { findGame } from "../lib/catalog.js";
+import { plusGames } from "../lib/plus.js";
 import { rateLimit } from "../lib/community.js";
 import { guideFor } from "./guide.js";
 import { gamePage, gamesPage, sitemap } from "../lib/pagina.js";
@@ -21,6 +22,15 @@ export default async function handler(req, res) {
     res.setHeader("Cache-Control", p.status === 200 ? `public, s-maxage=${p.keep || 86400}, stale-while-revalidate=604800` : "no-store");
     if (p.status === 503) res.setHeader("Retry-After", "600");
     return res.status(p.status).send(p.html);
+  }
+  if (req.query.action === "plus") {
+    // giochi di PlayStation Plus: se la lista ufficiale non risponde l'app usa la copia /plus.json
+    try {
+      return send(res, 200, await plusGames(), 86400);
+    } catch (e) {
+      console.error("plus", e && e.message);
+      return send(res, 503, { error: "plus", message: "La lista di PlayStation Plus non risponde." });
+    }
   }
   if (req.query.action === "catalog") {
     // ?action=catalog&name=…  →  i trofei di un gioco, anche se non lo hai mai avviato
