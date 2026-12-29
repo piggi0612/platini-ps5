@@ -9,7 +9,7 @@ function gBack(){soc.thread=null;soc.gcode=null;soc.group=null;soc.groups=null;r
 function thBack(){soc.thread=null;soc.th=null;clearInterval(thPoll);loadGroup(soc.gcode)}
 const PANELS=['#cel','#miscSheet','#trSheet','#loginSheet','#sheet'];
 const classLayers=()=>soc.seg==='amici'&&soc.chat?[chBack]:soc.seg==='forum'&&soc.fpost?[fBack]:soc.seg==='gruppi'&&soc.gcode?(soc.thread?[gBack,thBack]:[gBack]):[];
-const viewLayers=v=>v==='giochi'?[]:v==='det'?[...viewLayers(detFrom),dBack]:v==='utente'?[...viewLayers(prevView==='utente'?'classifica':prevView),uBack,...(uprof&&uprof.game?[ugBack]:[])]:[()=>go('giochi'),...(v==='classifica'?classLayers():v==='profilo'&&setPg?[()=>setGo(''),...(SETP[setPg]?[()=>setGo('menu')]:[])]:[])];
+const viewLayers=v=>v==='giochi'?(plOn&&filt==='desideri'?[plBack]:[]):v==='det'?[...viewLayers(detFrom),dBack]:v==='utente'?[...viewLayers(prevView==='utente'?'classifica':prevView),uBack,...(uprof&&uprof.game?[ugBack]:[])]:[()=>go('giochi'),...(v==='classifica'?classLayers():v==='profilo'&&setPg?[()=>setGo(''),...(SETP[setPg]?[()=>setGo('menu')]:[])]:[])];
 const layers=()=>[...viewLayers(view),...PANELS.filter(s=>!$(s).hidden).reverse().map(s=>()=>{$(s).hidden=true})];
 const navDepth=()=>(history.state&&history.state.d)||0;
 let navAt=navDepth(),navWait=0,navT=0;
@@ -122,9 +122,10 @@ document.addEventListener('click',async e=>{
   else if(a==='nextother'){nextIdx++;renderList()}
   else if(a==='nexttr'){open=b.dataset.id;tab='trofei';tf='tutti';go('det');openTrophy(b.dataset.t)}
   else if(a==='newwish'){openSheet();$('#nw').checked=true}
-  else if(a==='gseg'){filt=v==='desideri'?'desideri':'tutti';renderList();play($('#cards'),'a-sw');window.scrollTo(0,0)}
+  else if(a==='gseg'){plOn=false;filt=v==='desideri'?'desideri':'tutti';renderList();play($('#cards'),'a-sw');window.scrollTo(0,0)}
   else if(a==='sgopen')openSugg();
   else if(a==='ginfo')openGameInfo(v);
+  else if(/^pl(open|back|retry|t|more|add)$/.test(a))plTap(a,v);
   else if(a==='xlink')xLink(v);
   else if(a==='xsync'){b.textContent='Aggiorno…';await syncExt(v);loadExtStatus()}
   else if(a==='xunlink'){if(xUnAsk!==v){xUnAsk=v;renderProf();return}xUnAsk=null;if(v==='psn'){try{const r=await api('/api/auth?action=psnunlink',{method:'POST'});if(r.stats)auth.stats=r.stats;setUser(r.user);soc.board=null;soc.fboard=null;soc.forum=null;render()}catch(err){alert(err.message)}return}try{await api('/api/ext?action=unlink',{body:{p:v}});const pre=EXTP[v].pre;for(const id in games)if(id.startsWith(pre+':'))delete games[id];save();soc.board=null;soc.fboard=null;soc.forum=null;await loadExtStatus();await refreshMe();render()}catch(err){alert(err.message)}}
@@ -240,9 +241,10 @@ document.addEventListener('submit',async e=>{
     catch(err){$('#rnm').style.color='var(--err)';$('#rnm').textContent=err.message;$('#rngo').disabled=false}return}
   if(f.id==='fra'){e.preventDefault();const cp=f.dataset.p;try{const r=await api('/api/ext?action=rastart',{body:{p:cp,user:$('#rau').value.trim()}});openCodeLink(cp,r)}catch(err){$('#ram').textContent=err.message}return}
   if(f.id==='fsg'){e.preventDefault();
-    sgPrefs={mood:(f.querySelector('input[name=mood]:checked')||{}).value||'bilanciato',maxD:+$('#sgd').value,maxH:+$('#sgh').value,gen:[...f.querySelectorAll('input[name=gen]:checked')].map(x=>x.value),noOnline:$('#sgo').checked,noMiss:$('#sgm').checked,ps5:$('#sgp').checked};
+    sgPrefs={mood:(f.querySelector('input[name=mood]:checked')||{}).value||'bilanciato',maxD:+$('#sgd').value,maxH:+$('#sgh').value,gen:[...f.querySelectorAll('input[name=gen]:checked')].map(x=>x.value),noOnline:$('#sgo').checked,noMiss:$('#sgm').checked,ps5:$('#sgp').checked,plus:$('#sgpl').checked};
     try{localStorage.setItem(LSG,JSON.stringify(sgPrefs))}catch(err){}
-    sgOut=suggestGames(sgPrefs);sgMore=false;$('#miscSheet').hidden=true;filt='desideri';go('giochi');window.scrollTo(0,0);
+    if(sgPrefs.plus&&!plus){await loadPlus();if(!plus){alert('Non riesco a caricare la lista del Plus. Riprova tra poco.');return}}
+    plOn=false;sgOut=suggestGames(sgPrefs);sgMore=false;$('#miscSheet').hidden=true;filt='desideri';go('giochi');window.scrollTo(0,0);
     if(auth&&!soc.feed)loadFeed().then(()=>{if(view==='giochi'&&filt==='desideri')renderList()});
     return}
   if(f.id==='fpg'){e.preventDefault();soc.pubq=$('#pgq').value.trim();soc.pub=null;loadPub();return}
