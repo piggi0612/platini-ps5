@@ -156,8 +156,46 @@ function wishHours(h){
 
 /* ---------- difficoltà del platino ----------
    Non conta quanti l'hanno preso: Elden Ring lo platinano in tanti perché lo comprano gli appassionati, non perché è facile.
-   Conta quanto è duro (voto delle guide, da 1 a 10); se poi serve tantissimo tempo il voto sale. Un gioco breve ma durissimo non scende. */
+   Si parte da quanto è duro (voto delle guide, da 1 a 10) e il voto può solo salire:
+   1. se serve tantissimo tempo; 2. se tanti trofei dipendono da altri giocatori; 3. se tanti chiedono prove estreme (difficoltà massima, senza morire, a tempo).
+   Un gioco breve ma durissimo non scende. Il risultato va di mezzo punto in mezzo punto; 10 solo se è già 10 per le guide. */
 const HSC=[[0,1],[5,1],[10,2],[20,3],[35,4],[55,5],[80,6],[120,7],[200,8],[300,9],[500,10]];
 function timeScore(h){for(let i=1;i<HSC.length;i++)if(h<=HSC[i][0]){const [a,x]=HSC[i-1],[b,y]=HSC[i];return x+(y-x)*(h-a)/(b-a)}return 10}
-const diffOf=(hard,h)=>!hard?0:Math.min(10,Math.max(1,Math.round(h>0?Math.max(hard,hard*.7+timeScore(h)*.3):hard)));
-globalThis.Strada={buildRoadmap,stepInfo,diffOf,wishHours};
+const half=v=>Math.round(v*2)/2;
+/** { d: difficoltà, tempo, online, prove: di quanto sale per ogni motivo }. T = trofei del gioco, se si conoscono */
+function diffInfo(hard,h,T){
+  if(!hard)return {d:0,tempo:0,online:0,prove:0};
+  const L=(T||[]).filter(x=>rmBase(x)&&x.type!=='platino'),n=L.length,part=(re,k)=>n<8?0:Math.min(.75,k*L.filter(x=>re.test(x.name+' '+x.desc)).length/n);
+  const tempo=h>0?Math.max(0,(timeScore(h)-hard)*.3):0,online=part(RX.online,1.5),prove=part(RX.hard,3);
+  return {d:hard>=9.5?10:Math.min(9.5,Math.max(1,half(hard+tempo+online+prove))),tempo,online,prove};
+}
+const diffOf=(hard,h,T)=>diffInfo(hard,h,T).d;
+
+/* ---------- ore che mancano al platino ----------
+   "Ore del platino meno ore giocate" non funziona: chi gioca tanto online risultava a zero con metà dei trofei da prendere.
+   1. Ogni trofeo vale quanto è raro: quelli comuni arrivano da soli, quelli rari portano via il grosso del tempo.
+      Dai trofei che mancano viene la parte di strada ancora da fare.
+   2. Le ore giocate in più rispetto ai trofei presi valgono come lavoro già iniziato, ma tolgono al massimo un terzo abbondante.
+   3. Chi va più veloce della media ha un piccolo sconto.
+   4. pace: quanto ci mette di solito questo giocatore rispetto alle guide (1 = come le guide).
+   Finché manca un trofeo non si scende mai sotto un'ora. */
+const effort=x=>Math.log(100/Math.max(.1,Math.min(95,x.rate??20)));
+function restPart(T){const L=T.filter(x=>x.type!=='platino'),sum=A=>A.reduce((a,x)=>a+effort(x),0),t=sum(L);return t?sum(L.filter(x=>!x.done))/t:T.some(x=>!x.done)?1:0}
+function hoursLeft(total,rest,played,pace){
+  if(!(total>0))return null;
+  if(!(rest>0))return 0;
+  const H=total*(pace||1),A=H*rest,done=H-A,extra=(played||0)-done;
+  let left=A;
+  if(extra>0)left=A-Math.min(extra*.75,A*.35);
+  else if(done>=5&&played>=done*.3)left=A*(.5+.5*played/done);
+  const r=left>=100?10:left>=30?5:1;
+  return Math.max(1,Math.round(left/r)*r);
+}
+/** Quanto ci mette di solito: la via di mezzo tra i platini già presi. pairs = [[ore giocate, ore della guida]] */
+function paceOf(pairs){
+  const R=pairs.filter(([p,h])=>p>0&&h>=3).map(([p,h])=>p/h).filter(r=>r>.3&&r<3).sort((a,b)=>a-b),n=R.length;
+  if(n<4)return 1;
+  const m=n%2?R[(n-1)/2]:(R[n/2-1]+R[n/2])/2;
+  return Math.min(1.5,Math.max(.75,1+(m-1)*.7));
+}
+globalThis.Strada={buildRoadmap,stepInfo,diffOf,diffInfo,wishHours,restPart,hoursLeft,paceOf};

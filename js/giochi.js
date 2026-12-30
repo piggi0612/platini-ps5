@@ -54,9 +54,10 @@ function renderList(){
   L.sort((a,b)=>(sort!=='recenti'&&((a.status==='plat')-(b.status==='plat')))||so(a,b));
   const top=filt==='tutti'&&!q?hoursNews()+nextCard():'';
   if(!L.length){el.morph=top+'<p class="empty">Nessun gioco trovato.</p>';return}
+  const pace=myPace();
   el.morph=top+L.map(g=>{
-    const p=prog(g),[d,t]=cnt(g),ph=playedH(g),left=Math.max(0,g.hours-ph),miss=g.trophies.filter(x=>x.miss&&!x.done).length;
-    return `<button class="gc" data-a="open" data-id="${esc(g.id)}">${img(g.icon)?`<img src="${img(g.icon)}" alt="" loading="lazy">`:'<i class="gi"></i>'}<span><span class="gt"><b>${esc(verTitle(g,F.get(g)))}</b>${g.status==='plat'?`<span class="gp">${cup('platino','cupi')}</span>`:`<span class="gp">${hidProg(g)?'–':p+'<small>%</small>'}</span>`}</span><span class="bar${g.status==='plat'?' goldbar':''}"><i style="width:${p}%"></i></span><span class="gm">${g.status==='plat'?'<span class="ptx">Platinato</span>':['pausa','desideri'].includes(g.status)?`<span>${ST[g.status]}</span>`:''}${hidProg(g)?'<span>Progressi privati su Steam</span>':t?`<span>${d}/${t}</span>`:''}${g.platform?`<span class="pf pf-${srcOf(g)}">${esc(verPlat(F.get(g)))}</span>`:''}${g.diff?`<span>Diff. ${g.diff}/10</span>`:''}${ph&&!(g.hours&&left>0&&g.status!=='plat')?`<span>${ph} h giocate</span>`:''}${g.hours&&left>0&&g.status!=='plat'&&g.status!=='desideri'?`<span>mancano ${left} h</span>`:''}${miss?`<span class="warn">${miss} mancabil${miss===1?'e':'i'}</span>`:''}</span></span></button>`}).join('');
+    const p=prog(g),[d,t]=cnt(g),ph=playedH(g),left=leftH(g,pace)||0,miss=g.trophies.filter(x=>x.miss&&!x.done).length;
+    return `<button class="gc" data-a="open" data-id="${esc(g.id)}">${img(g.icon)?`<img src="${img(g.icon)}" alt="" loading="lazy">`:'<i class="gi"></i>'}<span><span class="gt"><b>${esc(verTitle(g,F.get(g)))}</b>${g.status==='plat'?`<span class="gp">${cup('platino','cupi')}</span>`:`<span class="gp">${hidProg(g)?'–':p+'<small>%</small>'}</span>`}</span><span class="bar${g.status==='plat'?' goldbar':''}"><i style="width:${p}%"></i></span><span class="gm">${g.status==='plat'?'<span class="ptx">Platinato</span>':['pausa','desideri'].includes(g.status)?`<span>${ST[g.status]}</span>`:''}${hidProg(g)?'<span>Progressi privati su Steam</span>':t?`<span>${d}/${t}</span>`:''}${g.platform?`<span class="pf pf-${srcOf(g)}">${esc(verPlat(F.get(g)))}</span>`:''}${g.diff?`<span>Diff. ${dTxt(g.diff)}/10</span>`:''}${ph&&!(g.hours&&left>0&&g.status!=='plat')?`<span>${ph} h giocate</span>`:''}${g.hours&&left>0&&g.status!=='plat'&&g.status!=='desideri'?`<span>${left===1?'manca circa 1 h':`mancano circa ${left} h`}</span>`:''}${miss?`<span class="warn">${miss} mancabil${miss===1?'e':'i'}</span>`:''}</span></span></button>`}).join('');
 }
 /* ---------- trofei segreti: coperti finché non tocchi Sblocca (poi passa il fantasma) ----------
    Quelli già presi si vedono. Cosa hai scoperto resta su questo dispositivo. */
@@ -167,7 +168,7 @@ function renderDet(){
       <label>Priorità<select data-f="prio">${Object.entries(PR).map(([k,v])=>`<option value="${k}"${g.prio===+k?' selected':''}>${v}</option>`).join('')}</select></label>
       ${objBox(g)}
       ${ptOf(g)?'':`<label>Ore già giocate<input type="number" inputmode="numeric" min="0" data-f="played" value="${g.played||''}"></label>`}
-      ${(()=>{const pt=ptOf(g);return pt?`<div class="ptbox"><b>${fmtDur(pt.s)}</b><span>di gioco secondo ${srcOf(g)==='psn'?'il PSN':PLAT_LBL[srcOf(g)]}${pt.n?` · avviato ${pt.n} volt${pt.n===1?'a':'e'}`:''}${pt.l?` · ultima volta ${fmtDate(Date.parse(pt.l))}`:''}</span>${g.hours?`<span class="bar"><i style="width:${Math.min(100,Math.round(pt.s/36/g.hours))}%"></i></span><small>${Math.round(pt.s/3600)} h su circa ${g.hours} h stimate per il platino</small>`:''}</div>`:g.np&&auth?`<p class="hint">${ptErr?esc(ptErr):'Le ore di gioco arrivano dal PSN al prossimo aggiornamento (solo giochi PS4 e PS5 usati da quando esiste il conteggio).'}</p>`:''})()}
+      ${(()=>{const pt=ptOf(g);return pt?`<div class="ptbox"><b>${fmtDur(pt.s)}</b><span>di gioco secondo ${srcOf(g)==='psn'?'il PSN':PLAT_LBL[srcOf(g)]}${pt.n?` · avviato ${pt.n} volt${pt.n===1?'a':'e'}`:''}${pt.l?` · ultima volta ${fmtDate(Date.parse(pt.l))}`:''}</span>${g.hours?`<small>${Math.round(pt.s/3600)} h giocate in tutto. Per il platino di solito ne servono circa ${g.hours}.</small>`:''}</div>`:g.np&&auth?`<p class="hint">${ptErr?esc(ptErr):'Le ore di gioco arrivano dal PSN al prossimo aggiornamento (solo giochi PS4 e PS5 usati da quando esiste il conteggio).'}</p>`:''})()}
       <label class="cb"><input type="checkbox" data-f="online"${g.online?' checked':''}> Ci sono trofei online</label>
     </div>
     <div class="box"><button class="btn danger" data-a="delg">${delAsk?'Tocca di nuovo per toglierlo dalla lista':'Togli questo gioco dalla lista'}</button>${g.np?'<p class="hint">Se lo togli, al prossimo aggiornamento dal PSN tornerà nella lista.</p>':''}</div>`;
@@ -396,7 +397,7 @@ function renderStats(){
   if(!L.length){el.morph='<div class="empty"><h3>Ancora nessun dato</h3><p>Collega PlayStation, Steam o Xbox: qui vedrai i tuoi progressi.</p></div>';return}
   const pl=A.filter(g=>g.status==='plat').length;
   const tot=A.reduce((a,g)=>a+psnEarned(g),0);
-  const left=L.filter(g=>g.status!=='plat').reduce((a,g)=>a+Math.max(0,g.hours-playedH(g)),0);
+  const pace=myPace(),near=L.filter(g=>g.status!=='plat'&&g.status!=='desideri'&&leftH(g,pace)).sort((a,b)=>prog(b)-prog(a)).slice(0,5),left=near.reduce((a,g)=>a+leftH(g,pace),0);
   const ptL=L.map(g=>[g,ptOf(g)]).filter(x=>x[1]&&x[1].s>0).sort((a,b)=>b[1].s-a[1].s),ptTot=ptL.reduce((a,x)=>a+x[1].s,0);
   const topP=ptL.slice(0,8).map(([g,pt])=>`<button class="br brl" data-a="open" data-id="${esc(g.id)}" aria-label="Apri ${esc(g.title)}"><span class="t">${esc(g.title)}</span><span class="bar"><i style="width:${Math.round(pt.s/ptL[0][1].s*100)}%"></i></span><em>${Math.round(pt.s/3600)} h ›</em></button>`).join('');
   const platPt=ptL.filter(x=>x[0].status==='plat'),avgPlat=platPt.length?Math.round(platPt.reduce((a,x)=>a+x[1].s,0)/platPt.length/3600):0;
@@ -406,10 +407,10 @@ function renderStats(){
   const byG=[...L].filter(g=>g.status!=='plat'&&prog(g)>0).sort((a,b)=>prog(b)-prog(a)).slice(0,15).map(g=>`<button class="br brl" data-a="open" data-id="${esc(g.id)}" aria-label="Apri ${esc(g.title)}"><span class="t">${esc(g.title)}</span><span class="bar"><i style="width:${prog(g)}%"></i></span><em>${prog(g)}% ›</em></button>`).join('');
   let nx='';
   if(cand){const [d,t]=cnt(cand),m=cand.trophies.filter(x=>x.miss&&!x.done).length;
-    nx=`<div class="box next"><h3>Il platino più vicino</h3><p><b>${esc(cand.title)}</b>: sei al ${prog(cand)}%, mancano ${t-d} trofe${t-d===1?'o':'i'}${cand.hours?` e circa ${Math.max(0,cand.hours-playedH(cand))} ore`:''}.${m?` Attento: ${m} mancabil${m===1?'e':'i'} ancora da fare.`:''}</p><button class="btn sm" style="justify-self:start" data-a="open" data-id="${esc(cand.id)}">Apri il gioco</button></div>`}
+    nx=`<div class="box next"><h3>Il platino più vicino</h3><p><b>${esc(cand.title)}</b>: sei al ${prog(cand)}%, mancano ${t-d} trofe${t-d===1?'o':'i'}${leftH(cand,pace)?` e circa ${nOf(leftH(cand,pace),'ora','ore')}`:''}.${m?` Attento: ${m} mancabil${m===1?'e':'i'} ancora da fare.`:''}</p><button class="btn sm" style="justify-self:start" data-a="open" data-id="${esc(cand.id)}">Apri il gioco</button></div>`}
   const s=auth&&auth.stats;
   el.morph=`<div class="hero"><b>${pl}</b><span>${pl===1?'platino ottenuto':'platini ottenuti'}</span></div>
-  <div class="kp"><div><b>${tot}</b><span>trofei presi</span></div><div><b>${left}</b><span>ore ai prossimi platini</span></div><div><b>${s?s.points.toLocaleString('it-IT'):L.length}</b><span>${s?'punti trofeo':'giochi in lista'}</span></div></div>
+  <div class="kp"><div><b>${tot}</b><span>trofei presi</span></div><div><b>${left?left.toLocaleString('it-IT'):'–'}</b><span>${near.length===1?'ore al platino più vicino':near.length?`ore ai ${near.length} platini più vicini`:'ore ai prossimi platini'}</span></div><div><b>${s?s.points.toLocaleString('it-IT'):L.length}</b><span>${s?'punti trofeo':'giochi in lista'}</span></div></div>
   ${nx}
   <div class="box"><h3>Trofei per tipo</h3>${byT}</div>
   ${ptTot?`<div class="box"><h3>Ore di gioco</h3><div class="kp" style="margin:0 0 10px"><div><b>${Math.round(ptTot/3600).toLocaleString('it-IT')}</b><span>ore in totale</span></div><div><b>${avgPlat||'–'}</b><span>ore medie per platino</span></div><div><b>${ptL.length}</b><span>giochi con ore</span></div></div>${topP}</div>`:''}
@@ -573,14 +574,15 @@ function celebrate(g,n){
 
 /* ---------- difficoltà e ore: solo dati calcolati dall'app ---------- */
 function objBox(g){
-  const k=hardOf(g),n1=v=>String(Math.round(v*10)/10).replace('.',',');
-  const ds=k&&!k.v?'oggi il platino non risulta più ottenibile (server chiusi o trofei bloccati).'
+  const k=hardOf(g),n1=dTxt,I=k&&k.v?diffInfo(k.v,g.hours,g.trophies):null,L=leftH(g),pace=myPace();
+  const up=I&&g.diff>k.v?[[I.tempo,'ci vuole tanto tempo'],[I.online,'servono altri giocatori online'],[I.prove,'ci sono prove molto dure']].filter(x=>x[0]>=.15).sort((a,b)=>b[0]-a[0]).map(x=>x[1]):[];
+  const ds=k&&k.v===0?'oggi il platino non risulta più ottenibile (server chiusi o trofei bloccati).'
     :!k||!g.diff?'non ancora valutato: non ho trovato un voto affidabile.'
-    :`quanto è duro ${n1(k.v)}/10 (${k.src==='guide'?'voto della guida':'dal catalogo dell\'app, preso dalle guide'})${g.hours&&g.diff>Math.round(k.v)?`, alzato perché ci vuole tanto tempo`:''}.`;
+    :`quanto è duro ${n1(k.v)}/10 (${k.src==='guide'?'voto della guida':'dal catalogo dell\'app, preso dalle guide'})${up.length?`, alzato perché ${up.length>1?up.slice(0,-1).join(', ')+' e '+up[up.length-1]:up[0]}`:''}.`;
   const pd=g.diffRate!=null?` Il ${g.trophies.some(x=>x.type==='platino')?'platino':'trofeo più raro'} ce l'ha il ${fmtRate(g.diffRate)}% dei giocatori, ma questo dice quanto è raro, non quanto è difficile: non conta.`:'';
   const hs=g.hoursSrc==='guide'&&g.guide&&g.guide.hours?`Dalla guida: ${esc(g.guide.hours)}.`:g.hoursSrc==='guide'?'Dalla guida.':g.hoursSrc==='cat'?'Dal catalogo dell\'app, preso dalle guide.':'Non ancora disponibili: arrivano dalla guida, se esiste.';
-  return `<div class="objd"><div><b>${g.diff?g.diff+'/10':'–'}</b><span>difficoltà del platino</span></div><div><b>${g.hours?'~'+g.hours+' h':'–'}</b><span>ore per il platino</span></div></div>
-  <p class="hint">Difficoltà: ${ds}${pd}<br>Ore: ${hs}</p>`;
+  return `<div class="objd"><div><b>${g.diff?dTxt(g.diff)+'/10':'–'}</b><span>difficoltà del platino</span></div><div><b>${g.hours?'~'+g.hours+' h':'–'}</b><span>ore in tutto per il platino</span></div>${L?`<div class="objl"><b>circa ${L} h</b><span>ti ${L===1?'manca':'mancano'} al platino</span></div>`:''}</div>
+  <p class="hint">Difficoltà: ${ds}${pd}<br>Ore: ${hs}${L?` Quelle che ti mancano dipendono dai trofei ancora da prendere: i più rari pesano di più. Le ore già giocate aiutano, ma solo in parte${pace>1.05?', e tengo conto che di solito ci metti un po\' più delle guide':pace<.95?', e tengo conto che di solito ci metti un po\' meno delle guide':''}.`:''}</p>`;
 }
 
 /* ---------- note: mie e degli altri giocatori ---------- */

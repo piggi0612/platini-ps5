@@ -141,7 +141,7 @@ function norm(g,id){
 // testi scritti a mano per i giochi solo in inglese o tradotti male (js/traduzioni.js)
 const tradG=g=>{const T=globalThis.Traduzioni,c=g.cat;if(T){T.trofei(g.np||(c?(c.src==='steam'?'st:':'')+c.id:g.id),g.trophies);if(g.guide){g.guide.hours=T.ore(g.guide.hours);g.guide.note=T.nota(g.guide.note)}}return g};
 function norm0(g,id){
-  return {id,title:String(g.title||'Senza titolo'),status:ST[g.status]?g.status:'dafare',statusSet:!!g.statusSet,diffSet:false,diffRate:g.diffRate==null?null:+g.diffRate,diff:Math.min(10,Math.max(0,Math.round(+g.diff||0))),hours:Math.max(0,+g.hours||0),played:Math.max(0,+g.played||0),prio:PR[g.prio]?+g.prio:2,online:!!g.online,notes:String(g.notes||''),nvis:['amici','tutti'].includes(g.nvis)?g.nvis:'io',nmod:g.nmod?1:0,tnotes:cleanTnotes(g.tnotes),diffSrc:String(g.diffSrc||''),hoursSrc:String(g.hoursSrc||''),
+  return {id,title:String(g.title||'Senza titolo'),status:ST[g.status]?g.status:'dafare',statusSet:!!g.statusSet,diffSet:false,diffRate:g.diffRate==null?null:+g.diffRate,diff:Math.min(10,Math.max(0,Math.round((+g.diff||0)*2)/2)),hours:Math.max(0,+g.hours||0),played:Math.max(0,+g.played||0),prio:PR[g.prio]?+g.prio:2,online:!!g.online,notes:String(g.notes||''),nvis:['amici','tutti'].includes(g.nvis)?g.nvis:'io',nmod:g.nmod?1:0,tnotes:cleanTnotes(g.tnotes),diffSrc:String(g.diffSrc||''),hoursSrc:String(g.hoursSrc||''),
     links:(Array.isArray(g.links)?g.links:[]).filter(l=>/^https:\/\//i.test(l&&l.url||'')).map(l=>({id:String(l.id||nid()),name:String(l.name||''),url:String(l.url)})),
     trophies:(Array.isArray(g.trophies)?g.trophies:[]).map(x=>({id:String(x.id??nid()),name:String(x.name||'Trofeo'),nameEn:String(x.nameEn||''),desc:String(x.desc||''),type:TY[x.type]?x.type:'bronzo',miss:!!x.miss,mu:!!x.mu,done:!!x.done,date:x.date||null,rate:x.rate==null?null:+x.rate,hidden:!!x.hidden,group:String(x.group||'default'),icon:String(x.icon||'')})),
     np:/^(st|xb|ra):/.test(id)?null:g.np||null,svc:g.svc==='trophy'?'trophy':'trophy2',icon:String(g.icon||''),platform:String(g.platform||''),progress:+g.progress||0,defined:g.defined||null,earned:g.earned||null,psnUpdated:g.psnUpdated||null,tUpdated:g.tUpdated||null,xe:g.xe&&typeof g.xe==='object'?g.xe:null,
@@ -318,14 +318,15 @@ function logoutLocal(){adm=null;document.cookie='pt_in=; Max-Age=0; Path=/; Secu
 function hardOf(g){
   const G=g.guide||{},p=+(G.pdiff??G.difficulty)||0;if(p)return {v:p,src:'guide'};
   const c=catFind(g.title)||catFind(ytGame(g));if(c&&c.s)return {v:c.s,src:'cat',h:c.h};
-  const w=votoDi(g.title)||votoDi(ytGame(g));return w?{v:w.s,src:'cat',h:w.h}:null;
+  const w=votoDi(g.title)||votoDi(ytGame(g));return w?{v:w.s,src:'cat',h:w.h}:null; // v null = si sanno solo le ore
 }
 function autoDiff(g){
   const rates=g.trophies.map(x=>x.rate).filter(r=>typeof r==='number'&&!isNaN(r));
   if(rates.length){const plat=g.trophies.find(x=>x.type==='platino'&&typeof x.rate==='number');g.diffRate=plat?plat.rate:Math.min(...base(g).map(x=>x.rate).filter(r=>typeof r==='number'),...rates)}
   const k=hardOf(g);if(!k){g.diff=0;g.diffSrc='';return}
   if(k.src==='cat'&&!g.hours&&k.h){g.hours=k.h;g.hoursSrc='cat'}
-  g.diff=diffOf(k.v,g.hours);g.diffSrc=k.src;
+  if(k.v==null){g.diff=0;g.diffSrc='';return}
+  g.diff=diffOf(k.v,g.hours,g.trophies);g.diffSrc=k.src;
 }
 let bgRunning=false;
 async function loadAllInBackground(){
@@ -388,6 +389,16 @@ function lastPlay(g){
   return Math.max(o?o.r||Date.parse(o.l)||0:0,Date.parse(g.psnUpdated||'')||0)||+g.created||0;
 }
 function playedH(g){const p=ptOf(g);return p?Math.round(p.s/3600):(g.played||0)}
+// difficoltà con la virgola: 6,5
+const dTxt=v=>String(Math.round(v*10)/10).replace('.',',');
+// quanto ci mette di solito chi usa l'app, dai platini che ha già preso
+const myPace=()=>paceOf(list().filter(g=>g.status==='plat'&&g.hours).map(g=>[playedH(g),g.hours]));
+/** Ore che mancano al platino (vedi hoursLeft in strada.js). null = non si sa: niente stima delle ore, progressi privati o platino non più ottenibile */
+function leftH(g,pace=myPace()){
+  if(!g.hours||g.status==='plat'||hidProg(g))return null;
+  const [d,t]=cnt(g),B=base(g),live=B.length&&B.filter(x=>x.done).length===d&&B.length===t;
+  return hoursLeft(g.hours,live?restPart(B):t?1-Math.pow(d/t,1.6):1,playedH(g),pace);
+}
 function fmtDur(s){const h=Math.floor(s/3600),m=Math.round(s%3600/60);return h?`${h} h${m?` ${m} min`:''}`:`${m} min`}
 async function syncPlaytime(){
   const k=ptKey();if(!auth||!k)return;
