@@ -282,7 +282,9 @@ const VOTI=[
  ['tom clancy s rainbow six siege',7,400],['stranded deep',4,33],['brawlhalla',6,100],['assassin s creed unity',4,45],['cities skylines',4,125],
  ['for honor',5,55],['destiny 2',6,50],['need for speed',4,27],['star wars battlefront',7,75],['the sims 4',2,4],['smite',7,125],['steep',6,30],
  ['tom clancy s the division',4,63],['battlefield 4',5,42],['dimmi chi sei|that s you',1,14],['maneater',2,12],
+ // solo le ore (fonti: FIFAUteam, GamePressure, PlatPursuit): un voto affidabile sulla difficoltà non c'è
+ ['ea sports fc 24',null,90],['uncharted 3 l inganno di drake remastered|uncharted 3 drake s deception remastered',null,20],
 ];
 const VOTO=new Map(VOTI.flatMap(([n,s,h])=>n.split('|').map(k=>[k,{s,h}])));
-/** { s: voto, h: ore } oppure null; s 0 = platino non più ottenibile */
+/** { s: voto, h: ore } oppure null; s 0 = platino non più ottenibile, s null = si sanno solo le ore */
 const votoDi=t=>VOTO.get(fold(t).replace(/^(trofei|trophies) (di |per |of )?/,'').replace(/ (trophies|trophy set)$/,''))||null;

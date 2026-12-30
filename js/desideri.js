@@ -120,7 +120,7 @@ function wishView(){
 function wishCard(g){
   const G=g.guide&&g.guide.wish?g.guide:null,loading=!G&&wishBusy.has(g.id);
   return `<div class="wc"><button class="wct" data-a="ginfo" data-v="${esc(g.title)}">${img(g.icon)?`<img src="${img(g.icon)}" alt="" loading="lazy">`:`<i class="gi">${ic('star')}</i>`}<span><b>${esc(g.title)}</b>
-  <span class="wtags">${g.diff?`<em class="d${g.diff>=7?'h':g.diff<=3?'e':''}">Difficoltà ${g.diff}/10</em>`:''}${g.hours?`<em>~${g.hours} h</em>`:''}<em>Priorità ${['','alta','media','bassa'][g.prio]||'media'}</em></span>
+  <span class="wtags">${g.diff?`<em class="d${g.diff>=7?'h':g.diff<=3?'e':''}">Difficoltà ${dTxt(g.diff)}/10</em>`:''}${g.hours?`<em>~${g.hours} h</em>`:''}<em>Priorità ${['','alta','media','bassa'][g.prio]||'media'}</em></span>
   <small>${loading?'Cerco la guida…':G?(G.found?'Dati dalla guida':'Nessuna guida trovata: uso le stime del catalogo'):''}</small></span></button>
   <div class="row">${G&&G.url?`<a class="btn ghost sm" href="${esc(G.url)}" target="_blank" rel="noopener">Guida</a>`:''}<button class="btn sm" data-a="wstart" data-id="${esc(g.id)}">Ce l'ho, inizio</button><button class="btn ghost sm" data-a="wdel" data-id="${esc(g.id)}">${wishAsk[g.id]?'Tocca per togliere':'Togli'}</button></div></div>`;
 }
